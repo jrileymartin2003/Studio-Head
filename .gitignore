@@ -1,0 +1,8 @@
+
+# local secrets
+*.tsbuildinfo
+.env
+.env*.local
+.env.local
+.next
+node_modules

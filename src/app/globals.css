@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* House lights down: red velvet, marquee gold, cream paper. */
+:root {
+  --bg: #170a0d; --panel: #2b1217; --panel2: #371a20; --line: #4d2b32; --ink: #f6ebd6; --mute: #c2a78f;
+  --gold: #f2b134; --on-gold: #2a1503; --curtain: #a31d2d; --up: #4ade80; --down: #ff7a6b;
+  color-scheme: dark;
+}
+html, body { background-color: var(--bg); }
+body {
+  margin: 0; color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.43;
+  background-image: radial-gradient(ellipse 70% 320px at 50% -80px, rgba(242, 177, 52, .13), transparent 70%); background-repeat: no-repeat;
+}
+button, select, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.num { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
+.label { font-family: 'Josefin Sans', system-ui, sans-serif; font-size: 11px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.card-hover { transition: transform 150ms ease-out, border-color 150ms ease-out; }
+.card-hover:hover { transform: translateY(-2px); border-color: var(--gold); }
+.scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+/* Concession-stand awning: red and cream stripes along the top edge. */
+.awning-top {
+  background-image: repeating-linear-gradient(90deg, var(--curtain) 0 14px, #f6ebd6 14px 28px), linear-gradient(var(--panel), var(--panel));
+  background-size: 100% 6px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+}
+
+/* Marquee: two rows of bulbs that breathe in alternation. */
+.marquee { position: relative; }
+.marquee::before, .marquee::after {
+  content: ''; position: absolute; left: 10px; right: 10px; height: 6px; pointer-events: none;
+  background: radial-gradient(circle, var(--gold) 0 1.8px, transparent 2.4px) 0 0 / 14px 6px repeat-x;
+  filter: drop-shadow(0 0 3px rgba(242, 177, 52, .7));
+}
+.marquee::before { top: 4px; animation: bulbs 2.4s ease-in-out infinite; }
+.marquee::after { bottom: 4px; animation: bulbs 2.4s ease-in-out 1.2s infinite; }
+@keyframes bulbs { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+/* Ticket stub: cream paper with punched notches. Tokens are re-scoped so every child reads correctly on paper. */
+.ticket {
+  --panel: #f3e7ce; --panel2: #eadcbc; --line: #cdb88f; --ink: #2a1810; --mute: #7b6650; --gold: #8f5300; --up: #15803d; --down: #b42318;
+  color: var(--ink);
+  background-image: repeating-linear-gradient(90deg, var(--curtain) 0 14px, #f6ebd6 14px 28px), linear-gradient(var(--panel), var(--panel));
+  background-size: 100% 6px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+}
+.perf { position: relative; border-top: 2px dashed var(--line); }
+.perf::before, .perf::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 9999px; background: var(--bg); }
+.perf::before { left: -11px; }
+.perf::after { right: -11px; }
+.glow { text-shadow: 0 0 10px rgba(242, 177, 52, .45); }
+
+@media (prefers-reduced-motion: reduce) { *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }

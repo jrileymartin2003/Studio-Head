@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ACTORS, checkFilm, dailyPuzzle, filmsWith, grade, practicePuzzle, shareText, shortest } from '../src/lib/games/connect';
+import { dateKey, hash, rng, streak, type GameLog } from '../src/lib/games/daily';
+import { FILMS } from '../src/lib/games/films';
+
+test('film table is clean: unique titles, real years, sensible casts', () => {
+  assert.ok(FILMS.length >= 120);
+  assert.equal(new Set(FILMS.map((f) => f.title)).size, FILMS.length);
+  for (const f of FILMS) {
+    assert.ok(f.year >= 1970 && f.year <= 2025, f.title);
+    assert.ok(f.cast.length >= 2, f.title);
+    assert.equal(new Set(f.cast).size, f.cast.length, `${f.title} lists someone twice`);
+  }
+});
+
+test('shortest path: shared film is 1, accents and case do not matter', () => {
+  assert.equal(shortest('Christian Bale', 'Heath Ledger')!.films, 1);
+  assert.equal(shortest('christian bale', 'HEATH LEDGER')!.films, 1);
+  assert.equal(shortest('Penelope Cruz', 'Tom Hanks'), null);
+  const s = shortest('Heath Ledger', 'Tom Hanks')!;
+  assert.ok(s.films >= 2);
+  assert.equal(s.path.at(-1)!.actor, 'Tom Hanks');
+  // every hop of the path really is a shared film
+  let cur = 'Heath Ledger';
+  for (const step of s.path) { assert.ok(step.film.cast.includes(cur) && step.film.cast.includes(step.actor)); cur = step.actor; }
+});
+
+test('the whole table is one connected web (every actor can reach every other)', () => {
+  const hub = 'Tom Hanks';
+  for (const a of ACTORS) assert.ok(shortest(hub, a), `${a} is stranded`);
+});
+
+test('daily puzzles are stable per date, solvable, and harder at the weekend', () => {
+  assert.deepEqual(dailyPuzzle('2026-12-01'), dailyPuzzle('2026-12-01'));
+  const days = ['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06'];
+  for (const d of days) { const p = dailyPuzzle(d); assert.notEqual(p.from, p.to); assert.equal(p.par, shortest(p.from, p.to)!.films); assert.ok(p.par >= 2); }
+  assert.equal(dailyPuzzle('2026-12-01').par, 2); // Tuesday
+  assert.equal(dailyPuzzle('2026-12-05').par, 4); // Saturday
+  for (let i = 1; i <= 60; i++) { const p = dailyPuzzle(`2027-01-${String(i % 28 + 1).padStart(2, '0')}`); assert.ok(shortest(p.from, p.to)); }
+  assert.notDeepEqual(practicePuzzle('a'), practicePuzzle('zzz'));
+});
+
+test('film checks', () => {
+  assert.equal(checkFilm('Tom Hanks', 'cast away', 'Helen Hunt').ok, true);
+  const win = checkFilm('Tom Hanks', 'Forrest Gump', 'Gary Sinise');
+  assert.ok(win.ok && win.done);
+  const mid = checkFilm('Tom Hanks', 'Forrest Gump', 'Brad Pitt');
+  assert.ok(mid.ok && !mid.done);
+  assert.equal(checkFilm('Tom Hanks', 'Fight Club', 'Brad Pitt').ok, false);
+  assert.equal(checkFilm('Tom Hanks', 'Not A Real Movie', 'Brad Pitt').ok, false);
+  assert.ok(filmsWith('Tom Hanks').length >= 5);
+});
+
+test('grades and share text', () => {
+  assert.equal(grade(2, 2, true), 'perfect');
+  assert.equal(grade(1, 2, true), 'perfect');
+  assert.equal(grade(3, 2, true), 'great');
+  assert.equal(grade(5, 2, true), 'made-it');
+  assert.equal(grade(6, 2, false), 'lost');
+  const t = shareText({ from: 'A', to: 'B', par: 2, id: 'x' }, 3, true, 1, '2026-12-01');
+  assert.match(t, /🎬🎬🎬🏆 3 films \(par 2\) · 1 hint/);
+});
+
+test('streaks count consecutive wins and survive an unplayed today', () => {
+  const w = { won: true, score: 2, par: 2, hints: 0 };
+  const log: GameLog = { '2026-11-28': w, '2026-11-29': w, '2026-11-30': w, '2026-11-20': w, '2026-11-21': w };
+  assert.deepEqual(streak(log, '2026-12-01'), { current: 3, best: 3 }); // today not played yet
+  log['2026-12-01'] = w;
+  assert.deepEqual(streak(log, '2026-12-01'), { current: 4, best: 4 });
+  log['2026-11-29'] = { ...w, won: false };
+  assert.deepEqual(streak(log, '2026-12-01'), { current: 2, best: 2 });
+  assert.deepEqual(streak({}, '2026-12-01'), { current: 0, best: 0 });
+  assert.equal(dateKey(new Date(2026, 0, 5)), '2026-01-05');
+  assert.equal(hash('a'), hash('a'));
+  assert.ok(rng(1)() >= 0);
+});
+
+import { ENTRIES, entryByTitle } from '../src/lib/games/facts';
+import { MAX_GUESSES, compare, dailyFilm, guessShare } from '../src/lib/games/guess';
+import { MAX_PICK, MIN_PICK, POOL, WIN_PCT, bestCombo, dailyRound, makeRound, score } from '../src/lib/games/blackjack';
+import { MAX_ZOOM_GUESSES, ZOOMS, dailyZoom, zoomShare } from '../src/lib/games/zoom';
+
+test('facts cover every film with sane values', () => {
+  assert.equal(ENTRIES.length, FILMS.length);
+  for (const e of ENTRIES) { assert.ok(e.gross > 0 && e.gross < 3000, e.title); assert.ok(e.studio && e.director, e.title); }
+});
+
+test('guess who: feedback per attribute, stable daily film', () => {
+  assert.equal(dailyFilm('2026-12-01').id, dailyFilm('2026-12-01').id);
+  const a = entryByTitle('The Dark Knight')!, b = entryByTitle('Batman Begins')!;
+  const r = compare(b, a);
+  assert.equal(r.correct, false);
+  const by = Object.fromEntries(r.cells.map((c) => [c.label, c]));
+  assert.equal(by.Year.verdict, 'close'); assert.equal(by.Year.dir, 'up');
+  assert.equal(by.Studio.verdict, 'right'); assert.equal(by.Director.verdict, 'right'); assert.equal(by.Genre.verdict, 'right');
+  assert.equal(by.Gross.dir, 'up'); assert.equal(by.Cast.verdict, 'right'); // same lead
+  assert.equal(compare(entryByTitle('Inception')!, a).cells.find((c) => c.label === 'Cast')!.verdict, 'close'); // shares Michael Caine, not the lead
+  const same = compare(a, a);
+  assert.ok(same.correct && same.cells.every((c) => c.verdict === 'right' && c.dir === null));
+  const far = compare(entryByTitle('Titanic')!, entryByTitle('The Shawshank Redemption')!);
+  assert.equal(far.cells.find((c) => c.label === 'Gross')!.dir, 'down');
+  assert.match(guessShare([r.cells], false, '2026-12-01'), /X\/8\n/);
+  assert.ok(MAX_GUESSES >= 6);
+});
+
+test('blackjack: every daily round is fair and scoring is right', () => {
+  for (let i = 1; i <= 40; i++) {
+    const key = `2027-02-${String(i % 28 + 1).padStart(2, '0')}-${i}`;
+    const round = dailyRound(key);
+    assert.equal(round.pool.length, POOL);
+    assert.equal(new Set(round.pool.map((e) => e.id)).size, POOL);
+    assert.ok(round.best.total <= round.limit && round.best.total * 100 >= round.limit * WIN_PCT);
+    assert.ok(round.best.ids.length >= MIN_PICK && round.best.ids.length <= MAX_PICK);
+  }
+  assert.deepEqual(dailyRound('2026-12-01').limit, dailyRound('2026-12-01').limit);
+  const round = makeRound('t');
+  const best = round.best.ids.map((id) => round.pool.find((e) => e.id === id)!);
+  const o = score(best, round);
+  assert.ok(o.kind === 'ok' && o.perfect && o.win);
+  assert.equal(score(best.slice(0, 2), round).kind, 'invalid');
+  const rich = [...round.pool].sort((a, b) => b.gross - a.gross).slice(0, MAX_PICK);
+  if (rich.reduce((s, e) => s + e.gross, 0) > round.limit) assert.equal(score(rich, round).kind, 'bust');
+  assert.deepEqual(bestCombo(round.pool, 1), { ids: [], total: 0 });
+});
+
+test('poster zoom: stable pick, crop stays inside the poster, zooms out to the full poster', () => {
+  assert.equal(dailyZoom('2026-12-01').film.id, dailyZoom('2026-12-01').film.id);
+  for (let i = 0; i < 50; i++) { const z = dailyZoom(`k${i}`); assert.ok(z.fx >= 25 && z.fx <= 75 && z.fy >= 20 && z.fy <= 75); }
+  assert.equal(ZOOMS.length, MAX_ZOOM_GUESSES); assert.equal(ZOOMS.at(-1), 1);
+  assert.deepEqual([...ZOOMS].sort((a, b) => b - a), ZOOMS);
+  assert.match(zoomShare(true, 3, 'k'), /🔍🔍🎯 3\/5/);
+});

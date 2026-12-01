@@ -1,0 +1,111 @@
+# Studio Head
+
+Fantasy movie league: draft upcoming releases, score them head-to-head each weekend, soccer-style league table.
+Next.js 15 (App Router) + Supabase Postgres + Vercel Cron + Tailwind. Domain logic is pure TypeScript behind an injectable `Repo`, so the whole engine runs and tests without a database.
+
+## Run it on your computer (no accounts needed)
+1. Install Node.js 20 or newer (nodejs.org, LTS).
+2. In this folder run `npm install`, then `npm run dev`.
+3. Open http://localhost:3000.
+
+With no `SUPABASE_URL` set, the app runs in **demo mode**: an in-memory league (you plus three bot studios) on the real upcoming-release pool. Draft against the bots, then use "Run Monday job" on the League table tab to score each weekend with simulated box office and reviews, or "Sim to end". On the Matchweek tab, "Demo controls" pretends TMDB delayed one of your films so you can watch it flagged Postponed / IR and swap it to the bench. Data resets when the server restarts. The demo calls the same API routes and jobs production uses; only the storage, the sign-in and the box-office numbers are stubbed.
+
+The look and layout rules are in `DESIGN.md`. `npm test` runs 60 tests. `npm run typecheck` is a strict typecheck. `npm run build` makes a production build.
+
+## What is not built yet
+- Sign-in. Production routes expect a Supabase access token (`Authorization: Bearer ...`); the UI reads `?league=<id>&token=<jwt>` from the URL until a login screen exists.
+- Live draft updates for other humans (the UI polls every 3 seconds; Supabase Realtime on `draft_picks` would replace that).
+- Notification delivery (rows are written to `notifications`; nothing emails or pushes them).
+- Live box office and reviews (manual CSV/admin inputs only; plug a licensed feed in at `src/lib/providers.ts`).
+- Trailer playback and richer movie detail panels from the earlier prototype.
+
+## Going live
+1. `npm install`
+2. Create a Supabase project and run `supabase/migrations/0001_schema.sql` (tables, `season_standings()`, RLS).
+3. Environment variables:
+   - `TMDB_READ_TOKEN` TMDB v4 read access token
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` server only, never expose to the browser
+   - `CRON_SECRET` Vercel sends it as `Authorization: Bearer ...` to cron routes
+4. Deploy to Vercel. `vercel.json` registers the crons.
+
+## Commands
+- `npm run dev` / `npm run build` / `npm start` Next.js
+- `npm test` runs the node:test suite (via tsx), 60 tests
+- `npm run typecheck` strict typecheck
+
+## Cron schedule (UTC)
+| Route | Schedule | Job |
+|---|---|---|
+| `/api/cron/sync-movies` | `0 6 * * *` | import upcoming US releases, posters, cast, trailers |
+| `/api/cron/sync-movies?mode=release` | `0 7 * * *` | release-date watch: flag postponed/TBD/cancelled/out-of-season, warn active-slot holders |
+| `/api/cron/monday-lock` | `0 14 * * 1` | lock weekend box office + reviews, score fixtures, rebuild table (provisional if any estimate) |
+| `/api/cron/monday-lock` | `0 14 * * 2` | finalize with actuals |
+
+Jobs recompute from raw data and are safe to re-run. A final box-office row is never replaced by an estimate, and lineup snapshots are reused on re-runs so later edits cannot change a scored week.
+
+## API
+`POST /api/leagues`, `POST /api/leagues/:id/join`, `GET /api/leagues/:id/state`, `POST /api/leagues/:id/draft/pick`, `POST /api/leagues/:id/draft/autopick`, `GET /api/leagues/:id/standings`, `GET /api/leagues/:id/matchups/:week`, `PUT /api/teams/:id/lineup`. Lineups lock Thursday 12:00 America/New_York (HTTP 423 after).
+
+## Layout
+- `src/ui` the React screens (draft room, league table, matchweek)
+- `src/server/dev.ts` demo mode only (seeded league, bots, simulated results); inactive when `SUPABASE_URL` is set
+- `src/lib` pure logic: scoring, lineup/auto-sub, draft rules, scheduler + standings, release classifier, TMDB client, providers, calendar
+- `src/server` repo interface, Supabase and in-memory implementations, actions, jobs
+- `src/app/api` thin route handlers
+
+## Data and licensing
+- TMDB supplies release dates, posters, cast, trailers. It is free for non-commercial use; show the attribution in `TMDB_ATTRIBUTION`. Commercial use needs a TMDB agreement.
+- TMDB has no box office or review scores. `BoxOfficeProvider` / `ReviewProvider` ship with manual CSV/admin-entry implementations (`box_office_inputs`, `review_inputs`). Plug a licensed feed in at the marked PLUG-IN POINT in `src/lib/providers.ts`.
+- Do not scrape Box Office Mojo or Rotten Tomatoes.
+
+## Known gaps
+Auth UI, draft-room realtime (use Supabase Realtime on `draft_picks`), notification delivery (rows are written, nothing sends them), and `projectOpeningWw` / `classifyCategory` are simple placeholders.
+
+## Real movie posters (optional)
+The demo shows generated title art until you fetch real posters from TMDB (free):
+1. Make an account at themoviedb.org, then Settings > API, and copy the **API Read Access Token** (the long one).
+2. In this folder create a file named `.env.local` containing one line: `TMDB_READ_TOKEN=paste_token_here`
+3. Run `npm run posters`, then restart `npm run dev`.
+Films TMDB has no poster for yet keep the generated art.
+
+## Cinema club (diary and picks)
+One sidebar holds both sides: **The Studio** (fantasy league) and **Cinema club**.
+- **Diary:** search a film, give it a half-star rating, a date and a note. Saved in your browser (localStorage), so it survives restarts but stays on one device.
+- **Discover:** picks matched to your taste. With `TMDB_READ_TOKEN` set it uses TMDB's similar-film lists seeded from your 3.5-star-and-up films; without it, a built-in list of about 70 films. Set `ANTHROPIC_API_KEY` in `.env.local` (optional) and Claude re-ranks the picks and writes a personal reason for each. Optional `CLAUDE_MODEL` overrides the model.
+- Routes: `GET /api/club/search?q=` and `POST /api/club/recs`. Both are open (no sign-in yet), so do not expose this build publicly with your keys set.
+- **Top 10:** a living ranked list in the Cinema club. Add a film at any rank (everything below shifts down, an eleventh bumps #10 off), reorder with the arrows, and see a short history of changes. Saved in your browser.
+
+### More Cinema club pages
+- **Watchlist:** films you want to see. Add from Discover, diary search, or "Want to see" on the greenlight room and your slate. Logging a film removes it from the list.
+- **Diary extras:** where you watched (Theater, Streaming, Home), rewatches, "seen but not rated", and an **Import films** panel for Letterboxd exports (`diary.csv` or `ratings.csv`) or a pasted list of titles (for example an A-List history).
+- **Year in film:** yearly stats (films per month, rating spread, top genres and directors, where you watched, highest rated) and a downloadable share image. The Top 10 page makes a share image too.
+- **Compare:** swap diary files with a friend (Download my diary file / load theirs) to see a taste-match score, shared films and what each loved that the other has not seen. Real friend lists need sign-in, which is not built yet.
+- **Studio crossovers:** log films from your slate, a "Taste check" card comparing your slate with your diary, and "For you" badges and a "For my taste" filter in the greenlight room. Taste needs 3 rated diary films. Demo-pool genres are partial, so matches are approximate.
+- **"I can't remember when":** tick this when logging and the film is saved as "a while ago", kept in your diary but left out of Year in film. Imports without dates are saved this way too.
+
+
+## What's new: genre squads, commissioner, profiles, filters
+- **Genre squads.** Films count as Action & Adventure, Comedy, Drama, Horror & Thriller, Sci-Fi & Fantasy, or Other (no clear genre; Flex only). Default squad: one screen per genre, a Flex, two on the backlot. A film can only start on a screen of its own genre.
+- **Commissioner** (sidebar, The Studio): pick timer, snake or same-order drafting, required vs optional genre coverage, squad shape (3-8 screens, bench 0-4, presets) and every scoring constant. Squad and order lock at the first pick; scoring locks once a weekend is scored. If the board runs out of films a team needs, any film is allowed so the draft never gets stuck.
+- **Demo:** Pause/Resume draft, "Restart practice draft" (keeps your settings, comes back paused so you can tweak rules), "Reset all settings".
+- **Profiles** (top of the sidebar): username, display name, bio, photo (cropped and shrunk in the browser), share link and a downloadable card. Stored in this browser; the link carries the profile itself. There are no accounts yet, so usernames are not unique.
+- **Filters** in Diary and Discover: genre, actor, director, studio. Actor/studio data comes from TMDB credits (needs the token); older diary films are filled in automatically. Discover now returns up to 30 picks.
+- Database: run `supabase/migrations/0002_genre_squads.sql` if you use Supabase.
+
+## Daily Matinee (games)
+
+A "Games" section in the sidebar (`#matinee`). First game: **Six Degrees**. Connect two actors through shared films, picking a film and then a co-star each step (par shown, max 6 films, one hint, undo, share text, streaks).
+
+- Data: `src/lib/games/films.ts` is a hand-curated table of ~140 films with top-billed casts, so it works offline and every puzzle is checked for a solution (BFS in `connect.ts`). Add a line to the table to extend it; `npm test` verifies the web stays connected.
+- Daily puzzle: seeded from the date (same for everyone; harder on weekends). Results and streaks are in browser localStorage (`studiohead.games.sixdegrees.v1`). The answer is discoverable in client code until a server/accounts exist.
+- Coming next: Guess Who, Box Office Blackjack, Poster Zoom (cards are placeholders).
+
+### Daily Matinee, update
+
+All four games are playable: **Six Degrees**, **Guess Who** (year, studio, gross, director, genre, cast clues), **Box Office Blackjack** (3 to 5 films, closest to the limit without busting, no peeking; every table is checked so a 90%+ answer exists) and **Poster Zoom** (needs the TMDB token for posters).
+
+- Actor photos and the post-game "Interested in X movies?" spotlight use `/api/games/person` (TMDB). The spotlight shows their best-known films with a one-tap watchlist and a button that opens Discover filtered to that actor (Discover reads `sessionStorage['studiohead.discover.actor']`).
+- Film facts for Guess Who and Blackjack live in `src/lib/games/facts.ts` (parent studio, approximate worldwide gross in $M, director, genre). They are from memory, so correct any you know are off. A test fails if a film has no facts row.
+- Each game keeps its own daily log and streak in localStorage (`studiohead.games.<game>.v1`).
+
+Every game now ends with the same extras: a "Want to watch it?" shelf for the round's films (poster, one-tap watchlist, trailer link) and the actor spotlight ("Interested in X movies?", their best-known films, jump to Discover filtered to them). Source: `src/ui/games/Spotlight.tsx` (`Extras`).

@@ -1,0 +1,282 @@
+// Shared domain types. Dates are ISO strings: 'YYYY-MM-DD' for calendar dates, full ISO for timestamps.
+
+/** Genre group: what a film counts as when you draft it and which squad slot it can start in. */
+export type Category = 'Action & Adventure' | 'Comedy' | 'Drama' | 'Horror & Thriller' | 'Sci-Fi & Fantasy' | 'Other';
+export const GENRE_GROUPS: Category[] = ['Action & Adventure', 'Comedy', 'Drama', 'Horror & Thriller', 'Sci-Fi & Fantasy'];
+export const CATEGORIES: Category[] = [...GENRE_GROUPS, 'Other'];
+
+/** One scoring slot ("screen"). `group` null = Flex, takes any film. */
+export interface SlotDef {
+  key: string;
+  label: string;
+  group: Category | null;
+}
+export interface SquadConfig {
+  slots: SlotDef[];
+  bench: number;
+}
+
+const SLOT_SLUG: Record<string, string> = {
+  'Action & Adventure': 'action', Comedy: 'comedy', Drama: 'drama', 'Horror & Thriller': 'horror', 'Sci-Fi & Fantasy': 'scifi', Other: 'other',
+};
+
+/** Build a squad from an ordered list of slot genres (null = Flex). Keys are stable per position, e.g. comedy, comedy2, flex, flex2. */
+export function buildSquad(groups: Array<Category | null>, bench: number): SquadConfig {
+  const seen = new Map<string, number>();
+  const slots = groups.map((group) => {
+    const base = group ? SLOT_SLUG[group] : 'flex';
+    const n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    return { key: n === 1 ? base : `${base}${n}`, label: group ?? 'Flex', group };
+  });
+  return { slots, bench };
+}
+
+export const DEFAULT_SQUAD: SquadConfig = buildSquad(['Action & Adventure', 'Comedy', 'Drama', 'Horror & Thriller', 'Sci-Fi & Fantasy', null], 2);
+
+export type ActiveSlot = string;
+export type SlotKey = string;
+export const ACTIVE_SLOTS: ActiveSlot[] = DEFAULT_SQUAD.slots.map((s) => s.key);
+export const BENCH_SIZE = DEFAULT_SQUAD.bench;
+export const ROSTER_SIZE = ACTIVE_SLOTS.length + BENCH_SIZE;
+export const rosterSize = (squad: SquadConfig = DEFAULT_SQUAD) => squad.slots.length + squad.bench;
+export const slotKeys = (squad: SquadConfig = DEFAULT_SQUAD): string[] => squad.slots.map((s) => s.key);
+
+/** Genre a slot requires; null means any film. */
+export function slotGroup(slot: string, squad: SquadConfig = DEFAULT_SQUAD): Category | null {
+  return squad.slots.find((s) => s.key === slot)?.group ?? null;
+}
+
+/** League draft and squad rules. Structural fields lock once the draft starts. */
+export interface LeagueRules {
+  pickSeconds: number; // time on the clock per pick
+  snake: boolean; // false = same order every round
+  strictGenres: boolean; // true = a team must always be able to fill every genre slot
+  squad: SquadConfig;
+}
+export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD };
+
+export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueRules> } } | null | undefined): LeagueRules {
+  const r = league?.scoringConfig?.rules ?? {};
+  const squad = r.squad && Array.isArray(r.squad.slots) && r.squad.slots.length ? r.squad : DEFAULT_SQUAD;
+  return {
+    pickSeconds: Number.isFinite(r.pickSeconds) ? Math.min(300, Math.max(5, Math.round(r.pickSeconds as number))) : DEFAULT_RULES.pickSeconds,
+    snake: r.snake ?? true,
+    strictGenres: r.strictGenres ?? true,
+    squad,
+  };
+}
+
+export type ReleaseStatus = 'scheduled' | 'released' | 'postponed' | 'tbd' | 'cancelled' | 'out_of_season';
+export type EmphasisKey = 'balanced' | 'box_heavy' | 'critics_choice';
+export type MatchweekStatus = 'open' | 'locked' | 'provisional' | 'final';
+export type FixtureStatus = 'scheduled' | 'provisional' | 'final';
+export type SeasonStatus = 'drafting' | 'active' | 'complete';
+
+export interface EmphasisMultipliers {
+  bo: number;
+  cr: number;
+  au: number;
+}
+
+/** Every constant of the scoring rules. Stored (partially) in leagues.scoring_config. */
+export interface ScoringConfig {
+  boDivisor: number; // 1 point per this many worldwide dollars
+  boCap: number; // lifetime cap on box-office points per movie
+  windowWeekends: number; // a movie scores on weekends 1..N after opening
+  drawMargin: number; // |home - away| <= margin is a draw
+  surpriseFactor: number; // points per 100% beat of the projected opening
+  surpriseMax: number;
+  emphasis: EmphasisKey;
+  emphasisTable?: Partial<Record<EmphasisKey, EmphasisMultipliers>>;
+  rules?: Partial<LeagueRules>; // draft and squad rules, see resolveRules
+}
+
+export interface League {
+  id: string;
+  name: string;
+  ownerId: string;
+  maxTeams: number;
+  status: 'open' | 'full' | 'archived';
+  scoringConfig: Partial<ScoringConfig>;
+  createdAt: string;
+}
+
+export interface Team {
+  id: string;
+  leagueId: string;
+  userId: string;
+  name: string;
+  joinOrder: number;
+}
+
+export interface Season {
+  id: string;
+  leagueId: string;
+  startWeekend: string; // Friday of matchweek 1
+  matchweeks: number;
+  cycles: number;
+  seed: number;
+  status: SeasonStatus;
+  draftOrder: string[]; // team ids, round-1 order
+  rounds: number;
+}
+
+export interface Matchweek {
+  id: string;
+  seasonId: string;
+  idx: number; // 0-based
+  weekendStart: string; // Friday
+  lineupLocksAt: string; // Thursday 12:00 America/New_York
+  status: MatchweekStatus;
+}
+
+export interface CastMember {
+  name: string;
+  character: string | null;
+  profilePath: string | null;
+}
+
+export interface Movie {
+  id: string;
+  tmdbId: number;
+  title: string;
+  releaseDate: string | null;
+  releaseStatus: ReleaseStatus;
+  posterPath: string | null;
+  genres: string[];
+  studio: string | null;
+  category: Category;
+  budget: number | null;
+  overview: string | null;
+  cast: CastMember[];
+  trailerKey: string | null;
+}
+
+export interface SeasonMovie {
+  seasonId: string;
+  movieId: string;
+  projOpeningWw: number | null; // frozen when the draft starts
+  category: Category;
+}
+
+export interface DraftPick {
+  id: string;
+  seasonId: string;
+  pickNo: number; // 1-based
+  teamId: string;
+  movieId: string;
+  madeAt: string;
+}
+
+export interface RosterSlot {
+  teamId: string;
+  seasonId: string;
+  movieId: string;
+  slot: SlotKey;
+  benchOrder: number | null; // 1..BENCH_SIZE when slot = 'bench'
+}
+
+/** One row per team slot, written at lock. originalMovieId is the manager's choice; movieId is who actually scored. */
+export interface LineupSnapshotRow {
+  matchweekId: string;
+  teamId: string;
+  slot: SlotKey;
+  benchOrder: number | null;
+  originalMovieId: string | null;
+  movieId: string | null;
+  subbedIn: boolean;
+}
+
+export interface BoxOfficeRow {
+  movieId: string;
+  weekendStart: string;
+  weekendIndex: number;
+  wwWeekend: number;
+  wwCumulative: number;
+  domCumulative: number | null;
+  source: string;
+  isFinal: boolean;
+}
+
+export interface ReviewSnapshot {
+  movieId: string;
+  criticsPct: number | null;
+  audiencePct: number | null;
+  audienceSource: 'rt' | 'cinemascore' | 'manual' | null;
+  capturedAt: string;
+}
+
+/** League-independent raw components; emphasis is applied per league at fixture time. */
+export interface MovieWeekScore {
+  movieId: string;
+  weekendStart: string;
+  weekendIndex: number;
+  boRaw: number;
+  criticRaw: number;
+  audienceRaw: number;
+  surprise: number;
+}
+
+export interface Fixture {
+  id: string;
+  matchweekId: string;
+  home: string;
+  away: string | null; // null = bye
+  homeScore: number | null;
+  awayScore: number | null;
+  homeBo: number | null;
+  homeReview: number | null;
+  awayBo: number | null;
+  awayReview: number | null;
+  result: 'H' | 'A' | 'D' | null;
+  status: FixtureStatus;
+}
+
+export interface FixtureUpdate {
+  id: string;
+  homeScore: number;
+  awayScore: number | null;
+  homeBo: number;
+  homeReview: number;
+  awayBo: number | null;
+  awayReview: number | null;
+  result: 'H' | 'A' | 'D' | null;
+  status: FixtureStatus;
+}
+
+export interface StandingRow {
+  teamId: string;
+  rank: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  pf: number;
+  pa: number;
+  pd: number;
+  boPts: number;
+  reviewPts: number;
+  points: number;
+}
+
+export type ReleaseChangeKind = 'none' | 'postponed' | 'tbd' | 'cancelled' | 'out_of_season' | 'moved_up' | 'restored';
+
+export interface ReleaseChangeRow {
+  movieId: string;
+  kind: ReleaseChangeKind;
+  oldDate: string | null;
+  newDate: string | null;
+  oldStatus: ReleaseStatus;
+  newStatus: ReleaseStatus;
+  detectedAt: string;
+}
+
+export interface Notification {
+  userId: string;
+  teamId: string;
+  seasonId: string;
+  movieId: string;
+  kind: 'swap_to_bench' | 'info';
+  message: string;
+}

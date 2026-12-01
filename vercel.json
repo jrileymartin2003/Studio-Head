@@ -1,0 +1,8 @@
+{
+  "crons": [
+    { "path": "/api/cron/sync-movies", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/sync-movies?mode=release", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/monday-lock", "schedule": "0 14 * * 1" },
+    { "path": "/api/cron/monday-lock", "schedule": "0 14 * * 2" }
+  ]
+}

@@ -1,0 +1,17 @@
+# Render Blueprint: one always-on Node web service. In demo mode the fantasy league lives in this process's memory,
+# so it needs a long-running server (Render) rather than serverless functions.
+services:
+  - type: web
+    name: studio-head
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: TMDB_READ_TOKEN
+        sync: false   # you paste the token in the Render dashboard; never commit it
+      - key: ANTHROPIC_API_KEY
+        sync: false   # optional: personal reasons on Discover picks

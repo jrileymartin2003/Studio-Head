@@ -1,0 +1,58 @@
+# Studio Head: design tokens
+
+Direction: a classic movie studio. Red velvet and marquee gold for the chrome, a cream paper ticket stub for the matchup, awning stripes on headers. You are the studio head; the screens are your screens. Posters carry their own color.
+
+## Navigation
+- **One sidebar, no home page.** Two labelled groups: The Studio (Box office, Greenlight room, My slate) and Cinema club (Diary, Watchlist, Top 10, Discover, Year in film, Compare). The URL hash (`#hub`, `#draft`, `#slate`, `#diary`, ...) keeps your place.
+- **Phone:** bottom bar shows the current side's main tabs plus Menu, which opens a sheet listing every section.
+- **Desktop (1024px and up): fixed left sidebar, 232px.** Awning stripe on top, "Studio Head / Est. 2026" wordmark, a nameplate (studio head / team / league), season progress, three destinations (Box office, Greenlight room, My slate), demo controls at the bottom.
+
+## Color
+| Token | Value | Use |
+|---|---|---|
+| `bg` | `#170A0D` | page canvas (backstage dark) |
+| `panel` | `#2B1217` | velvet cards, sidebar |
+| `panel2` | `#371A20` | inputs, hover rows |
+| `line` | `#4D2B32` | borders and dividers |
+| `ink` | `#F6EBD6` | primary text (warm cream) |
+| `mute` | `#C2A78F` | secondary text, labels |
+| `gold` | `#F2B134` | marquee bulbs, ranks, points, primary action |
+| `on-gold` | `#2A1503` | text on gold buttons |
+| `curtain` | `#A31D2D` | awning stripes, accents |
+| `up` / `down` | `#4ADE80` / `#FF7A6B` | gains/wins vs losses/IR (only ever good or bad) |
+
+**Ticket scope (`.ticket`)** swaps tokens to paper: panel `#F3E7CE`, panel2 `#EADCBC`, line `#CDB88F`, ink `#2A1810`, mute `#7B6650`, gold `#8F5300`, up `#15803D`, down `#B42318`. Used for the weekly matchup only.
+
+## Typography
+| Role | Family | Fallback |
+|---|---|---|
+| Display (titles, headers) | Playfair Display 500/600/700 | Georgia, serif |
+| Deco (reserved for marquee-style labels) | Josefin Sans | system-ui |
+| UI | DM Sans | system-ui, sans-serif |
+| Numbers (grosses, points, timers) | IBM Plex Mono, tabular figures | ui-monospace |
+
+Fonts load from Google Fonts, so the first load needs internet; fallbacks apply offline.
+
+## Studio motifs
+- **Awning** (`.awning-top`): red and cream stripe along the top edge of the sidebar, ticket and standings card.
+- **Marquee** (`.marquee`): rows of gold bulbs above and below the draft ticker; they twinkle (2.4s, disabled under reduced motion).
+- **Ticket stub** (`.ticket` + `.perf`): cream card, dashed perforation with notch circles, "Admit one · № 0004" header.
+- **Screens, not slots.** Active slots are "Screen 1" to "Screen N", one per genre plus Flex (set by the commissioner). Bench is "Backlot 1"... Genre chips: gold action, orange comedy, teal drama, purple horror/thriller, blue sci-fi/fantasy.
+- **Concession-stand motif.** Reserved for the "Casting needs" and standings flavor copy; no concession numbers affect scoring.
+- **"Theatre numbers" means screen numbers and ticket numbers only.** No real theater counts or concession revenue are shown, because none are in the data.
+
+## Spacing and shape
+4px base. Cards pad 16 (12 on phone), radius 8; buttons and inputs 6; chips and poster corners 4. Side gutter 16 minimum.
+
+## Posters
+Always 2:3 (`aspect-ratio`, `object-fit: cover`). Real TMDB poster when present, otherwise generated typographic art with a title-derived hue. Sizes: 32 dense rows, 56 to 72 cards, 120 draft grid, 200 detail sheet.
+
+## Motion
+150ms ease-out for hover and focus; new picks rise in over 200ms; pick timer bar turns `down` under 10s. Everything respects `prefers-reduced-motion`.
+
+## Where this spec bends to the game rules
+- Snake draft with eight picks per studio, so no budgets; "Casting needs" tracks required categories.
+- Gold on a movie means projected opening weekend.
+- Promotion and relegation zones are styling only.
+- Critics % and audience % are used instead of any named review site.
+- Box office is labeled simulated until a licensed feed is connected.

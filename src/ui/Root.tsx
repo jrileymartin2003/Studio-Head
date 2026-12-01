@@ -1,0 +1,33 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { App } from './App';
+import { ClubApp } from './club/ClubApp';
+import type { ClubRoute } from './club/ClubApp';
+import { isStudio } from './Shell';
+import { GamesApp } from './games/GamesApp';
+import { ProfileApp } from './profile/ProfileApp';
+import type { Route } from './Shell';
+
+const ROUTES: Route[] = ['hub', 'draft', 'slate', 'commish', 'profile', 'diary', 'watchlist', 'top10', 'discover', 'stats', 'compare', 'matinee'];
+const fromHash = (): { route: Route; payload: string | null } => {
+  const raw = window.location.hash.slice(1);
+  if (raw.startsWith('p=')) return { route: 'profile', payload: raw.slice(2) }; // a shared profile link
+  return { route: ROUTES.includes(raw as Route) ? (raw as Route) : 'draft', payload: null };
+};
+
+/** One app, one sidebar: The Studio (fantasy league) and Cinema club. The URL hash keeps your place on refresh. */
+export function Root() {
+  const [loc, setLoc] = useState<{ route: Route; payload: string | null } | null>(null);
+  useEffect(() => {
+    setLoc(fromHash());
+    const on = () => setLoc(fromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = useCallback((r: Route) => { window.location.hash = r; window.scrollTo(0, 0); }, []);
+  if (!loc) return null;
+  const { route, payload } = loc;
+  if (route === 'profile') return <ProfileApp go={go} payload={payload} />;
+  if (route === 'matinee') return <GamesApp go={go} />;
+  return isStudio(route) ? <App route={route as 'hub' | 'draft' | 'slate' | 'commish'} go={go} /> : <ClubApp route={route as ClubRoute} go={go} />;
+}
