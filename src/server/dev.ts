@@ -15,6 +15,8 @@ import { runSyncMovies } from './jobs/syncMovies';
 import { startSeason } from './jobs/startSeason';
 import { MemoryRepo } from './memoryRepo';
 import posterFile from './devPosters.json';
+import { fillPosters } from './devPosterFill';
+import { posterFor } from './games';
 
 const POSTERS = posterFile as Record<string, string>;
 import type { Deps } from './deps';
@@ -96,6 +98,7 @@ function makeTmdbStub(world: () => DevWorld): TmdbClient {
 }
 
 async function buildWorld(keepConfig?: Record<string, unknown>): Promise<DevWorld> {
+  if (process.env.TMDB_READ_TOKEN && DEV_FILMS.some((f) => !POSTERS[f.t])) await fillPosters(DEV_FILMS, POSTERS, (t, y) => posterFor(t, y));
   const repo = new MemoryRepo();
   const today = new Date().toISOString().slice(0, 10);
   const movies: Movie[] = [];

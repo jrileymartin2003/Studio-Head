@@ -53,3 +53,15 @@ test('movieFor returns the full record the watchlist needs', async () => {
   assert.equal(m!.key, 'tmdb:5'); assert.equal(m!.year, '1995'); assert.equal(m!.posterPath, '/h.jpg');
   assert.equal(await movieFor('Heat', '1995', {}, f), null);
 });
+
+import { fillPosters } from '../src/server/devPosterFill';
+test('poster fill: looks up only missing titles, retries without year, skips failures', async () => {
+  const posters: Record<string, string> = { Have: '/have.jpg' };
+  const calls: string[] = [];
+  const lookup = async (t: string, y: string) => { calls.push(`${t}|${y}`); if (t === 'Boom') throw new Error('x'); return t === 'NoYear' && y ? null : `/${t}.jpg`; };
+  const n = await fillPosters([{ t: 'Have', d: '2026-01-01' }, { t: 'New', d: '2026-02-02' }, { t: 'NoYear', d: '2026-03-03' }, { t: 'Boom', d: '2026-04-04' }], posters, lookup, { concurrency: 2, deadlineMs: 2000 });
+  assert.equal(n, 2);
+  assert.deepEqual(posters, { Have: '/have.jpg', New: '/New.jpg', NoYear: '/NoYear.jpg' });
+  assert.ok(!calls.some((c) => c.startsWith('Have')));
+  assert.ok(calls.includes('NoYear|') );
+});
