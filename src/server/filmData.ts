@@ -55,28 +55,40 @@ async function get<T>(path: string, token: string, f: FetchLike, tries = 3): Pro
   }
 }
 
-export async function buildFilmData(token: string, want = 1000, f: FetchLike = fetch, log: (s: string) => void = () => {}): Promise<FilmRecord[]> {
-  const ids: number[] = [];
-  for (let page = 1; ids.length < want * 1.25 && page <= 100; page++) {
-    const r = await get<{ results: Array<{ id: number }> }>(`/discover/movie?sort_by=vote_count.desc&vote_count.gte=1500&include_adult=false&primary_release_date.gte=1960-01-01&primary_release_date.lte=${new Date().getFullYear()}-12-31&page=${page}`, token, f);
-    if (!r.results?.length) break;
-    ids.push(...r.results.map((m) => m.id));
+export interface BuildOptions { want?: number; minVotes?: number; maxMinutes?: number; concurrency?: number; fetchFn?: FetchLike; log?: (s: string) => void }
+
+/** Candidate films are collected year by year (TMDB lists at most 10,000 results per query), then ranked by votes. */
+export async function buildFilmData(token: string, o: BuildOptions = {}): Promise<FilmRecord[]> {
+  const want = o.want ?? 1000, f = o.fetchFn ?? fetch, log = o.log ?? (() => {});
+  const deadline = Date.now() + (o.maxMinutes ?? 30) * 60_000;
+  const cands = new Map<number, number>(); // id -> vote count
+  const thisYear = new Date().getFullYear();
+  for (let year = thisYear; year >= 1960 && cands.size < want * 2; year--) {
+    for (let page = 1; page <= 500; page++) {
+      const r = await get<{ results: Array<{ id: number; vote_count?: number }>; total_pages?: number }>(
+        `/discover/movie?sort_by=vote_count.desc&vote_count.gte=${o.minVotes ?? 250}&include_adult=false&primary_release_year=${year}&page=${page}`, token, f);
+      for (const m of r.results ?? []) cands.set(m.id, m.vote_count ?? 0);
+      if (!r.results?.length || page >= (r.total_pages ?? 1)) break;
+    }
   }
+  // most-voted first, so if time runs out the list we have is still the most famous films
+  const ids = [...cands].sort((a, b) => b[1] - a[1]).map(([id]) => id).slice(0, Math.ceil(want * 1.4));
+  log(`${ids.length} candidate films, fetching details`);
   const out: Array<{ i: number; rec: FilmRecord }> = [];
   const titles = new Set<string>();
-  let next = 0;
+  let next = 0, done = 0;
   const worker = async () => {
-    while (next < ids.length) {
+    while (next < ids.length && Date.now() < deadline) {
       const i = next++;
-      const id = ids[i];
       try {
-        const rec = toRecord(await get<Detail>(`/movie/${id}?append_to_response=credits`, token, f));
+        const rec = toRecord(await get<Detail>(`/movie/${ids[i]}?append_to_response=credits`, token, f));
         const key = rec?.title.toLowerCase();
         if (rec && key && !titles.has(key)) { titles.add(key); out.push({ i, rec }); }
-      } catch (e) { log(`skipped ${id}: ${(e as Error).message}`); }
+      } catch (e) { log(`skipped ${ids[i]}: ${(e as Error).message}`); }
+      if (++done % 500 === 0) log(`${done} of ${ids.length}`);
     }
   };
-  await Promise.all(Array.from({ length: 6 }, worker));
-  // keep the order of the discover list (most-voted first) and trim to the requested size
+  await Promise.all(Array.from({ length: o.concurrency ?? 8 }, worker));
+  if (next < ids.length) log('Stopped at the time limit; saving the most-voted films found so far.');
   return out.sort((a, b) => a.i - b.i).map((x) => x.rec).slice(0, want);
 }

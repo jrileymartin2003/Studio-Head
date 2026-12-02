@@ -1,5 +1,5 @@
 // Box Office Blackjack: pick 3 to 5 films from today's pool whose grosses add up as close to the limit as possible without going over.
-import { ENTRIES, type Entry } from './facts';
+import { POPULAR_ENTRIES, type Entry } from './facts';
 import { hash, rng } from './daily';
 
 export const POOL = 12, MIN_PICK = 3, MAX_PICK = 5, WIN_PCT = 90;
@@ -21,7 +21,7 @@ export function bestCombo(pool: Entry[], limit: number): { ids: number[]; total:
 export function makeRound(seed: string): Round {
   for (let salt = 0; salt < 50; salt++) {
     const r = rng(hash(`bj:${seed}:${salt}`));
-    const pool = [...ENTRIES].map((e) => ({ e, k: r() })).sort((a, b) => a.k - b.k).slice(0, POOL).map((x) => x.e);
+    const pool = [...POPULAR_ENTRIES].map((e) => ({ e, k: r() })).sort((a, b) => a.k - b.k).slice(0, POOL).map((x) => x.e);
     const limit = Math.round((1200 + r() * 2300) / 50) * 50;
     const best = bestCombo(pool, limit);
     if (best.total * 100 >= limit * (WIN_PCT + 5)) return { limit, pool, best };

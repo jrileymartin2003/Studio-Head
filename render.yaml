@@ -5,7 +5,7 @@ services:
     name: studio-head
     runtime: node
     plan: free
-    buildCommand: npm ci && (npm run films || true) && npm run build
+    buildCommand: npm ci && (npm run films -- 2000 --minutes 8 || true) && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     envVars:

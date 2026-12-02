@@ -112,4 +112,8 @@ Every game now ends with the same extras: a "Want to watch it?" shelf for the ro
 
 ## More films for the games
 
-The games start with ~140 hand-curated films. `npm run films` pulls the ~1000 most-voted movies from TMDB (top-billed cast, director, parent studio, worldwide gross, genre) into `src/lib/games/filmData.json`; they are merged with the curated list on the next start. `npm run films -- 1500` asks for more (max 2000). The Render build runs it automatically, so the hosted site gets the big list on every deploy. TMDB's revenue and studio data are imperfect; studios are mapped to a parent company by name (see `src/server/filmData.ts`).
+The games start with ~140 hand-curated films. `npm run films -- 10000` downloads up to ~10,000 of the most-voted movies from TMDB (top-billed cast, director, parent studio, worldwide gross, genre) into `src/lib/games/filmData.json`, and they are merged with the curated list on the next start. It takes roughly 10 to 20 minutes for 10,000; `--minutes 20` caps the run (it then keeps the most-voted films found so far) and `--force` replaces an existing list. Films with no revenue, director or enough cast on TMDB are skipped, so expect somewhat fewer than you ask for.
+
+- You can guess any film in the list, but the daily mystery film, poster, puzzle targets and Blackjack tables come from the ~1,500 most famous, so rounds stay fair.
+- Commit the generated `filmData.json` so the hosted site has it. The Render build only downloads a small list (2,000 films, 8 minute cap) when the repo has no saved list, and skips downloading once 500+ films are saved.
+- TMDB's revenue and studio data are imperfect; studios are mapped to a parent company by name (see `src/server/filmData.ts`).

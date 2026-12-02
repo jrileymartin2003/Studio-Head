@@ -158,16 +158,20 @@ export const CURATED: Film[] = RAW.trim().split('\n').map((line, id) => {
 
 // `npm run films` writes up to ~1000 more films here. Empty until you run it. Tests set GAMES_CURATED_ONLY to ignore it.
 import generated from './filmData.json';
-interface Gen { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre }
+type Gen = [title: string, year: number, cast: string[], studio: string, gross: number, director: string, genre: Genre];
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const seen = new Set(CURATED.map((f) => norm(f.title)));
 const extra: Film[] = [];
 if (typeof process === 'undefined' || process.env.GAMES_CURATED_ONLY !== '1') {
-  for (const g of generated as Gen[]) {
-    const k = norm(g.title);
-    if (seen.has(k) || !g.cast?.length) continue;
+  for (const [title, year, cast, studio, gross, director, genre] of generated as unknown as Gen[]) {
+    const k = norm(title);
+    if (seen.has(k) || !cast?.length) continue;
     seen.add(k);
-    extra.push({ id: CURATED.length + extra.length, title: g.title, year: g.year, cast: g.cast, facts: { studio: g.studio, gross: g.gross, director: g.director, genre: g.genre } });
+    extra.push({ id: CURATED.length + extra.length, title, year, cast, facts: { studio, gross, director, genre } });
   }
 }
 export const FILMS: Film[] = [...CURATED, ...extra];
+
+/** Secret films, poster rounds and puzzle targets come from the most famous films only; guesses can be any film in the list. */
+export const POPULAR_COUNT = 1500;
+export const POPULAR: Film[] = FILMS.slice(0, POPULAR_COUNT);

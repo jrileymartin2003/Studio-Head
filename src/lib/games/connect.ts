@@ -1,5 +1,5 @@
 // Six Degrees: get from one actor to another, one shared film at a time. Pure and fully testable.
-import { FILMS, type Film } from './films';
+import { FILMS, POPULAR, type Film } from './films';
 import { dateKey, hash, rng } from './daily';
 
 export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -59,7 +59,9 @@ function distancesFrom(start: string): Map<string, number> {
   }
   return dist;
 }
-const POOL_ACTORS = ACTORS.filter((a) => filmsWith(a).length >= 2); // only actors with two or more films make fair puzzles
+// Puzzle starts and targets: actors from the famous films, with two or more films (fair puzzles). Players may route through any film.
+const famous = new Set(POPULAR.flatMap((f) => f.cast.map(fold)));
+const POOL_ACTORS = ACTORS.filter((a) => famous.has(fold(a)) && filmsWith(a).length >= 2);
 
 /** The puzzle for a date. Same date, same puzzle, for everyone. */
 export function dailyPuzzle(key = dateKey()): Puzzle {
@@ -75,14 +77,14 @@ function pick(seed: string, want: number): Puzzle {
   for (let salt = 0; salt < 400; salt++) {
     const r = rng(hash(`${seed}:${salt}`));
     const from = POOL_ACTORS[Math.floor(r() * POOL_ACTORS.length)];
-    const targets = [...distancesFrom(from)].filter(([k, d]) => d === want && (filmsOf.get(k)?.length ?? 0) >= 2).map(([k]) => actorName.get(k)!).sort();
+    const targets = [...distancesFrom(from)].filter(([k, d]) => d === want && famous.has(k) && (filmsOf.get(k)?.length ?? 0) >= 2).map(([k]) => actorName.get(k)!).sort();
     if (!targets.length) continue;
     const to = targets[Math.floor(r() * targets.length)];
     return { from, to, par: want, id: seed };
   }
   // Tiny film lists may not have anyone `want` films apart: fall back to the farthest pair from the first start.
   const from = POOL_ACTORS[0];
-  const far = [...distancesFrom(from)].filter(([k]) => (filmsOf.get(k)?.length ?? 0) >= 2).sort((a, b) => b[1] - a[1])[0];
+  const far = [...distancesFrom(from)].filter(([k]) => famous.has(k) && (filmsOf.get(k)?.length ?? 0) >= 2).sort((a, b) => b[1] - a[1])[0];
   return { from, to: actorName.get(far[0])!, par: far[1], id: seed };
 }
 

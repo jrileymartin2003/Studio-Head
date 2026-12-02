@@ -4,7 +4,9 @@ import { App } from './App';
 import { ClubApp } from './club/ClubApp';
 import type { ClubRoute } from './club/ClubApp';
 import { isStudio } from './Shell';
-import { GamesApp } from './games/GamesApp';
+import dynamic from 'next/dynamic';
+// Loaded on demand so the big film list stays out of the other pages.
+const GamesApp = dynamic(() => import('./games/GamesApp').then((m) => m.GamesApp), { ssr: false });
 import { ProfileApp } from './profile/ProfileApp';
 import type { Route } from './Shell';
 

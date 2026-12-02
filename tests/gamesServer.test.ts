@@ -85,11 +85,11 @@ test('film data: pages through discover, dedupes titles, keeps vote order, skips
   const detail = (id: number) => ({ title: id === 3 ? 'Movie 1' : `Movie ${id}`, release_date: '2000-01-01', revenue: 5e7, genres: [{ name: 'Drama' }], production_companies: [],
     credits: { cast: ['A', 'B', 'C'].map((n, i) => ({ name: `${n}${id}`, order: i })), crew: [{ name: 'Dir', job: 'Director' }] } });
   const f = (async (url: string) => {
-    if (url.includes('/discover/movie')) return json({ results: url.includes('page=1') ? [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] : [] });
+    if (url.includes('/discover/movie')) return json({ results: url.includes(`primary_release_year=${new Date().getFullYear()}`) && url.includes('page=1') ? [{ id: 1, vote_count: 900 }, { id: 2, vote_count: 800 }, { id: 3, vote_count: 700 }, { id: 4, vote_count: 600 }] : [], total_pages: 1 });
     const id = Number(/\/movie\/(\d+)/.exec(url)![1]);
     if (id === 4) return new Response('nope', { status: 404 });
     return json(detail(id));
   }) as unknown as typeof fetch;
-  const out = await buildFilmData('t', 10, f);
+  const out = await buildFilmData('t', { want: 10, fetchFn: f });
   assert.deepEqual(out.map((r) => r.title), ['Movie 1', 'Movie 2']); // id 3 duplicates a title, id 4 failed
 });

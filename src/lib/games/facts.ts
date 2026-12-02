@@ -1,6 +1,6 @@
 // Facts for Guess Who and Box Office Blackjack. Hand-entered from memory: parent studio, approximate lifetime
 // worldwide gross in $ millions (rounded), director and a one-word genre. Treat grosses as approximate.
-import { FILMS, type Facts, type Film, type Genre } from './films';
+import { FILMS, POPULAR_COUNT, type Facts, type Film, type Genre } from './films';
 export type { Facts, Genre };
 const A: Genre = 'Action', C: Genre = 'Comedy', D: Genre = 'Drama', T: Genre = 'Thriller', H: Genre = 'Horror', S: Genre = 'Sci-Fi';
 const WB = 'Warner Bros.', U = 'Universal', P = 'Paramount', DIS = 'Disney', FOX = '20th Century', SON = 'Sony', LG = 'Lionsgate', FOC = 'Focus', MIR = 'Miramax', SEA = 'Searchlight', MGM = 'MGM', WEI = 'Weinstein', ORI = 'Orion';
@@ -55,5 +55,7 @@ export const ENTRIES: Entry[] = FILMS.map((f) => {
   if (!r) throw new Error(`facts missing for ${f.title}`);
   return { ...f, studio: r[0], gross: r[1], director: r[2], genre: r[3] };
 });
+/** The famous end of ENTRIES (curated films first, then most-voted): used for secrets and Blackjack tables. */
+export const POPULAR_ENTRIES: Entry[] = ENTRIES.slice(0, POPULAR_COUNT);
 export const entryByTitle = (title: string) => ENTRIES.find((e) => e.title === title);
 export const fmtGross = (m: number) => (m >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${m}M`);

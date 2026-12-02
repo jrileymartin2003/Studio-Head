@@ -1,5 +1,5 @@
 // Guess Who: guess the secret film. Each guess shows right / close / wrong on year, studio, gross, director, genre and cast.
-import { ENTRIES, type Entry } from './facts';
+import { POPULAR_ENTRIES, type Entry } from './facts';
 import { hash, rng } from './daily';
 
 export const MAX_GUESSES = 8;
@@ -9,7 +9,7 @@ export interface Cell { label: string; value: string; verdict: Verdict; dir: Dir
 
 export const dailyFilm = (key: string): Entry => pickFilm(`guess:${key}`);
 export const practiceFilm = (seed: string): Entry => pickFilm(`guess-practice:${seed}`);
-function pickFilm(seed: string): Entry { return ENTRIES[Math.floor(rng(hash(seed))() * ENTRIES.length)]; }
+function pickFilm(seed: string): Entry { return POPULAR_ENTRIES[Math.floor(rng(hash(seed))() * POPULAR_ENTRIES.length)]; }
 
 const arrow = (guess: number, secret: number): Dir => (guess === secret ? null : secret > guess ? 'up' : 'down');
 
