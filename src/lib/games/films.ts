@@ -146,8 +146,28 @@ The Sixth Sense|1999|Bruce Willis; Haley Joel Osment; Toni Collette; Olivia Will
 Harry Potter and the Sorcerer's Stone|2001|Daniel Radcliffe; Emma Watson; Rupert Grint; Alan Rickman; Maggie Smith
 `;
 
-export interface Film { id: number; title: string; year: number; cast: string[] }
-export const FILMS: Film[] = RAW.trim().split('\n').map((line, id) => {
+export type Genre = 'Action' | 'Comedy' | 'Drama' | 'Thriller' | 'Horror' | 'Sci-Fi';
+export interface Facts { studio: string; gross: number; director: string; genre: Genre }
+/** `facts` is present on films pulled from TMDB by `npm run films`; the curated films get theirs from facts.ts. */
+export interface Film { id: number; title: string; year: number; cast: string[]; facts?: Facts }
+
+export const CURATED: Film[] = RAW.trim().split('\n').map((line, id) => {
   const [title, year, cast] = line.split('|');
   return { id, title, year: Number(year), cast: cast.split(';').map((s) => s.trim()) };
 });
+
+// `npm run films` writes up to ~1000 more films here. Empty until you run it. Tests set GAMES_CURATED_ONLY to ignore it.
+import generated from './filmData.json';
+interface Gen { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre }
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const seen = new Set(CURATED.map((f) => norm(f.title)));
+const extra: Film[] = [];
+if (typeof process === 'undefined' || process.env.GAMES_CURATED_ONLY !== '1') {
+  for (const g of generated as Gen[]) {
+    const k = norm(g.title);
+    if (seen.has(k) || !g.cast?.length) continue;
+    seen.add(k);
+    extra.push({ id: CURATED.length + extra.length, title: g.title, year: g.year, cast: g.cast, facts: { studio: g.studio, gross: g.gross, director: g.director, genre: g.genre } });
+  }
+}
+export const FILMS: Film[] = [...CURATED, ...extra];

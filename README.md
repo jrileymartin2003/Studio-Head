@@ -109,3 +109,7 @@ All four games are playable: **Six Degrees**, **Guess Who** (year, studio, gross
 - Each game keeps its own daily log and streak in localStorage (`studiohead.games.<game>.v1`).
 
 Every game now ends with the same extras: a "Want to watch it?" shelf for the round's films (poster, one-tap watchlist, trailer link) and the actor spotlight ("Interested in X movies?", their best-known films, jump to Discover filtered to them). Source: `src/ui/games/Spotlight.tsx` (`Extras`).
+
+## More films for the games
+
+The games start with ~140 hand-curated films. `npm run films` pulls the ~1000 most-voted movies from TMDB (top-billed cast, director, parent studio, worldwide gross, genre) into `src/lib/games/filmData.json`; they are merged with the curated list on the next start. `npm run films -- 1500` asks for more (max 2000). The Render build runs it automatically, so the hosted site gets the big list on every deploy. TMDB's revenue and studio data are imperfect; studios are mapped to a parent company by name (see `src/server/filmData.ts`).

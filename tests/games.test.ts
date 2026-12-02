@@ -1,3 +1,4 @@
+import './curatedOnly';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ACTORS, checkFilm, dailyPuzzle, filmsWith, grade, practicePuzzle, shareText, shortest } from '../src/lib/games/connect';

@@ -45,19 +45,21 @@ export function shortest(from: string, to: string): { films: number; path: Array
 export interface Puzzle { from: string; to: string; par: number; id: string }
 
 const DIFFICULTY = [3, 2, 2, 3, 3, 4, 4]; // Sun..Sat: easy early in the week, hardest at the weekend
-let pairCache: Map<number, Array<[string, string]>> | null = null;
-function pairsByDistance(): Map<number, Array<[string, string]>> {
-  if (pairCache) return pairCache;
-  const m = new Map<number, Array<[string, string]>>();
-  for (const a of ACTORS) for (const b of ACTORS) {
-    if (a >= b) continue;
-    // only actors with at least two films make fair puzzles
-    if (filmsWith(a).length < 2 || filmsWith(b).length < 2) continue;
-    const s = shortest(a, b);
-    if (s && s.films >= 2) m.set(s.films, [...(m.get(s.films) ?? []), [a, b]]);
+/** Distance (in films) from `start` to every actor reachable from it, by breadth-first search. */
+function distancesFrom(start: string): Map<string, number> {
+  const dist = new Map<string, number>([[fold(start), 0]]);
+  let frontier = [fold(start)];
+  while (frontier.length) {
+    const next: string[] = [];
+    for (const a of frontier) for (const f of filmsOf.get(a) ?? []) for (const c of f.cast) {
+      const k = fold(c);
+      if (!dist.has(k)) { dist.set(k, dist.get(a)! + 1); next.push(k); }
+    }
+    frontier = next;
   }
-  return (pairCache = m);
+  return dist;
 }
+const POOL_ACTORS = ACTORS.filter((a) => filmsWith(a).length >= 2); // only actors with two or more films make fair puzzles
 
 /** The puzzle for a date. Same date, same puzzle, for everyone. */
 export function dailyPuzzle(key = dateKey()): Puzzle {
@@ -69,14 +71,19 @@ export function dailyPuzzle(key = dateKey()): Puzzle {
 export function practicePuzzle(seed: string, want = 3): Puzzle { return pick(`practice:${seed}`, want); }
 
 function pick(seed: string, want: number): Puzzle {
-  const all = pairsByDistance();
-  const list = all.get(want) ?? all.get(3) ?? [...all.values()][0];
-  const r = rng(hash(seed))();
-  const [a, b] = list[Math.floor(r * list.length)];
-  // swap direction deterministically so it is not always alphabetical
-  const flip = hash(seed + 'dir') % 2 === 1;
-  const [from, to] = flip ? [b, a] : [a, b];
-  return { from, to, par: shortest(from, to)!.films, id: seed };
+  // Take a seeded starting actor, search outward, and use a target exactly `want` films away. Try more starts if needed.
+  for (let salt = 0; salt < 400; salt++) {
+    const r = rng(hash(`${seed}:${salt}`));
+    const from = POOL_ACTORS[Math.floor(r() * POOL_ACTORS.length)];
+    const targets = [...distancesFrom(from)].filter(([k, d]) => d === want && (filmsOf.get(k)?.length ?? 0) >= 2).map(([k]) => actorName.get(k)!).sort();
+    if (!targets.length) continue;
+    const to = targets[Math.floor(r() * targets.length)];
+    return { from, to, par: want, id: seed };
+  }
+  // Tiny film lists may not have anyone `want` films apart: fall back to the farthest pair from the first start.
+  const from = POOL_ACTORS[0];
+  const far = [...distancesFrom(from)].filter(([k]) => (filmsOf.get(k)?.length ?? 0) >= 2).sort((a, b) => b[1] - a[1])[0];
+  return { from, to: actorName.get(far[0])!, par: far[1], id: seed };
 }
 
 export const MAX_FILMS = 6;

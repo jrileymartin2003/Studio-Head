@@ -65,3 +65,31 @@ test('poster fill: looks up only missing titles, retries without year, skips fai
   assert.ok(!calls.some((c) => c.startsWith('Have')));
   assert.ok(calls.includes('NoYear|') );
 });
+
+import { buildFilmData, oneGenre, parentStudio, toRecord } from '../src/server/filmData';
+test('film data: studio and genre mapping, and records need everything the games use', () => {
+  assert.equal(parentStudio(['Heyday Films', 'Warner Bros. Pictures']), 'Warner Bros.');
+  assert.equal(parentStudio(['Marvel Studios']), 'Disney');
+  assert.equal(parentStudio(['Some Indie Co']), 'Some Indie Co');
+  assert.equal(parentStudio([]), 'Independent');
+  assert.equal(oneGenre(['Adventure', 'Drama']), 'Action');
+  assert.equal(oneGenre(['Crime', 'Drama']), 'Thriller');
+  assert.equal(oneGenre(['TV Movie']), 'Drama');
+  const ok = { title: 'Heat', release_date: '1995-12-15', revenue: 187_436_818, genres: [{ name: 'Crime' }], production_companies: [{ name: 'Warner Bros. Pictures' }],
+    credits: { cast: [{ name: 'Robert De Niro', order: 1 }, { name: 'Al Pacino', order: 0 }, { name: 'Val Kilmer', order: 2 }, { name: 'Al Pacino', order: 5 }], crew: [{ name: 'Michael Mann', job: 'Director' }] } };
+  assert.deepEqual(toRecord(ok), { title: 'Heat', year: 1995, cast: ['Al Pacino', 'Robert De Niro', 'Val Kilmer'], studio: 'Warner Bros.', gross: 187, director: 'Michael Mann', genre: 'Thriller' });
+  assert.equal(toRecord({ ...ok, revenue: 0 }), null);
+  assert.equal(toRecord({ ...ok, credits: { ...ok.credits, crew: [] } }), null);
+});
+test('film data: pages through discover, dedupes titles, keeps vote order, skips failures', async () => {
+  const detail = (id: number) => ({ title: id === 3 ? 'Movie 1' : `Movie ${id}`, release_date: '2000-01-01', revenue: 5e7, genres: [{ name: 'Drama' }], production_companies: [],
+    credits: { cast: ['A', 'B', 'C'].map((n, i) => ({ name: `${n}${id}`, order: i })), crew: [{ name: 'Dir', job: 'Director' }] } });
+  const f = (async (url: string) => {
+    if (url.includes('/discover/movie')) return json({ results: url.includes('page=1') ? [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] : [] });
+    const id = Number(/\/movie\/(\d+)/.exec(url)![1]);
+    if (id === 4) return new Response('nope', { status: 404 });
+    return json(detail(id));
+  }) as unknown as typeof fetch;
+  const out = await buildFilmData('t', 10, f);
+  assert.deepEqual(out.map((r) => r.title), ['Movie 1', 'Movie 2']); // id 3 duplicates a title, id 4 failed
+});

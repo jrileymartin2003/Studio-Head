@@ -10,7 +10,8 @@
     "start": "next start",
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "posters": "node --import tsx scripts/fetch-posters.ts"
+    "posters": "node --import tsx scripts/fetch-posters.ts",
+    "films": "node --import tsx scripts/fetch-film-data.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

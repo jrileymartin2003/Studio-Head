@@ -1,9 +1,7 @@
 // Facts for Guess Who and Box Office Blackjack. Hand-entered from memory: parent studio, approximate lifetime
 // worldwide gross in $ millions (rounded), director and a one-word genre. Treat grosses as approximate.
-import { FILMS, type Film } from './films';
-
-export type Genre = 'Action' | 'Comedy' | 'Drama' | 'Thriller' | 'Horror' | 'Sci-Fi';
-export interface Facts { studio: string; gross: number; director: string; genre: Genre }
+import { FILMS, type Facts, type Film, type Genre } from './films';
+export type { Facts, Genre };
 const A: Genre = 'Action', C: Genre = 'Comedy', D: Genre = 'Drama', T: Genre = 'Thriller', H: Genre = 'Horror', S: Genre = 'Sci-Fi';
 const WB = 'Warner Bros.', U = 'Universal', P = 'Paramount', DIS = 'Disney', FOX = '20th Century', SON = 'Sony', LG = 'Lionsgate', FOC = 'Focus', MIR = 'Miramax', SEA = 'Searchlight', MGM = 'MGM', WEI = 'Weinstein', ORI = 'Orion';
 
@@ -52,6 +50,7 @@ const RAW: Record<string, [string, number, string, Genre]> = {
 
 export interface Entry extends Film, Facts {}
 export const ENTRIES: Entry[] = FILMS.map((f) => {
+  if (f.facts) return { ...f, ...f.facts };
   const r = RAW[f.title];
   if (!r) throw new Error(`facts missing for ${f.title}`);
   return { ...f, studio: r[0], gross: r[1], director: r[2], genre: r[3] };
