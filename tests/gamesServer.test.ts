@@ -161,3 +161,12 @@ test('filmFacts: full record for Guess Who, cached, null when the film lacks a g
   assert.equal(await filmFacts(5, {}, f), null);
   assert.equal(await filmFacts(-1, env, f), null);
 });
+
+test('filmFacts loose mode keeps films missing a gross or director (Deep Cut), strict mode drops them', async () => {
+  const { filmFacts } = await import('../src/server/games');
+  clearGameCaches();
+  const f = (async () => json({ title: 'Tiny Film', release_date: '1999-05-01', revenue: 0, genres: [{ name: 'Comedy' }], production_companies: [{ name: '20th Century Fox' }], credits: { cast: [{ name: 'A B', order: 0 }], crew: [] } })) as unknown as typeof fetch;
+  assert.equal(await filmFacts(9, env, f), null);
+  const r = await filmFacts(9, env, f, Date.now(), true);
+  assert.equal(r!.title, 'Tiny Film'); assert.equal(r!.studio, '20th Century'); assert.equal(r!.director, ''); assert.equal(r!.gross, 0);
+});

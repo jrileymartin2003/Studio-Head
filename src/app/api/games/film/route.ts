@@ -15,7 +15,7 @@ export async function GET(req: Request): Promise<Response> {
     if (!env.tmdbToken) return Response.json({ available: false, results: [], film: null });
     const id = Number(sp.get('id'));
     if (sp.get('q') !== null) return Response.json({ available: true, results: await filmSearch(sp.get('q') ?? '', env) });
-    if (sp.get('facts') === '1') return Response.json({ available: true, facts: await filmFacts(id, env) });
+    if (sp.get('facts') === '1') return Response.json({ available: true, facts: await filmFacts(id, env, undefined, undefined, sp.get('loose') === '1') });
     const year = Number(sp.get('year'));
     const film = await filmCast({ id: Number.isInteger(id) && id > 0 ? id : undefined, title: sp.get('title') ?? undefined, year: year > 1800 ? year : undefined }, env);
     return Response.json({ available: true, film });

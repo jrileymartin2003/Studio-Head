@@ -91,6 +91,7 @@ function buildPrompts(seed: string, level: Level, n: number): Prompt[] {
 
 /** 0 to 100. A $2.9B blockbuster is about 0; a $10M film is about 70; a $1M film is 100. */
 export function rarity(gross: number): number {
+  if (!(gross >= 1)) return 90; // TMDB has no gross for it: almost certainly obscure
   const g = Math.max(1, gross);
   return Math.max(0, Math.min(100, Math.round(100 * (1 - Math.log(g) / Math.log(2500)))));
 }

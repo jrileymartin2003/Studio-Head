@@ -33,18 +33,19 @@ export async function withFullCast(film: Film): Promise<Film> {
   return extra ? { ...film, cast: mergeCast(film.cast, extra) } : film;
 }
 
-const factsCache = new Map<number, Promise<Entry | null>>();
+const factsCache = new Map<string, Promise<Entry | null>>();
 /** Guess Who needs year, studio, gross, director, genre and cast. Null when TMDB lacks one of them (try another film). */
-export function withFacts(film: Film): Promise<Entry | null> {
+export function withFacts(film: Film, loose = false): Promise<Entry | null> {
   if (!film.tmdbId) return Promise.resolve(null);
   const id = film.tmdbId;
-  let p = factsCache.get(id);
+  const ck = `${id}:${loose}`;
+  let p = factsCache.get(ck);
   if (!p) {
-    p = fetch(`/api/games/film?id=${id}&facts=1`).then((r) => r.json()).then((b): Entry | null => {
+    p = fetch(`/api/games/film?id=${id}&facts=1${loose ? '&loose=1' : ''}`).then((r) => r.json()).then((b): Entry | null => {
       const x = b.facts as { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre } | null;
       return x ? { id: -id, tmdbId: id, title: x.title, year: x.year, cast: x.cast, studio: x.studio, gross: x.gross, director: x.director, genre: x.genre } : null;
     }).catch(() => null);
-    factsCache.set(id, p);
+    factsCache.set(ck, p);
   }
   return p;
 }

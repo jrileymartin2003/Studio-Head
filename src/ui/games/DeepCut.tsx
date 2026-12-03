@@ -47,8 +47,8 @@ function Board({ level, seed, today, onPractice, onDaily, go }: { level: Level; 
     setNote('');
     let e: Entry | undefined = ENTRIES.find((x) => x.id === f.id);
     if (!e) {
-      setLooking(true); e = (await withFacts(f)) ?? undefined; setLooking(false);
-      if (!e) { setNote(`${f.title} is missing a gross or director in TMDB, so it can't be scored. Try another film.`); return; }
+      setLooking(true); e = (await withFacts(f, true)) ?? undefined; setLooking(false);
+      if (!e) { setNote(`${f.title} could not be found in TMDB. Try another film.`); return; }
     }
     take(e);
   };

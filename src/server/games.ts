@@ -14,7 +14,7 @@ export interface FilmHit { tmdbId: number; title: string; year: number; populari
 export interface FilmCast { tmdbId: number; title: string; year: number; cast: string[] }
 const searches = new Map<string, { at: number; v: FilmHit[] }>();
 const casts = new Map<string, { at: number; v: FilmCast | null }>();
-const factsCache = new Map<number, { at: number; v: (FilmRecord & { tmdbId: number }) | null }>();
+const factsCache = new Map<string, { at: number; v: (FilmRecord & { tmdbId: number }) | null }>();
 const people = new Map<string, { at: number; v: PersonProfile | null }>();
 const movies = new Map<string, { at: number; v: ClubMovie }>();
 export const clearGameCaches = () => { people.clear(); movies.clear(); searches.clear(); casts.clear(); factsCache.clear(); };
@@ -122,15 +122,16 @@ export async function filmCast(by: { id?: number; title?: string; year?: number 
  * Guess Who facts for any film: year, top-billed cast, director, parent studio, worldwide gross ($M) and a one-word genre.
  * null when TMDB is unavailable or the film lacks something the game needs (usually a gross or a director).
  */
-export async function filmFacts(id: number, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now()): Promise<(FilmRecord & { tmdbId: number }) | null> {
+export async function filmFacts(id: number, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now(), loose = false): Promise<(FilmRecord & { tmdbId: number }) | null> {
   if (!env.tmdbToken || !Number.isInteger(id) || id <= 0) return null;
-  const hit = factsCache.get(id);
+  const ck = `${id}:${loose ? 'l' : 's'}`;
+  const hit = factsCache.get(ck);
   if (hit && now - hit.at < TTL) return hit.v;
   try {
     const d = await get<Parameters<typeof toRecord>[0]>(`/movie/${id}?append_to_response=credits`, env.tmdbToken, f);
-    const rec = toRecord(d);
+    const rec = toRecord(d, loose);
     const v = rec ? { ...rec, tmdbId: id } : null;
-    factsCache.set(id, { at: now, v });
+    factsCache.set(ck, { at: now, v });
     return v;
   } catch { return null; }
 }

@@ -35,11 +35,13 @@ interface Detail {
   title: string; release_date?: string; revenue?: number; genres?: Array<{ name: string }>; production_companies?: Array<{ name: string }>;
   credits?: { cast?: Array<{ name: string; order?: number }>; crew?: Array<{ name: string; job: string }> };
 }
-export function toRecord(d: Detail): FilmRecord | null {
+/** `loose` keeps films missing a director, a gross or a full cast (Deep Cut only needs the fields its prompt uses). */
+export function toRecord(d: Detail, loose = false): FilmRecord | null {
   const year = Number((d.release_date ?? '').slice(0, 4));
   const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((c) => c.name).filter((n, i, all) => n && all.indexOf(n) === i).slice(0, 10);
-  const director = d.credits?.crew?.find((c) => c.job === 'Director')?.name;
+  const director = d.credits?.crew?.find((c) => c.job === 'Director')?.name ?? (loose ? '' : undefined);
   const gross = Math.round((d.revenue ?? 0) / 1e6);
+  if (loose) return year && d.title ? { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director: director ?? '', genre: oneGenre((d.genres ?? []).map((g) => g.name)) } : null;
   if (!year || cast.length < 3 || !director || gross < 1 || !d.title) return null; // the games need all of these
   return { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director, genre: oneGenre((d.genres ?? []).map((g) => g.name)) };
 }

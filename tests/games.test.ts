@@ -38,7 +38,7 @@ test('daily puzzles are stable per date, solvable, and harder at the weekend', (
   const days = ['2026-12-01', '2026-12-02', '2026-12-05', '2026-12-06'];
   for (const d of days) { const p = dailyPuzzle(d); assert.notEqual(p.from, p.to); assert.equal(p.par, shortest(p.from, p.to)!.films); assert.ok(p.par >= 2); }
   assert.equal(dailyPuzzle('2026-12-01').par, 2); // Tuesday
-  assert.equal(dailyPuzzle('2026-12-05').par, 4); // Saturday
+  assert.equal(dailyPuzzle('2026-12-05').par, 3); // Saturday: medium never goes past three moves
   for (let i = 1; i <= 60; i++) { const p = dailyPuzzle(`2027-01-${String(i % 28 + 1).padStart(2, '0')}`); assert.ok(shortest(p.from, p.to)); }
   assert.notDeepEqual(practicePuzzle('a'), practicePuzzle('zzz'));
 });
@@ -155,4 +155,93 @@ test('sameFilm matches a live-search pick to a built-in film by title and year',
   assert.equal(sameFilm({ id: -949, title: 'Heat', year: 1995 }, { id: 3, title: 'heat', year: 1995 }), true);
   assert.equal(sameFilm({ id: -1, title: 'Heat', year: 2013 }, { id: 3, title: 'Heat', year: 1995 }), false);
   assert.equal(sameFilm({ id: 3, title: 'X', year: 1 }, { id: 3, title: 'Y', year: 2 }), true);
+});
+
+test('rarity: a film with no gross on record counts as obscure, not as an error', () => { assert.equal(rarity(0), 90); assert.equal(rarity(NaN), 90); });
+
+import { LEVELS, levelTag, logName, seedFor } from '../src/lib/games/level';
+import { poolFor, STAR_ENTRIES, DEEP_ENTRIES } from '../src/lib/games/facts';
+import { dailyPrompts, practicePrompts, rarity, tierOf, totalOf, rankOf, rareShare, answersFor, extremes, ROUNDS } from '../src/lib/games/rare';
+import { maxGuesses, practiceFilm } from '../src/lib/games/guess';
+import { winPct, poolSize } from '../src/lib/games/blackjack';
+import { zoomsFor, zoomRound } from '../src/lib/games/zoom';
+
+test('levels: medium keeps its old names and seeds, the others get their own log and seed', () => {
+  assert.deepEqual(LEVELS.map((l) => l.id), ['easy', 'medium', 'cinephile']);
+  assert.equal(logName('sixdegrees', 'medium'), 'sixdegrees');
+  assert.equal(logName('sixdegrees', 'easy'), 'sixdegrees-easy');
+  assert.equal(seedFor('daily:x', 'medium'), 'daily:x');
+  assert.notEqual(seedFor('daily:x', 'cinephile'), 'daily:x');
+  assert.equal(levelTag('medium'), '');
+  assert.equal(levelTag('cinephile'), ' · Cinephile');
+});
+
+test('Six Degrees by level: easy is short, medium is two to three, cinephile is long, all solvable', () => {
+  const days = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+  for (const d of days) {
+    const e = dailyPuzzle(d, 'easy'), m = dailyPuzzle(d, 'medium'), c = dailyPuzzle(d, 'cinephile');
+    for (const p of [e, m, c]) { assert.notEqual(p.from, p.to); assert.equal(p.par, shortest(p.from, p.to)!.films); }
+    assert.ok(e.par <= 2, `easy ${d}`);
+    assert.ok(m.par >= 2 && m.par <= 3, `medium ${d}`);
+    assert.ok(c.par >= 3, `cinephile ${d}`);
+  }
+  assert.deepEqual(dailyPuzzle('2026-12-02', 'easy'), dailyPuzzle('2026-12-02', 'easy'));
+  assert.deepEqual(dailyPuzzle('2026-12-01'), dailyPuzzle('2026-12-01', 'medium'));
+});
+
+test('easy puzzles use blockbuster stars: both ends appear in two or more top-grossing films', () => {
+  const count = (a: string) => STAR_ENTRIES.filter((e) => e.cast.some((c) => fold(c) === fold(a))).length;
+  for (let i = 1; i <= 20; i++) { const p = dailyPuzzle(`2027-02-${String(i).padStart(2, '0')}`, 'easy'); assert.ok(count(p.from) >= 2 && count(p.to) >= 2, `${p.from} / ${p.to}`); }
+});
+
+test('difficulty pools, guess limits, zoom steps and blackjack rules scale with level', () => {
+  assert.ok(STAR_ENTRIES.length >= 40 && DEEP_ENTRIES.length >= 30);
+  const stars = new Set(STAR_ENTRIES.map((e) => e.id));
+  assert.ok(poolFor('easy').every((e) => stars.has(e.id)));
+  assert.equal(poolFor('medium').length >= poolFor('easy').length, true);
+  assert.deepEqual([maxGuesses('easy'), maxGuesses('medium'), maxGuesses('cinephile')], [10, 8, 6]);
+  assert.ok(stars.has(practiceFilm('anything', 'easy').id));
+  for (const l of ['easy', 'medium', 'cinephile'] as const) { const z = zoomsFor(l); assert.equal(z.length, MAX_ZOOM_GUESSES); assert.equal(z.at(-1), 1); assert.deepEqual([...z].sort((a, b) => b - a), z); }
+  assert.ok(zoomsFor('easy')[0] < zoomsFor('medium')[0] && zoomsFor('medium')[0] < zoomsFor('cinephile')[0]);
+  assert.ok(stars.has(zoomRound('a', 'easy').film.id));
+  assert.deepEqual([winPct('easy'), winPct('medium'), winPct('cinephile')], [85, 90, 95]);
+  assert.deepEqual([poolSize('easy'), poolSize('medium'), poolSize('cinephile')], [10, 12, 14]);
+  for (const l of ['easy', 'medium', 'cinephile'] as const) {
+    const r = makeRound(`lvl${l}`, l);
+    assert.equal(r.pool.length, Math.min(poolSize(l), poolFor(l).length));
+    assert.ok(r.best.total <= r.limit && r.best.total * 100 >= r.limit * winPct(l));
+    assert.equal(score(r.pool.filter((e) => r.best.ids.includes(e.id)), r, l).kind, 'ok');
+  }
+});
+
+test('Deep Cut: rarity falls as gross rises, tiers and ranks line up', () => {
+  assert.equal(rarity(1), 100);
+  assert.ok(rarity(10) > rarity(100) && rarity(100) > rarity(1000));
+  assert.equal(rarity(2924), 0);
+  assert.equal(tierOf(80).key, 'deep'); assert.equal(tierOf(60).key, 'gem'); assert.equal(tierOf(40).key, 'known'); assert.equal(tierOf(5).key, 'crowd');
+  assert.equal(rankOf(450), 'Archivist'); assert.equal(rankOf(100), 'Mainstream');
+  const answers = [{ prompt: 'a', title: 'X', points: 80 }, { prompt: 'b', title: null, points: 0 }];
+  assert.equal(totalOf(answers), 80);
+  assert.match(rareShare(answers, '2026-12-01', ' · Easy'), /Deep Cut · Easy · 2026-12-01\n💎⬛\n80 points/);
+});
+
+test('Deep Cut prompts: same for everyone, five distinct, each with known answers, harder levels are narrower', () => {
+  for (const l of ['easy', 'medium', 'cinephile'] as const) {
+    const a = dailyPrompts('2026-12-01', l), b = dailyPrompts('2026-12-01', l);
+    assert.deepEqual(a.map((p) => p.text), b.map((p) => p.text));
+    assert.equal(a.length, ROUNDS);
+    assert.equal(new Set(a.map((p) => p.id)).size, ROUNDS);
+    for (const p of a) { assert.ok(answersFor(p).length >= 2, `${l}: ${p.text}`); const x = extremes(p); assert.ok(x.common!.gross >= x.rarest!.gross); }
+  }
+  assert.notDeepEqual(dailyPrompts('2026-12-01', 'easy').map((p) => p.text), dailyPrompts('2026-12-02', 'easy').map((p) => p.text));
+  assert.notDeepEqual(practicePrompts('a').map((p) => p.text), practicePrompts('zzz').map((p) => p.text));
+  const avg = (l: 'easy' | 'cinephile') => { let n = 0, t = 0; for (let i = 1; i <= 10; i++) for (const p of dailyPrompts(`2027-03-${String(i).padStart(2, '0')}`, l)) { n++; t += answersFor(p).length; } return t / n; };
+  assert.ok(avg('easy') > avg('cinephile'));
+});
+
+test('Deep Cut studio prompts name the studio, so "20th Century" is never mistaken for the era', () => {
+  const texts = new Set<string>();
+  for (let i = 1; i <= 40; i++) for (const p of dailyPrompts(`2027-04-${String(i % 28 + 1).padStart(2, '0')}x${i}`, 'easy')) texts.add(p.text);
+  assert.ok([...texts].some((t) => /from the studio/.test(t)));
+  assert.ok(![...texts].some((t) => /from 20th Century( |$)/.test(t)));
 });
