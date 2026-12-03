@@ -66,7 +66,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
     try {
       const body: Record<string, unknown> = {};
       if (dirtyRules) {
-        const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds, lateDropsPerSeason: rules.lateDropsPerSeason };
+        const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds, lateDropsPerSeason: rules.lateDropsPerSeason, razzie: rules.razzie, biggestLoser: rules.biggestLoser };
         if (!cfg.draftStarted) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
         body.rules = r;
       }
@@ -161,6 +161,16 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         </Field>
         <Field label="Late drops per manager" hint="After a film's Friday release a manager may drop it until Sunday, and others can claim it until Monday. 0 turns late drops off. Default 2. Can change any time.">
           <input className={input} type="number" min={0} max={6} step={1} disabled={!can} value={rules.lateDropsPerSeason} onChange={(e) => setRules({ ...rules, lateDropsPerSeason: num(e.target.value, 2) })} />
+        </Field>
+        <Field label="The Razzie" hint="Joke award for the biggest miss against projection among films projected at $100M or more.">
+          <select disabled={!can} value={rules.razzie ? 'on' : 'off'} onChange={(e) => setRules({ ...rules, razzie: e.target.value === 'on' })} className={input}>
+            <option value="on">On</option><option value="off">Off</option>
+          </select>
+        </Field>
+        <Field label="Biggest Loser" hint="Joke trophy for last place. Turn it off if your league would rather skip it.">
+          <select disabled={!can} value={rules.biggestLoser ? 'on' : 'off'} onChange={(e) => setRules({ ...rules, biggestLoser: e.target.value === 'on' })} className={input}>
+            <option value="on">On</option><option value="off">Off</option>
+          </select>
         </Field>
       </section>
 

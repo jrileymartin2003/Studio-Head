@@ -10,7 +10,7 @@ import type { SeasonPlan } from '../lib/scheduler';
 import type {
   BoxOfficeRow, DraftPick, Fixture, FixtureUpdate, League, LineupSnapshotRow, Matchweek, MatchweekStatus, Movie,
   MovieWeekScore, Notification, ReleaseChangeRow, ReleaseStatus, ReviewSnapshot, RosterSlot, Season, SeasonMovie,
-  SeasonStatus, StandingRow, Team,
+  SeasonStatus, StandingRow, Team, Transaction,
 } from '../lib/types';
 import { ConflictError, type ReleaseHolder, type Repo } from './repo';
 
@@ -162,6 +162,17 @@ export function createSupabaseRepo(client?: SupabaseClient): Repo {
     },
     async insertNotifications(rows: Notification[]) {
       if (rows.length) check(await db.from('notifications').insert(rows.map((r) => snake({ ...r }))));
+    },
+
+    // ---- roster moves
+    async listTransactions(seasonId) {
+      return (check(await db.from('roster_transactions').select().eq('season_id', seasonId).order('created_at')) as Row[]).map((r) => camel<Transaction>(r));
+    },
+    async insertTransaction(t) {
+      return camel<Transaction>(check(await db.from('roster_transactions').insert(snake({ ...t })).select().single()));
+    },
+    async updateTransaction(id, patch) {
+      check(await db.from('roster_transactions').update(snake({ ...patch })).eq('id', id));
     },
 
     // ---- box office, reviews, scores

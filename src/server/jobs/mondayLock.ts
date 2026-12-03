@@ -10,6 +10,7 @@ import {
   type MovieWeekScore, type ReviewSnapshot, type RosterSlot, type ScoringConfig, type Season, type Team,
 } from '../../lib/types';
 import type { Repo } from '../repo';
+import { processClaims } from '../moves';
 
 export interface LockDeps {
   repo: Repo;
@@ -49,6 +50,7 @@ export async function runMondayLock(deps: LockDeps, now: Date = new Date()): Pro
       await repo.saveStandings(season.id, rows, fixtures.some((f) => f.status === 'provisional'));
       const all = await repo.listMatchweeks(season.id);
       if (all.length && all.every((m) => m.status === 'final')) await repo.setSeasonStatus(season.id, 'complete');
+      await processClaims(repo, league.id, now);
       summary.seasons.push(seasonSummary);
     }
     await repo.finishJobRun(jobId, 'ok', { summary });

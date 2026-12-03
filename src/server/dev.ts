@@ -1,7 +1,7 @@
 // Local demo mode. When SUPABASE_URL is not set the app runs against an in-memory repo seeded with a
 // 4-studio league (you plus three bots), the real upcoming-release pool, and simulated box office/reviews
 // fed through the same manual-input path production uses. Nothing here runs when Supabase is configured.
-import { weekendEndsAt, weekendStartOf } from '../lib/calendar';
+import { addDays, weekendEndsAt, weekendStartOf } from '../lib/calendar';
 import { ManualBoxOfficeProvider, ManualReviewProvider } from '../lib/providers';
 import type { TmdbClient, TmdbMovie } from '../lib/tmdb';
 import { genreGroup } from '../lib/category';
@@ -11,6 +11,7 @@ import type { UserResolver } from './auth';
 import { DEV_FILMS, type DevFilm } from './devFilms';
 import { HttpError } from './errors';
 import { runMondayLock } from './jobs/mondayLock';
+import { processClaims } from './moves';
 import { runSyncMovies } from './jobs/syncMovies';
 import { startSeason } from './jobs/startSeason';
 import { MemoryRepo } from './memoryRepo';
@@ -183,6 +184,7 @@ export async function devSimWeek(): Promise<{ simulated: number | null }> {
   const now = new Date(Date.parse(weekendEndsAt(next.weekendStart)) + 14 * 3_600_000);
   const deps = await devDeps();
   await runMondayLock({ repo: w.repo, boxOffice: deps.boxOffice, reviews: deps.reviews }, now);
+  await processClaims(w.repo, w.leagueId, now);
   return { simulated: next.idx + 1 };
 }
 
@@ -199,4 +201,16 @@ export async function devMoveRelease(movieId: string, opts: { days?: number; res
     w.dateOverride.set(movie.tmdbId, d.toISOString().slice(0, 10));
   }
   return runSyncMovies({ repo: w.repo, tmdb: w.tmdb }, { mode: 'release' });
+}
+
+/**
+ * The demo's clock for roster moves: Saturday noon of the next unscored weekend, so opening-day numbers are out,
+ * a film opening that Friday is inside its late-drop window, and later films are still swappable. Real leagues use the real clock.
+ */
+export async function devNow(): Promise<Date> {
+  const w = await getDevWorld();
+  const season = await w.repo.getLatestSeason(w.leagueId);
+  const next = season ? (await w.repo.listMatchweeks(season.id)).find((m) => m.status !== 'final') : null;
+  if (!next) return new Date(Date.parse(season ? weekendEndsAt((await w.repo.listMatchweeks(season.id)).at(-1)!.weekendStart) : new Date().toISOString()) + 86_400_000);
+  return new Date(`${addDays(next.weekendStart, 1)}T12:00:00.000Z`);
 }

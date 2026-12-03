@@ -4,7 +4,7 @@ import type { SeasonPlan } from '../lib/scheduler';
 import type {
   BoxOfficeRow, DraftPick, Fixture, FixtureUpdate, League, LineupSnapshotRow, Matchweek, MatchweekStatus, Movie,
   MovieWeekScore, Notification, ReleaseChangeRow, ReleaseStatus, ReviewSnapshot, RosterSlot, Season, SeasonMovie,
-  SeasonStatus, StandingRow, Team,
+  SeasonStatus, StandingRow, Team, Transaction,
 } from '../lib/types';
 import { ConflictError, type ReleaseHolder, type Repo } from './repo';
 
@@ -20,6 +20,7 @@ export class MemoryRepo implements Repo {
   seasonMovies: SeasonMovie[] = [];
   picks: DraftPick[] = [];
   rosterSlots: RosterSlot[] = [];
+  transactions: Transaction[] = [];
   movies: Movie[] = [];
   releaseChanges: ReleaseChangeRow[] = [];
   notifications: Notification[] = [];
@@ -128,6 +129,19 @@ export class MemoryRepo implements Repo {
   }
   async replaceRosterSlots(teamId: string, seasonId: string, slots: RosterSlot[]) {
     this.rosterSlots = this.rosterSlots.filter((r) => !(r.teamId === teamId && r.seasonId === seasonId)).concat(slots);
+  }
+
+  async listTransactions(seasonId: string) {
+    return this.transactions.filter((t) => t.seasonId === seasonId);
+  }
+  async insertTransaction(t: Omit<Transaction, 'id'>) {
+    const row = { ...t, id: this.id('tx') };
+    this.transactions.push(row);
+    return row;
+  }
+  async updateTransaction(id: string, patch: Partial<Pick<Transaction, 'status'>>) {
+    const t = this.transactions.find((x) => x.id === id);
+    if (t) Object.assign(t, patch);
   }
 
   async getMovies(ids: string[]) {

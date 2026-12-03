@@ -53,10 +53,12 @@ export interface LeagueRules {
   snake: boolean; // false = same order every round
   strictGenres: boolean; // true = a team must always be able to fill every genre slot
   squad: SquadConfig;
+  razzie: boolean; // award The Razzie
+  biggestLoser: boolean; // award Biggest Loser
   lateDropsPerSeason: number; // late drops each manager may use after a film's Friday release; commissioner can change, 0-6
 }
 export const DEFAULT_LATE_DROPS = 2;
-export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS };
+export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS, razzie: true, biggestLoser: true };
 
 export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueRules> } } | null | undefined): LeagueRules {
   const r = league?.scoringConfig?.rules ?? {};
@@ -66,6 +68,8 @@ export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueR
     snake: r.snake ?? true,
     strictGenres: r.strictGenres ?? true,
     squad,
+    razzie: r.razzie ?? true,
+    biggestLoser: r.biggestLoser ?? true,
     lateDropsPerSeason: Number.isFinite(r.lateDropsPerSeason) ? Math.min(6, Math.max(0, Math.round(r.lateDropsPerSeason as number))) : DEFAULT_LATE_DROPS,
   };
 }
@@ -282,4 +286,18 @@ export interface Notification {
   movieId: string;
   kind: 'swap_to_bench' | 'info';
   message: string;
+}
+
+/** Roster moves after the draft. swap and late_drop each trade one film for another; claim bids for a late-dropped film. */
+export type TransactionKind = 'swap' | 'late_drop' | 'claim';
+export type TransactionStatus = 'done' | 'listed' | 'claimed' | 'expired' | 'pending' | 'won' | 'lost';
+export interface Transaction {
+  id: string;
+  seasonId: string;
+  teamId: string;
+  kind: TransactionKind;
+  movieOutId: string; // swap/late_drop: film leaving the roster. claim: film given up if the claim wins
+  movieInId: string | null; // swap/late_drop: the free film coming in. claim: the listed film being claimed
+  status: TransactionStatus;
+  createdAt: string; // the league clock when it happened
 }

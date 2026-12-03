@@ -5,8 +5,7 @@ import type { SeasonPlan } from '../lib/scheduler';
 import type {
   BoxOfficeRow, DraftPick, Fixture, FixtureUpdate, League, LineupSnapshotRow, Matchweek, MatchweekStatus, Movie,
   MovieWeekScore, Notification, ReleaseChangeRow, ReleaseStatus, ReviewSnapshot, RosterSlot, Season, SeasonMovie,
-  SeasonStatus, StandingRow, Team,
-} from '../lib/types';
+  SeasonStatus, StandingRow, Team, Transaction } from '../lib/types';
 
 export class ConflictError extends Error {}
 
@@ -42,6 +41,11 @@ export interface Repo extends ManualInputSource {
   insertPick(p: { seasonId: string; pickNo: number; teamId: string; movieId: string }): Promise<DraftPick>; // ConflictError on duplicate pick/movie
   listRosterSlots(seasonId: string, teamId?: string): Promise<RosterSlot[]>;
   replaceRosterSlots(teamId: string, seasonId: string, slots: RosterSlot[]): Promise<void>;
+
+  // roster moves
+  listTransactions(seasonId: string): Promise<Transaction[]>;
+  insertTransaction(t: Omit<Transaction, 'id'>): Promise<Transaction>;
+  updateTransaction(id: string, patch: Partial<Pick<Transaction, 'status'>>): Promise<void>;
 
   // movies and release tracking
   getMovies(ids: string[]): Promise<Movie[]>;

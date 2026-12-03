@@ -22,13 +22,19 @@ export interface RaceFilm {
   score: FilmSeasonScore | null;
   explain: string;
   bench: boolean;
+  ownerId: string;
+  ownerName: string;
+  round: number | null; // draft round, 1 = first
+  hold: number | null; // last scored weekend / opening, for Best Legs
+  weekendTotals: number[]; // worldwide weekend grosses in order
 }
 export interface RaceTeam { teamId: string; teamName: string; rank: number; total: number; films: RaceFilm[]; best: string | null }
 export interface RaceView { season: { id: string; status: string } | null; mode: string; weekendsScored: number; teams: RaceTeam[] }
 
 const WINDOW = 4;
 
-export async function getRaceView(repo: Repo, leagueId: string): Promise<RaceView> {
+/** `upToWeekends` rewinds the race to the first N scored weekends (used for the poll's week-over-week movement). */
+export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: number): Promise<RaceView> {
   const league = await repo.getLeague(leagueId);
   if (!league) throw new HttpError(404, 'league not found');
   const config = resolveConfig(league.scoringConfig);
@@ -40,7 +46,12 @@ export async function getRaceView(repo: Repo, leagueId: string): Promise<RaceVie
   const pool = await repo.listSeasonMovies(season.id);
   const ids = [...new Set([...slots.map((s) => s.movieId), ...pool.map((p) => p.movieId)])];
   const movies = new Map((await repo.getMovies(ids)).map((m) => [m.id, m] as [string, Movie]));
-  const bo = (await repo.listBoxOffice(ids)).filter((r) => r.weekendIndex >= 1 && r.weekendIndex <= WINDOW);
+  const allBo = (await repo.listBoxOffice(ids)).filter((r) => r.weekendIndex >= 1 && r.weekendIndex <= WINDOW);
+  const starts = [...new Set(allBo.map((r) => r.weekendStart))].sort();
+  const keep = new Set(upToWeekends == null ? starts : starts.slice(0, Math.max(0, upToWeekends)));
+  const bo = allBo.filter((r) => keep.has(r.weekendStart));
+  const picks = await repo.listPicks(season.id);
+  const roundOf = new Map(picks.map((p) => [p.movieId, Math.ceil(p.pickNo / Math.max(1, teams.length))]));
   const snaps = await repo.listReviewSnapshots(ids);
   const proj = new Map(pool.map((p) => [p.movieId, p.projOpeningWw]));
 
@@ -53,7 +64,7 @@ export async function getRaceView(repo: Repo, leagueId: string): Promise<RaceVie
     if (top.wwWeekend > 0) wins.set(top.movieId, (wins.get(top.movieId) ?? 0) + 1);
   }
 
-  const filmFor = (movieId: string, bench: boolean): RaceFilm => {
+  const filmFor = (movieId: string, bench: boolean, ownerId: string, ownerName: string): RaceFilm => {
     const m = movies.get(movieId);
     const rows = bo.filter((r) => r.movieId === movieId).sort((a, b) => a.weekendIndex - b.weekendIndex);
     const open = rows.find((r) => r.weekendIndex === 1) ?? null;
@@ -64,6 +75,8 @@ export async function getRaceView(repo: Repo, leagueId: string): Promise<RaceVie
     const base = {
       movieId, title: m?.title ?? 'Unknown film', posterPath: m?.posterPath ?? null, category: m?.category ?? 'Other', releaseDate: m?.releaseDate ?? null,
       weekends: rows.length, bar, opening: open?.wwWeekend ?? null, windowGross, critics: snap?.criticsPct ?? null, audience: snap?.audiencePct ?? null, bench,
+      ownerId, ownerName, round: roundOf.get(movieId) ?? null,
+      hold: open && last && last.weekendIndex > 1 && open.wwWeekend > 0 ? last.wwWeekend / open.wwWeekend : null, weekendTotals: rows.map((r) => r.wwWeekend),
     };
     if (!open) return { ...base, status: 'unreleased', score: null, explain: m?.releaseDate ? 'Not released yet' : 'No release date' };
     // Tier compares the actual opening weekend with its projection; base points follow the whole window.
@@ -76,7 +89,7 @@ export async function getRaceView(repo: Repo, leagueId: string): Promise<RaceVie
 
   const out: RaceTeam[] = teams.map((t) => {
     const mine = slots.filter((s) => s.teamId === t.id).sort((a, b) => (a.slot === 'bench' ? 1 : 0) - (b.slot === 'bench' ? 1 : 0) || (a.benchOrder ?? 0) - (b.benchOrder ?? 0));
-    const films = mine.map((s) => filmFor(s.movieId, s.slot === 'bench')).map((f) => ({ ...f, explain: f.score ? explainScore(f.score) : f.explain }));
+    const films = mine.map((s) => filmFor(s.movieId, s.slot === 'bench', t.id, t.name)).map((f) => ({ ...f, explain: f.score ? explainScore(f.score) : f.explain }));
     const scored = films.filter((f) => f.score);
     const best = scored.sort((a, b) => b.score!.total - a.score!.total)[0]?.title ?? null;
     return { teamId: t.id, teamName: t.name, rank: 0, total: teamSeasonTotal(films.flatMap((f) => (f.score ? [f.score] : []))), films, best };
