@@ -53,8 +53,10 @@ export interface LeagueRules {
   snake: boolean; // false = same order every round
   strictGenres: boolean; // true = a team must always be able to fill every genre slot
   squad: SquadConfig;
+  lateDropsPerSeason: number; // late drops each manager may use after a film's Friday release; commissioner can change, 0-6
 }
-export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD };
+export const DEFAULT_LATE_DROPS = 2;
+export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS };
 
 export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueRules> } } | null | undefined): LeagueRules {
   const r = league?.scoringConfig?.rules ?? {};
@@ -64,6 +66,7 @@ export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueR
     snake: r.snake ?? true,
     strictGenres: r.strictGenres ?? true,
     squad,
+    lateDropsPerSeason: Number.isFinite(r.lateDropsPerSeason) ? Math.min(6, Math.max(0, Math.round(r.lateDropsPerSeason as number))) : DEFAULT_LATE_DROPS,
   };
 }
 

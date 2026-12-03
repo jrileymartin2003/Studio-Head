@@ -344,6 +344,7 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
     const r = b.rules;
     const rules = { ...cur.rules };
     if (r.pickSeconds !== undefined) rules.pickSeconds = Math.round(num(r.pickSeconds, 5, 300, 'pick timer'));
+    if (r.lateDropsPerSeason !== undefined) rules.lateDropsPerSeason = Math.round(num(r.lateDropsPerSeason, 0, 6, 'late drops per season'));
     const structural = r.snake !== undefined || r.strictGenres !== undefined || r.squad !== undefined;
     if (structural && cur.draftStarted) throw new HttpError(409, 'the draft has started: snake order, genre rule and squad can only change before the first pick');
     if (r.snake !== undefined) rules.snake = !!r.snake;

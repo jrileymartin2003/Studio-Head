@@ -66,7 +66,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
     try {
       const body: Record<string, unknown> = {};
       if (dirtyRules) {
-        const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds };
+        const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds, lateDropsPerSeason: rules.lateDropsPerSeason };
         if (!cfg.draftStarted) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
         body.rules = r;
       }
@@ -158,6 +158,9 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
             <option value="strict">Required: every genre screen must be fillable</option>
             <option value="open">Optional: draft anyone</option>
           </select>
+        </Field>
+        <Field label="Late drops per manager" hint="After a film's Friday release a manager may drop it until Sunday, and others can claim it until Monday. 0 turns late drops off. Default 2. Can change any time.">
+          <input className={input} type="number" min={0} max={6} step={1} disabled={!can} value={rules.lateDropsPerSeason} onChange={(e) => setRules({ ...rules, lateDropsPerSeason: num(e.target.value, 2) })} />
         </Field>
       </section>
 
