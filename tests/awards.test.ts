@@ -59,3 +59,22 @@ test('poll: odds sum sensibly, movement appears from the second bulletin, and ev
   assert.equal(none.rows.length, 0);
   assert.match(none.headline, /No bulletins yet/);
 });
+
+test('award bonuses are paid at season end only, and match the awards won', async () => {
+  const w = await draftedWorld();
+  for (let i = 0; i < 6; i++) await devSimWeek();
+  const mid = await getRaceView(w.repo, w.leagueId);
+  assert.ok(mid.teams.every((t) => t.bonus === 0), 'no bonuses while the season is running');
+  while ((await devSimWeek()).simulated !== null);
+  const end = await getRaceView(w.repo, w.leagueId);
+  const bonusAwards = computeAwards(end).filter((a) => a.bonus > 0 && a.kind === 'film');
+  assert.ok(bonusAwards.length >= 3);
+  let expected = 0;
+  for (const a of bonusAwards) { const win = a.nominees.filter((n) => n.value === a.nominees[0].value); expected += a.bonus; assert.ok(win.length >= 1); }
+  const paid = Math.round(end.teams.reduce((a, t) => a + t.bonus, 0) * 10) / 10;
+  assert.equal(paid, Math.round(expected * 10) / 10);
+  for (const t of end.teams) {
+    const filmsTotal = Math.round(t.films.reduce((a, f) => a + (f.score?.total ?? 0), 0) * 10) / 10;
+    assert.equal(t.total, Math.round((filmsTotal + t.bonus) * 10) / 10);
+  }
+});

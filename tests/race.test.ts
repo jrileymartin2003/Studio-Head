@@ -28,7 +28,7 @@ test('season race: one total per studio, every film explained, tiers spread acro
     for (let i = 1; i < race.teams.length; i++) assert.ok(race.teams[i - 1].total >= race.teams[i].total);
     for (const t of race.teams) {
       const sum = Math.round(t.films.reduce((a, f) => a + (f.score?.total ?? 0), 0) * 10) / 10;
-      assert.equal(t.total, sum);
+      assert.equal(t.total, Math.round((sum + t.bonus) * 10) / 10);
       for (const f of t.films) if (f.score) assert.match(f.explain, / = -?\d/);
     }
   }

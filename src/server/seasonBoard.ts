@@ -1,8 +1,9 @@
 // Season race: one points total per manager, computed on demand from stored box office, reviews and projections.
 // Nothing is written, so it can be recomputed at any time and always matches the raw data.
+import { applyAwardBonuses } from '../lib/awards';
 import { resolveConfig } from '../lib/scoring';
 import { explainScore, scoreFilm, teamSeasonTotal, type FilmSeasonScore } from '../lib/season';
-import type { Movie } from '../lib/types';
+import { resolveRules, type Movie } from '../lib/types';
 import { HttpError } from './errors';
 import type { Repo } from './repo';
 
@@ -28,7 +29,7 @@ export interface RaceFilm {
   hold: number | null; // last scored weekend / opening, for Best Legs
   weekendTotals: number[]; // worldwide weekend grosses in order
 }
-export interface RaceTeam { teamId: string; teamName: string; rank: number; total: number; films: RaceFilm[]; best: string | null }
+export interface RaceTeam { bonus: number; teamId: string; teamName: string; rank: number; total: number; films: RaceFilm[]; best: string | null }
 export interface RaceView { season: { id: string; status: string } | null; mode: string; weekendsScored: number; teams: RaceTeam[] }
 
 const WINDOW = 4;
@@ -92,9 +93,12 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
     const films = mine.map((s) => filmFor(s.movieId, s.slot === 'bench', t.id, t.name)).map((f) => ({ ...f, explain: f.score ? explainScore(f.score) : f.explain }));
     const scored = films.filter((f) => f.score);
     const best = scored.sort((a, b) => b.score!.total - a.score!.total)[0]?.title ?? null;
-    return { teamId: t.id, teamName: t.name, rank: 0, total: teamSeasonTotal(films.flatMap((f) => (f.score ? [f.score] : []))), films, best };
+    return { bonus: 0, teamId: t.id, teamName: t.name, rank: 0, total: teamSeasonTotal(films.flatMap((f) => (f.score ? [f.score] : []))), films, best };
   });
   out.sort((a, b) => b.total - a.total || a.teamName.localeCompare(b.teamName));
   out.forEach((t, i) => { t.rank = i > 0 && out[i - 1].total === t.total ? out[i - 1].rank : i + 1; });
-  return { season: { id: season.id, status: season.status }, mode: config.emphasis, weekendsScored: byWeekend.size, teams: out };
+  const view: RaceView = { season: { id: season.id, status: season.status }, mode: config.emphasis, weekendsScored: byWeekend.size, teams: out };
+  if (season.status !== 'complete' || upToWeekends != null) return view;
+  const rules = resolveRules(league);
+  return applyAwardBonuses(view, { razzie: rules.razzie, biggestLoser: rules.biggestLoser });
 }

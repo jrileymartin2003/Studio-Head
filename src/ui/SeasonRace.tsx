@@ -47,7 +47,7 @@ export function SeasonRace({ v, meId }: { v: RaceView | null; meId: string | nul
                 <span className="num font-semibold text-gold w-6">{t.rank}</span>
                 <span className="flex-1 min-w-0">
                   <span className="font-semibold clamp1">{t.teamName}{t.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
-                  {t.best && <span className="block text-xs text-mute clamp1">Best film: {t.best}</span>}
+                  {t.best && <span className="block text-xs text-mute clamp1">Best film: {t.best}{t.bonus > 0 && ` · includes ${f1(t.bonus)} award bonus`}</span>}
                 </span>
                 <span className="num text-2xl font-semibold text-gold glow">{f1(t.total)}</span>
                 <span aria-hidden="true" className="text-mute">{isOpen ? '▾' : '▸'}</span>

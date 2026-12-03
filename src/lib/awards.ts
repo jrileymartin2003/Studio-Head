@@ -111,3 +111,21 @@ export function buildPoll(now: RaceView, prev: RaceView | null, opts: AwardOptio
     : `${rows.length} races tracked${upsets ? `, ${upsets} lead change${upsets === 1 ? '' : 's'} this week` : ''}${called ? `, ${called} called` : ''}.`;
   return { weekendsScored: now.weekendsScored, headline, rows };
 }
+
+/**
+ * Season-end bonuses: each award with a bonus pays its owner (ties split it). Totals and ranks are recomputed.
+ * Only film awards carry bonuses and they do not depend on team totals, so the winners are stable. Apply once: it adds to the totals it is given.
+ */
+export function applyAwardBonuses(race: RaceView, opts: AwardOptions = DEFAULT_AWARD_OPTIONS): RaceView {
+  const bonus = new Map<string, number>();
+  for (const a of computeAwards(race, opts)) {
+    if (a.bonus <= 0 || a.kind !== 'film') continue;
+    const winners = a.nominees.filter((n) => n.value === a.nominees[0].value);
+    for (const w of winners) bonus.set(w.ownerId, (bonus.get(w.ownerId) ?? 0) + a.bonus / winners.length);
+  }
+  const teams = race.teams.map((t) => ({ ...t, bonus: Math.round((bonus.get(t.teamId) ?? 0) * 10) / 10 }))
+    .map((t) => ({ ...t, total: Math.round((t.total + t.bonus) * 10) / 10 }));
+  teams.sort((a, b) => b.total - a.total || a.teamName.localeCompare(b.teamName));
+  teams.forEach((t, i) => { t.rank = i > 0 && teams[i - 1].total === t.total ? teams[i - 1].rank : i + 1; });
+  return { ...race, teams };
+}
