@@ -38,7 +38,7 @@ function Board({ level, seed, today, onPractice, onDaily, go }: { level: Level; 
   const take = (e: Entry) => {
     const p = prompts[i];
     if (answers.some((a) => a.title === e.title)) { setNote('You already used that film today. Pick a different one.'); return; }
-    if (!p.test(e)) { setNote(`${whyNot(e)} That does not fit, try another.`); return; }
+    if (!p.test(e)) { setNote(`${whyNot(e)} That does not match "${p.text}". Try another.`); return; }
     const next = [...answers, { prompt: p.text, title: e.title, points: rarity(e.gross) }];
     setNote(''); setEntries([...entries, e]); setAnswers(next); finish(next);
   };

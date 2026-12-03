@@ -16,9 +16,10 @@ const has = (e: Entry, a: string) => e.cast.some((c) => fold(c) === fold(a));
 /** A prompt described by its parts, so thousands of candidates can be counted in one pass without building closures. */
 interface Parts { g?: string; d?: number; s?: string; y?: number; dir?: string; a?: string; ak?: string }
 interface Cand { id: string; kind: string; parts: Parts; n: number }
+const STUDIO_NAMES: Record<string, string> = { '20th Century': '20th Century Fox', Focus: 'Focus Features', Searchlight: 'Fox Searchlight', Weinstein: 'The Weinstein Company', Orion: 'Orion Pictures', Disney: 'Disney' };
 const textOf = (p: Parts): string => {
   const what = p.g ? `${an(p.g)} ${p.g} film` : 'A film';
-  const tail = [p.s ? `from ${p.s}` : '', p.d ? `from the ${p.d}s` : '', p.y ? `released in ${p.y}` : '', p.dir ? `directed by ${p.dir}` : '', p.a ? `starring ${p.a}` : ''].filter(Boolean);
+  const tail = [p.s ? `from the studio ${STUDIO_NAMES[p.s] ?? p.s}` : '', p.d ? `from the ${p.d}s` : '', p.y ? `released in ${p.y}` : '', p.dir ? `directed by ${p.dir}` : '', p.a ? `starring ${p.a}` : ''].filter(Boolean);
   return [what, ...tail].join(' ');
 };
 const testOf = (p: Parts) => (e: Entry): boolean =>
