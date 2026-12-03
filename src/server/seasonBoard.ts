@@ -30,7 +30,13 @@ export interface RaceFilm {
   weekendTotals: number[]; // worldwide weekend grosses in order
 }
 export interface RaceTeam { bonus: number; teamId: string; teamName: string; rank: number; total: number; films: RaceFilm[]; best: string | null }
-export interface RaceView { season: { id: string; status: string } | null; mode: string; weekendsScored: number; teams: RaceTeam[] }
+export interface RaceMove {
+  teamId: string; teamName: string; kind: 'swap' | 'late_drop' | 'claim';
+  inTitle: string | null; inTotal: number | null; // the film that came in, and the points it has earned
+  outTitle: string; outTotal: number | null; outTier: string | null; outTierPoints: number; // the film that left
+}
+export interface RaceView {
+  moves: RaceMove[]; season: { id: string; status: string } | null; mode: string; weekendsScored: number; teams: RaceTeam[] }
 
 const WINDOW = 4;
 
@@ -40,7 +46,7 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
   if (!league) throw new HttpError(404, 'league not found');
   const config = resolveConfig(league.scoringConfig);
   const season = await repo.getLatestSeason(leagueId);
-  if (!season) return { season: null, mode: config.emphasis, weekendsScored: 0, teams: [] };
+  if (!season) return { season: null, mode: config.emphasis, weekendsScored: 0, teams: [], moves: [] };
 
   const teams = await repo.listTeams(leagueId);
   const slots = await repo.listRosterSlots(season.id);
@@ -97,7 +103,20 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
   });
   out.sort((a, b) => b.total - a.total || a.teamName.localeCompare(b.teamName));
   out.forEach((t, i) => { t.rank = i > 0 && out[i - 1].total === t.total ? out[i - 1].rank : i + 1; });
-  const view: RaceView = { season: { id: season.id, status: season.status }, mode: config.emphasis, weekendsScored: byWeekend.size, teams: out };
+  const tx = await repo.listTransactions(season.id);
+  const moves: RaceMove[] = tx
+    .filter((t) => t.kind === 'swap' || t.kind === 'late_drop' || (t.kind === 'claim' && t.status === 'won'))
+    .map((t) => {
+      const inF = t.movieInId ? filmFor(t.movieInId, false, '', '') : null;
+      const outF = filmFor(t.movieOutId, false, '', '');
+      // A won claim brings the listed film in and sends the offered film out; for swaps and drops the dropped film is movieOutId.
+      return {
+        teamId: t.teamId, teamName: teams.find((x) => x.id === t.teamId)?.name ?? '', kind: t.kind as RaceMove['kind'],
+        inTitle: inF?.title ?? null, inTotal: inF?.score?.total ?? null, outTitle: outF.title, outTotal: outF.score?.total ?? null,
+        outTier: outF.score?.tier?.label ?? null, outTierPoints: outF.score?.tierPoints ?? 0,
+      };
+    });
+  const view: RaceView = { moves, season: { id: season.id, status: season.status }, mode: config.emphasis, weekendsScored: byWeekend.size, teams: out };
   if (season.status !== 'complete' || upToWeekends != null) return view;
   const rules = resolveRules(league);
   return applyAwardBonuses(view, { razzie: rules.razzie, biggestLoser: rules.biggestLoser });

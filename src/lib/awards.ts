@@ -49,6 +49,15 @@ export function computeAwards(race: RaceView, opts: AwardOptions = DEFAULT_AWARD
   const scoredTeams = race.teams.filter((t) => t.films.some((f) => f.score));
   const team = (t: (typeof race.teams)[number], value: number, detail: string): Nominee => ({ key: t.teamId, label: t.teamName, detail, ownerId: t.teamId, ownerName: t.teamName, value });
   add({ id: 'studio', name: 'Studio of the Year', kind: 'manager', bonus: 0, blurb: 'Most points. The champion.' }, scoredTeams.map((t) => team(t, t.total, `${t.total} points`)));
+  const moves = race.moves ?? [];
+  const pickups = moves.filter((m) => m.inTotal != null && m.inTitle);
+  add({ id: 'pickup', name: 'Best Pickup', kind: 'manager', bonus: 15, blurb: 'The film picked up by swap, late drop or claim that has earned the most points.' },
+    pickups.map((m) => ({ key: `${m.teamId}:${m.inTitle}`, label: m.teamName, detail: `picked up ${m.inTitle}: ${m.inTotal} points`, ownerId: m.teamId, ownerName: m.teamName, value: m.inTotal! })));
+  const drops = moves.filter((m) => m.kind === 'late_drop' && m.outTotal != null);
+  add({ id: 'escape', name: 'Escape Artist', kind: 'manager', bonus: 0, blurb: 'The late drop that dodged the biggest projection penalty.' },
+    drops.filter((m) => m.outTierPoints < 0).map((m) => ({ key: `${m.teamId}:${m.outTitle}`, label: m.teamName, detail: `dropped ${m.outTitle}, a ${m.outTier} (${m.outTierPoints})`, ownerId: m.teamId, ownerName: m.teamName, value: -m.outTierPoints })));
+  add({ id: 'sold', name: 'Sold Too Early', kind: 'manager', bonus: 0, blurb: 'The late drop that gave away the biggest projection bonus.' },
+    drops.filter((m) => m.outTierPoints > 0).map((m) => ({ key: `${m.teamId}:${m.outTitle}`, label: m.teamName, detail: `dropped ${m.outTitle}, a ${m.outTier} (+${m.outTierPoints})`, ownerId: m.teamId, ownerName: m.teamName, value: m.outTierPoints })));
   if (opts.biggestLoser) add({ id: 'loser', name: 'Biggest Loser', kind: 'manager', bonus: 0, blurb: 'Fewest points. A joke trophy.' }, scoredTeams.map((t) => team(t, -t.total, `${t.total} points`)));
   return out;
 }
@@ -114,12 +123,12 @@ export function buildPoll(now: RaceView, prev: RaceView | null, opts: AwardOptio
 
 /**
  * Season-end bonuses: each award with a bonus pays its owner (ties split it). Totals and ranks are recomputed.
- * Only film awards carry bonuses and they do not depend on team totals, so the winners are stable. Apply once: it adds to the totals it is given.
+ * Bonus awards (film awards and Best Pickup) do not depend on team totals, so the winners are stable. Apply once: it adds to the totals it is given.
  */
 export function applyAwardBonuses(race: RaceView, opts: AwardOptions = DEFAULT_AWARD_OPTIONS): RaceView {
   const bonus = new Map<string, number>();
   for (const a of computeAwards(race, opts)) {
-    if (a.bonus <= 0 || a.kind !== 'film') continue;
+    if (a.bonus <= 0) continue;
     const winners = a.nominees.filter((n) => n.value === a.nominees[0].value);
     for (const w of winners) bonus.set(w.ownerId, (bonus.get(w.ownerId) ?? 0) + a.bonus / winners.length);
   }

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GENRE_GROUPS, buildSquad, rosterSize, type Category, type EmphasisKey, type LeagueRules, type ScoringConfig } from '../lib/types';
 import { api, ApiError } from './api';
 import { Btn } from './Atoms';
+import { ResultsDesk } from './ResultsDesk';
 import type { LeagueState } from './types';
 
 interface Settings {
@@ -16,9 +17,9 @@ const PRESETS: Array<{ name: string; hint: string; groups: Array<Category | null
   { name: 'Open house', hint: 'Three genres and three Flex, two on the bench', groups: ['Comedy', 'Drama', 'Action & Adventure', null, null, null], bench: 2 },
 ];
 const EMPHASIS: Array<{ id: EmphasisKey; name: string; hint: string }> = [
-  { id: 'balanced', name: 'Balanced', hint: 'Box office, critics and audience count equally' },
-  { id: 'box_heavy', name: 'Box-office heavy', hint: 'Box office ×1.5, reviews ×0.6' },
-  { id: 'critics_choice', name: 'Critics’ choice', hint: 'Critics ×1.6, box office ×0.6' },
+  { id: 'balanced', name: 'Balanced', hint: 'Gross, critics and audience count at face value' },
+  { id: 'box_heavy', name: 'Box-office heavy', hint: 'Gross-based points ×1.3, critic and audience points ×0.5' },
+  { id: 'critics_choice', name: 'Critics’ choice', hint: 'Gross-based points ×0.7, critic points ×1.6' },
 ];
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'something went wrong');
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -174,41 +175,23 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         </Field>
       </section>
 
-      <section className="card p-3 sm:p-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-labelledby="sc">
-        <div className="sm:col-span-2 lg:col-span-3">
-          <h3 id="sc" className="font-display font-semibold text-xl">League scoring</h3>
-          <p className="text-sm text-mute">{cfg.scoringStarted ? 'A weekend has been scored, so scoring is locked for this season.' : 'Changes apply to every weekend, so set them before the first one is scored.'}</p>
+      <section className="card p-3 sm:p-4 grid gap-3" aria-labelledby="sc">
+        <div>
+          <h3 id="sc" className="font-display font-semibold text-xl">Scoring mode</h3>
+          <p className="text-sm text-mute">{cfg.scoringStarted ? 'A weekend has been scored, so the mode is locked for this season.' : 'Every film is scored against its own projection. The mode changes how much box office and reviews count. Set it before the first weekend is scored.'}</p>
         </div>
-        <Field label="Box office: $ millions per point" hint="Worldwide gross it takes to earn 1 point">
-          <input className={input} type="number" min={1} max={200} step={1} disabled={lockScoring} value={scoring.boDivisor / 1e6} onChange={(e) => setScoring({ ...scoring, boDivisor: num(e.target.value, 20) * 1e6 })} />
-        </Field>
-        <Field label="Box office points cap per film" hint="Lifetime ceiling for one film">
-          <input className={input} type="number" min={5} max={500} step={5} disabled={lockScoring} value={scoring.boCap} onChange={(e) => setScoring({ ...scoring, boCap: num(e.target.value, 50) })} />
-        </Field>
-        <Field label="Scoring window (weekends)" hint="A film scores on its first N weekends">
-          <input className={input} type="number" min={1} max={8} step={1} disabled={lockScoring} value={scoring.windowWeekends} onChange={(e) => setScoring({ ...scoring, windowWeekends: num(e.target.value, 4) })} />
-        </Field>
-        <Field label="Draw margin (points)" hint="Matchups closer than this are a draw">
-          <input className={input} type="number" min={0} max={10} step={0.5} disabled={lockScoring} value={scoring.drawMargin} onChange={(e) => setScoring({ ...scoring, drawMargin: num(e.target.value, 1) })} />
-        </Field>
-        <Field label="Surprise bonus per 100% beat" hint="Extra points for beating the projected opening">
-          <input className={input} type="number" min={0} max={100} step={1} disabled={lockScoring} value={scoring.surpriseFactor} onChange={(e) => setScoring({ ...scoring, surpriseFactor: num(e.target.value, 20) })} />
-        </Field>
-        <Field label="Surprise bonus cap" hint="Most a film can earn from surprise">
-          <input className={input} type="number" min={0} max={50} step={1} disabled={lockScoring} value={scoring.surpriseMax} onChange={(e) => setScoring({ ...scoring, surpriseMax: num(e.target.value, 10) })} />
-        </Field>
-        <div className="sm:col-span-2 lg:col-span-3 flex flex-col gap-2">
-          <span className="label">Scoring emphasis</span>
-          <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Scoring emphasis">
-            {EMPHASIS.map((e) => (
-              <button key={e.id} type="button" role="radio" aria-checked={scoring.emphasis === e.id} disabled={lockScoring} onClick={() => setScoring({ ...scoring, emphasis: e.id })}
-                className={`rounded-md border p-2.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${scoring.emphasis === e.id ? 'border-gold bg-gold/10' : 'border-line hover:border-mute'}`}>
-                <span className={`block font-semibold ${scoring.emphasis === e.id ? 'text-gold' : ''}`}>{e.name}</span><span className="block text-xs text-mute">{e.hint}</span>
-              </button>
-            ))}
-          </div>
+        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Scoring mode">
+          {EMPHASIS.map((e) => (
+            <button key={e.id} type="button" role="radio" aria-checked={scoring.emphasis === e.id} disabled={lockScoring} onClick={() => setScoring({ ...scoring, emphasis: e.id })}
+              className={`rounded-md border p-2.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${scoring.emphasis === e.id ? 'border-gold bg-gold/10' : 'border-line hover:border-mute'}`}>
+              <span className={`block font-semibold ${scoring.emphasis === e.id ? 'text-gold' : ''}`}>{e.name}</span><span className="block text-xs text-mute">{e.hint}</span>
+            </button>
+          ))}
         </div>
+        <p className="text-xs text-mute">Projection tiers are the same in every mode: Bust −30, Miss −15, On target +10, Beat +30, Smash +50, Breakout +70, judged on the opening weekend against its projection. Each weekend a film places #1 adds 5.</p>
       </section>
+
+      {cfg.isCommissioner && <ResultsDesk leagueId={leagueId} />}
     </div>
   );
 }

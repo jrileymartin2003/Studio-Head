@@ -111,3 +111,29 @@ export function parseAudienceValue(raw: string): { pct: number | null; source: '
   const g = cinemaScoreToPct(t);
   return { pct: g, source: g === null ? null : 'cinemascore' };
 }
+
+/** Parse an admin CSV: tmdb_id,critics_pct,audience (audience is a percent or a CinemaScore grade). Header row required. */
+export function parseReviewCsv(csv: string): ReviewInput[] {
+  const lines = csv.trim().split(/\r?\n/).filter(Boolean);
+  const head = lines.shift()?.split(',').map((h) => h.trim().toLowerCase()) ?? [];
+  const col = (name: string) => {
+    const i = head.indexOf(name);
+    if (i < 0) throw new Error(`CSV is missing column ${name}`);
+    return i;
+  };
+  const [iT, iC, iA] = ['tmdb_id', 'critics_pct', 'audience'].map(col);
+  return lines.map((line, n) => {
+    const c = line.split(',').map((x) => x.trim());
+    const tmdbId = Number(c[iT]);
+    if (!Number.isFinite(tmdbId)) throw new Error(`CSV line ${n + 2}: "${c[iT]}" is not a TMDB id`);
+    let critics: number | null = null;
+    if (c[iC] !== undefined && c[iC] !== '') {
+      critics = Number(c[iC]);
+      if (!Number.isFinite(critics) || critics < 0 || critics > 100) throw new Error(`CSV line ${n + 2}: critics_pct must be 0 to 100`);
+    }
+    const aud = parseAudienceValue(c[iA] ?? '');
+    if (c[iA] && aud.pct === null) throw new Error(`CSV line ${n + 2}: "${c[iA]}" is not a percent or a CinemaScore grade`);
+    if (aud.pct !== null && (aud.pct < 0 || aud.pct > 100)) throw new Error(`CSV line ${n + 2}: audience must be 0 to 100`);
+    return { tmdbId, criticsPct: critics, audiencePct: aud.pct, audienceSource: aud.source };
+  });
+}

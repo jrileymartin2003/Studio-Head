@@ -55,7 +55,7 @@ test('poll: odds sum sensibly, movement appears from the second bulletin, and ev
   const end = await getPollView(w.repo, w.leagueId);
   assert.equal(remainingShare(await getRaceView(w.repo, w.leagueId)) < 0.5, true);
   assert.ok(end.rows.length >= first.rows.length - 2);
-  const none = buildPoll({ season: null, mode: 'balanced', weekendsScored: 0, teams: [] }, null);
+  const none = buildPoll({ season: null, mode: 'balanced', weekendsScored: 0, teams: [], moves: [] }, null);
   assert.equal(none.rows.length, 0);
   assert.match(none.headline, /No bulletins yet/);
 });
@@ -77,4 +77,48 @@ test('award bonuses are paid at season end only, and match the awards won', asyn
     const filmsTotal = Math.round(t.films.reduce((a, f) => a + (f.score?.total ?? 0), 0) * 10) / 10;
     assert.equal(t.total, Math.round((filmsTotal + t.bonus) * 10) / 10);
   }
+});
+
+test('pickup awards come from move outcomes; only Best Pickup pays a bonus', async () => {
+  const { applyAwardBonuses } = await import('../src/lib/awards');
+  const team = (id: string, name: string, total: number) => ({ bonus: 0, teamId: id, teamName: name, rank: 0, total, films: [], best: null });
+  const race = {
+    season: { id: 's', status: 'complete' }, mode: 'balanced', weekendsScored: 4, teams: [team('a', 'Alpha', 100), team('b', 'Beta', 90)],
+    moves: [
+      { teamId: 'a', teamName: 'Alpha', kind: 'swap' as const, inTitle: 'Sleeper', inTotal: 60, outTitle: 'Old', outTotal: 10, outTier: null, outTierPoints: 0 },
+      { teamId: 'b', teamName: 'Beta', kind: 'late_drop' as const, inTitle: 'Fresh', inTotal: 20, outTitle: 'Flop', outTotal: -12, outTier: 'Bust', outTierPoints: -30 },
+      { teamId: 'a', teamName: 'Alpha', kind: 'late_drop' as const, inTitle: 'Other', inTotal: 5, outTitle: 'Hit', outTotal: 88, outTier: 'Smash', outTierPoints: 50 },
+    ],
+  };
+  const awards = computeAwards(race);
+  const by = (id: string) => awards.find((a) => a.id === id)!;
+  assert.equal(by('pickup').nominees[0].label, 'Alpha');
+  assert.equal(by('pickup').nominees[0].value, 60);
+  assert.equal(by('escape').nominees[0].label, 'Beta');
+  assert.equal(by('sold').nominees[0].label, 'Alpha');
+  assert.equal(by('pickup').bonus, 15);
+  assert.equal(by('escape').bonus + by('sold').bonus, 0);
+  const paid = applyAwardBonuses(race);
+  assert.equal(paid.teams.find((t) => t.teamId === 'a')!.bonus, 15);
+  assert.equal(paid.teams.find((t) => t.teamId === 'a')!.total, 115);
+  assert.equal(paid.teams.find((t) => t.teamId === 'b')!.total, 90);
+  assert.equal(computeAwards({ ...race, moves: [] }).filter((a) => ['pickup', 'escape', 'sold'].includes(a.id)).length, 0);
+});
+
+test('a real swap in the demo league shows up in the race and in Best Pickup', async () => {
+  const { DEV_USER: me } = await import('../src/server/dev');
+  const { swap, getMovesView } = await import('../src/server/moves');
+  const { devNow } = await import('../src/server/dev');
+  const w = await draftedWorld();
+  const now = await devNow();
+  const v = await getMovesView(w.repo, me, w.leagueId, now);
+  const pair = v.mine.filter((m) => m.canSwap).flatMap((m) => v.free.filter((f) => f.canSwap && f.category === m.category).map((f) => [m, f] as const))[0];
+  assert.ok(pair);
+  await swap(w.repo, me, w.leagueId, { out: pair[0].movieId, in: pair[1].movieId }, now);
+  while ((await devSimWeek()).simulated !== null);
+  const race = await getRaceView(w.repo, w.leagueId);
+  assert.equal(race.moves.length, 1);
+  assert.equal(race.moves[0].inTitle, pair[1].title);
+  assert.equal(race.moves[0].outTitle, pair[0].title);
+  if (race.moves[0].inTotal != null) assert.equal(computeAwards(race).find((a) => a.id === 'pickup')!.nominees[0].detail.includes(pair[1].title), true);
 });

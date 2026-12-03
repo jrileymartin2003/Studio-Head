@@ -117,3 +117,15 @@ The games start with ~140 hand-curated films. `npm run films -- 10000` downloads
 - You can guess any film in the list, but the daily mystery film, poster, puzzle targets and Blackjack tables come from the ~1,500 most famous, so rounds stay fair.
 - Commit the generated `filmData.json` so the hosted site has it. The Render build only downloads a small list (2,000 films, 8 minute cap) when the repo has no saved list, and skips downloading once 500+ films are saved.
 - TMDB's revenue and studio data are imperfect; studios are mapped to a parent company by name (see `src/server/filmData.ts`).
+
+## Real numbers: the results desk
+
+TMDB has release dates, casts and posters, but no opening projections, weekend grosses or critic scores, and box-office feeds are licensed. So the commissioner feeds those in on the Commissioner page, under **Results desk**:
+
+- **Projections:** projected worldwide opening weekend in $ millions (`title,tmdb_id,projection_musd`). Frozen once the draft starts. "Copy a template" gives you a CSV with every film in the pool.
+- **Weekend results:** `tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final`. `weekend_start` is the Friday. Set `is_final` to 1 once the numbers are actuals.
+- **Review scores:** `tmdb_id,critics_pct,audience`. Audience is a percent or a CinemaScore grade.
+
+Imports are all-or-nothing and list every bad line. New numbers score at the next Monday run (`/api/cron/monday-lock`). Only paste data you have the right to use.
+
+The demo league invents its own numbers; the results desk is for real leagues.
