@@ -141,3 +141,23 @@ test('film cast: by id or by title, ordered by billing, deduped, capped at 20, c
   assert.equal(await filmCast({ title: 'x' }, env, (async () => json({ results: [] })) as unknown as typeof fetch), null);
   assert.equal(await filmCast({ id: 9 }, env, (async () => { throw new Error('down'); }) as unknown as typeof fetch), null);
 });
+
+test('filmFacts: full record for Guess Who, cached, null when the film lacks a gross or director', async () => {
+  const { filmFacts } = await import('../src/server/games');
+  clearGameCaches();
+  let n = 0;
+  const f = (async (url: string) => {
+    n++;
+    if (url.includes('/movie/5?')) return json({ title: 'Heat', release_date: '1995-12-15', revenue: 187_000_000, genres: [{ name: 'Crime' }], production_companies: [{ name: 'Warner Bros. Pictures' }], credits: { cast: [{ name: 'Al Pacino', order: 0 }, { name: 'Robert De Niro', order: 1 }, { name: 'Val Kilmer', order: 2 }], crew: [{ job: 'Director', name: 'Michael Mann' }] } });
+    return json({ title: 'No Gross', release_date: '2020-01-01', revenue: 0, credits: { cast: [], crew: [] } });
+  }) as unknown as typeof fetch;
+  const r = await filmFacts(5, env, f);
+  assert.equal(r!.director, 'Michael Mann');
+  assert.equal(r!.tmdbId, 5);
+  assert.equal(r!.gross, 187);
+  await filmFacts(5, env, f);
+  assert.equal(n, 1);
+  assert.equal(await filmFacts(6, env, f), null);
+  assert.equal(await filmFacts(5, {}, f), null);
+  assert.equal(await filmFacts(-1, env, f), null);
+});

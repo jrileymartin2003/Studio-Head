@@ -149,3 +149,10 @@ test('typed co-stars: cast matching ignores accents and case, skips used actors,
   const no = checkFilmObject('Tom Hanks', heat, 'Daniel Craig');
   assert.equal(no.ok, false);
 });
+
+import { sameFilm } from '../src/lib/games/guess';
+test('sameFilm matches a live-search pick to a built-in film by title and year', () => {
+  assert.equal(sameFilm({ id: -949, title: 'Heat', year: 1995 }, { id: 3, title: 'heat', year: 1995 }), true);
+  assert.equal(sameFilm({ id: -1, title: 'Heat', year: 2013 }, { id: 3, title: 'Heat', year: 1995 }), false);
+  assert.equal(sameFilm({ id: 3, title: 'X', year: 1 }, { id: 3, title: 'Y', year: 2 }), true);
+});

@@ -1,6 +1,7 @@
 // Client side of /api/games/film: live film search and fuller casts, cached for the session. Quietly gives nothing without a TMDB token.
 import { fold, mergeCast } from '../../lib/games/connect';
-import type { Film } from '../../lib/games/films';
+import type { Entry } from '../../lib/games/facts';
+import type { Film, Genre } from '../../lib/games/films';
 
 export interface FilmHit { tmdbId: number; title: string; year: number }
 const searchCache = new Map<string, FilmHit[]>();
@@ -30,4 +31,20 @@ export async function withFullCast(film: Film): Promise<Film> {
   }
   const extra = await p;
   return extra ? { ...film, cast: mergeCast(film.cast, extra) } : film;
+}
+
+const factsCache = new Map<number, Promise<Entry | null>>();
+/** Guess Who needs year, studio, gross, director, genre and cast. Null when TMDB lacks one of them (try another film). */
+export function withFacts(film: Film): Promise<Entry | null> {
+  if (!film.tmdbId) return Promise.resolve(null);
+  const id = film.tmdbId;
+  let p = factsCache.get(id);
+  if (!p) {
+    p = fetch(`/api/games/film?id=${id}&facts=1`).then((r) => r.json()).then((b): Entry | null => {
+      const x = b.facts as { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre } | null;
+      return x ? { id: -id, tmdbId: id, title: x.title, year: x.year, cast: x.cast, studio: x.studio, gross: x.gross, director: x.director, genre: x.genre } : null;
+    }).catch(() => null);
+    factsCache.set(id, p);
+  }
+  return p;
 }

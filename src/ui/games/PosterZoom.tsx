@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { imageUrl } from '../../lib/tmdb';
 import { dateKey, streak } from '../../lib/games/daily';
+import type { Film } from '../../lib/games/films';
+import { sameFilm } from '../../lib/games/guess';
 import { MAX_ZOOM_GUESSES, ZOOMS, dailyZoom, zoomRound, zoomShare } from '../../lib/games/zoom';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
@@ -34,9 +36,10 @@ function Zoom({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void
   const shownWon = saved ? saved.won : won;
   const level = over ? ZOOMS.length - 1 : Math.min(misses.length, ZOOMS.length - 1);
   const url = imageUrl(poster ?? null, 'w780');
-  const guess = (id: number, title: string) => {
+  const guess = (f: Film) => {
+    const title = f.title;
     if (misses.includes(title)) return;
-    if (id === round.film.id) { setWon(true); if (daily) record(today, { won: true, score: misses.length + 1, par: 3, hints: 0 }); return; }
+    if (sameFilm(f, round.film)) { setWon(true); if (daily) record(today, { won: true, score: misses.length + 1, par: 3, hints: 0 }); return; }
     const next = [...misses, title]; setMisses(next);
     if (next.length >= MAX_ZOOM_GUESSES && daily) record(today, { won: false, score: next.length, par: 3, hints: 0 });
   };
@@ -58,7 +61,7 @@ function Zoom({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void
             style={{ transform: `scale(${ZOOMS[level]})`, transformOrigin: `${round.fx}% ${round.fy}%` }} />
         )}
       </div>
-      {!over && poster !== null && <div className="card p-4"><FilmInput label="Your guess" onPick={(f) => guess(f.id, f.title)} /></div>}
+      {!over && poster !== null && <div className="card p-4"><FilmInput live label="Your guess" onPick={guess} /></div>}
       {misses.length > 0 && <ul className="flex flex-wrap gap-2" aria-label="Wrong guesses">{misses.map((m) => <li key={m} className="rounded-full border border-bad/50 text-bad px-2.5 py-1 text-xs font-semibold">✕ {m}</li>)}</ul>}
       {over && (
         <Result won={shownWon} daily={daily} onPractice={onPractice} onDaily={onDaily}

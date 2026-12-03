@@ -1,11 +1,13 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { dateKey, streak } from '../../lib/games/daily';
-import { ENTRIES, entryByTitle, fmtGross } from '../../lib/games/facts';
+import { ENTRIES, fmtGross, type Entry } from '../../lib/games/facts';
 import { MAX_GUESSES, compare, dailyFilm, guessShare, practiceFilm, type Cell } from '../../lib/games/guess';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
+import type { Film } from '../../lib/games/films';
 import { FilmInput } from './FilmInput';
+import { withFacts } from './filmLookup';
 import { Result } from './Result';
 import { Extras } from './Spotlight';
 import { useGameLog } from './useGameLog';
@@ -22,17 +24,26 @@ export function GuessWho({ go }: { go: (r: Route) => void }) {
 function Round({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
   const { log, ready, record } = useGameLog('guesswho');
   const secret = useMemo(() => (seed ? practiceFilm(seed) : dailyFilm(today)), [seed, today]);
-  const [rows, setRows] = useState<Array<{ title: string; cells: Cell[] }>>([]);
+  const [rows, setRows] = useState<Array<{ title: string; cells: Cell[]; correct: boolean }>>([]);
+  const [looking, setLooking] = useState(false);
+  const [note, setNote] = useState('');
   const daily = !seed;
-  const won = rows.length > 0 && rows[rows.length - 1].cells.every((c) => c.verdict === 'right') && entryByTitle(rows[rows.length - 1].title)!.id === secret.id;
+  const won = rows.length > 0 && rows[rows.length - 1].correct;
   const saved = daily && ready ? log[today] : undefined;
   const over = won || rows.length >= MAX_GUESSES || !!saved;
   const shownWon = saved ? saved.won : won;
-  const guess = (id: number) => {
-    const g = ENTRIES.find((e) => e.id === id);
-    if (!g || rows.some((r) => r.title === g.title)) return;
+  const guess = async (picked: Film) => {
+    setNote('');
+    let g: Entry | undefined = ENTRIES.find((e) => e.id === picked.id);
+    if (!g) { // a film from the live search: fetch its facts first
+      setLooking(true);
+      g = (await withFacts(picked)) ?? undefined;
+      setLooking(false);
+      if (!g) { setNote(`${picked.title} is missing a gross or director in TMDB, so it can't be compared. Try another film.`); return; }
+    }
+    if (rows.some((r) => r.title === g!.title)) { setNote('You already guessed that one.'); return; }
     const { cells, correct } = compare(g, secret);
-    const next = [...rows, { title: g.title, cells }];
+    const next = [...rows, { title: g.title, cells, correct }];
     setRows(next);
     if (daily && (correct || next.length >= MAX_GUESSES)) record(today, { won: correct, score: next.length, par: 4, hints: 0 });
   };
@@ -44,7 +55,9 @@ function Round({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => voi
           <p className="label">{rows.length} of {MAX_GUESSES} guesses{daily && ready ? ` · streak ${st.current} (best ${st.best})` : ''}</p></div>
         <p className="mt-2 text-sm text-mute">Guess the film. Each clue tells you if your guess has the <span className="text-ink">right</span>, a <span className="text-gold">close</span> or a wrong year, studio, gross, director, genre and cast. Arrows point toward the answer. Grosses are approximate worldwide totals.</p>
       </div>
-      {!over && <div className="card p-4"><FilmInput label="Your guess" onPick={(f) => guess(f.id)} exclude={ENTRIES.filter((e) => rows.some((r) => r.title === e.title)).map((e) => e.id)} /></div>}
+      {!over && <div className="card p-4"><FilmInput live label="Your guess" disabled={looking} onPick={(f) => { void guess(f); }} exclude={ENTRIES.filter((e) => rows.some((r) => r.title === e.title)).map((e) => e.id)} /></div>}
+      {looking && <p className="text-sm text-mute" role="status">Looking up that film…</p>}
+      {note && <p role="alert" className="text-sm text-bad">{note}</p>}
       {rows.length > 0 && (
         <ol className="flex flex-col gap-3" aria-label="Your guesses">
           {rows.map((r, i) => (

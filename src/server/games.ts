@@ -4,6 +4,7 @@ import { genreNames } from '../lib/club';
 import type { ClubMovie } from '../lib/club';
 import { IMAGE_BASE, TMDB_API_BASE } from '../lib/tmdb';
 import { clubEnv, matchTitle, type ClubEnv } from './club';
+import { toRecord, type FilmRecord } from './filmData';
 
 type FetchLike = typeof fetch;
 const TTL = 24 * 3600_000;
@@ -13,9 +14,10 @@ export interface FilmHit { tmdbId: number; title: string; year: number; populari
 export interface FilmCast { tmdbId: number; title: string; year: number; cast: string[] }
 const searches = new Map<string, { at: number; v: FilmHit[] }>();
 const casts = new Map<string, { at: number; v: FilmCast | null }>();
+const factsCache = new Map<number, { at: number; v: (FilmRecord & { tmdbId: number }) | null }>();
 const people = new Map<string, { at: number; v: PersonProfile | null }>();
 const movies = new Map<string, { at: number; v: ClubMovie }>();
-export const clearGameCaches = () => { people.clear(); movies.clear(); searches.clear(); casts.clear(); };
+export const clearGameCaches = () => { people.clear(); movies.clear(); searches.clear(); casts.clear(); factsCache.clear(); };
 
 interface PersonHit { id: number; name: string; profile_path?: string | null; popularity?: number }
 interface Credit { id: number; title: string; release_date?: string; poster_path?: string | null; genre_ids?: number[]; overview?: string; vote_count?: number; character?: string }
@@ -112,6 +114,23 @@ export async function filmCast(by: { id?: number; title?: string; year?: number 
     const cast = castOf(d.credits?.cast ?? []);
     const v = cast.length ? { tmdbId: d.id, title: d.title, year: Number((d.release_date ?? '').slice(0, 4)) || 0, cast } : null;
     casts.set(ck, { at: now, v });
+    return v;
+  } catch { return null; }
+}
+
+/**
+ * Guess Who facts for any film: year, top-billed cast, director, parent studio, worldwide gross ($M) and a one-word genre.
+ * null when TMDB is unavailable or the film lacks something the game needs (usually a gross or a director).
+ */
+export async function filmFacts(id: number, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now()): Promise<(FilmRecord & { tmdbId: number }) | null> {
+  if (!env.tmdbToken || !Number.isInteger(id) || id <= 0) return null;
+  const hit = factsCache.get(id);
+  if (hit && now - hit.at < TTL) return hit.v;
+  try {
+    const d = await get<Parameters<typeof toRecord>[0]>(`/movie/${id}?append_to_response=credits`, env.tmdbToken, f);
+    const rec = toRecord(d);
+    const v = rec ? { ...rec, tmdbId: id } : null;
+    factsCache.set(id, { at: now, v });
     return v;
   } catch { return null; }
 }
