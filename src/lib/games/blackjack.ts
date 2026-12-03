@@ -24,13 +24,19 @@ export function bestCombo(pool: Entry[], limit: number): { ids: number[]; total:
 /** A pool of 12 and a limit chosen so a 90%+ answer always exists. Deterministic per seed. */
 export function makeRound(seed: string, level: Level = 'medium'): Round {
   const all = poolFor(level), size = Math.min(poolSize(level), all.length), win = winPct(level);
-  const need = level === 'medium' ? win + 5 : Math.min(99, win + 4); // a near-perfect hand must exist, so the round is fair
-  for (let salt = 0; salt < 50; salt++) {
-    const r = rng(hash(`bj:${seedFor(seed, level)}:${salt}`));
-    const pool = [...all].map((e) => ({ e, k: r() })).sort((a, b) => a.k - b.k).slice(0, size).map((x) => x.e);
-    const limit = Math.round((1200 + r() * 2300) / 50) * 50;
-    const best = bestCombo(pool, limit);
-    if (best.total * 100 >= limit * need) return { limit, pool, best };
+  // Ask for a near-perfect hand to exist, so the round is fair; if a pool cannot give one, settle for the win line itself.
+  const needs = [Math.min(98, win + 4), win + 1, win];
+  for (const need of needs) {
+    for (let salt = 0; salt < 80; salt++) {
+      const r = rng(hash(`bj:${seedFor(seed, level)}:${need}:${salt}`));
+      const pool = [...all].map((e) => ({ e, k: r() })).sort((a, b) => a.k - b.k).slice(0, size).map((x) => x.e);
+      // The limit scales with the pool: a share of what its five biggest films add up to, so smaller films get smaller limits.
+      const top5 = pool.map((e) => e.gross).sort((a, b) => b - a).slice(0, MAX_PICK).reduce((t, g) => t + g, 0);
+      const step = top5 > 2000 ? 50 : top5 > 400 ? 25 : 5;
+      const limit = Math.max(step * 4, Math.round((top5 * (0.4 + r() * 0.4)) / step) * step);
+      const best = bestCombo(pool, limit);
+      if (best.ids.length >= MIN_PICK && best.total * 100 >= limit * need) return { limit, pool, best };
+    }
   }
   throw new Error('no fair round found');
 }

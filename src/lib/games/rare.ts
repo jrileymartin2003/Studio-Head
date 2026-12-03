@@ -13,27 +13,40 @@ export interface Prompt { id: string; text: string; test: (e: Entry) => boolean 
 const an = (w: string) => (/^[aeiou]/i.test(w) ? 'An' : 'A');
 const decade = (y: number) => Math.floor(y / 10) * 10;
 const has = (e: Entry, a: string) => e.cast.some((c) => fold(c) === fold(a));
-interface Spec { id: string; text: string; test: (e: Entry) => boolean; kind: string }
+/** A prompt described by its parts, so thousands of candidates can be counted in one pass without building closures. */
+interface Parts { g?: string; d?: number; s?: string; y?: number; dir?: string; a?: string; ak?: string }
+interface Cand { id: string; kind: string; parts: Parts; n: number }
+const textOf = (p: Parts): string => {
+  const what = p.g ? `${an(p.g)} ${p.g} film` : 'A film';
+  const tail = [p.s ? `from ${p.s}` : '', p.d ? `from the ${p.d}s` : '', p.y ? `released in ${p.y}` : '', p.dir ? `directed by ${p.dir}` : '', p.a ? `starring ${p.a}` : ''].filter(Boolean);
+  return [what, ...tail].join(' ');
+};
+const testOf = (p: Parts) => (e: Entry): boolean =>
+  (!p.g || e.genre === p.g) && (!p.d || decade(e.year) === p.d) && (!p.s || e.studio === p.s) && (!p.y || e.year === p.y) && (!p.dir || e.director === p.dir) && (!p.ak || has(e, p.ak));
 
-/** Every prompt the data can support: kind -> list. Built once from the film facts. */
-function specs(): Spec[] {
-  const out: Spec[] = [];
-  const genres = [...new Set(ENTRIES.map((e) => e.genre))], studios = [...new Set(ENTRIES.map((e) => e.studio))];
-  const decades = [...new Set(ENTRIES.map((e) => decade(e.year)))], years = [...new Set(ENTRIES.map((e) => e.year))];
-  const directors = [...new Set(ENTRIES.map((e) => e.director))];
-  const actors = new Map<string, string>(); for (const e of ENTRIES) for (const c of e.cast.slice(0, 5)) actors.set(fold(c), c);
-  for (const g of genres) out.push({ kind: 'genre', id: `g:${g}`, text: `${an(g)} ${g} film`, test: (e) => e.genre === g });
-  for (const d of decades) out.push({ kind: 'decade', id: `d:${d}`, text: `A film from the ${d}s`, test: (e) => decade(e.year) === d });
-  for (const s of studios) out.push({ kind: 'studio', id: `s:${s}`, text: `A ${s} film`, test: (e) => e.studio === s });
-  for (const y of years) out.push({ kind: 'year', id: `y:${y}`, text: `A film released in ${y}`, test: (e) => e.year === y });
-  for (const d of directors) out.push({ kind: 'director', id: `dir:${d}`, text: `A film directed by ${d}`, test: (e) => e.director === d });
-  for (const [k, a] of actors) out.push({ kind: 'actor', id: `a:${k}`, text: `A film starring ${a}`, test: (e) => has(e, a) });
-  for (const g of genres) for (const d of decades) out.push({ kind: 'genre-decade', id: `gd:${g}:${d}`, text: `${an(g)} ${g} film from the ${d}s`, test: (e) => e.genre === g && decade(e.year) === d });
-  for (const g of genres) for (const s of studios) out.push({ kind: 'studio-genre', id: `sg:${s}:${g}`, text: `${an(g)} ${g} film from ${s}`, test: (e) => e.genre === g && e.studio === s });
-  for (const [k, a] of actors) for (const g of genres) out.push({ kind: 'actor-genre', id: `ag:${k}:${g}`, text: `${an(g)} ${g} film starring ${a}`, test: (e) => e.genre === g && has(e, a) });
-  for (const d of directors) for (const g of genres) out.push({ kind: 'director-genre', id: `dg:${d}:${g}`, text: `${an(g)} ${g} film directed by ${d}`, test: (e) => e.genre === g && e.director === d });
-  for (const [k, a] of actors) for (const d of decades) out.push({ kind: 'actor-decade', id: `ad:${k}:${d}`, text: `A film starring ${a} from the ${d}s`, test: (e) => decade(e.year) === d && has(e, a) });
-  return out;
+/** Which part combinations make up each kind of prompt. */
+const SHAPES: Record<string, Array<keyof Parts>> = {
+  genre: ['g'], decade: ['d'], studio: ['s'], year: ['y'], director: ['dir'], actor: ['ak'],
+  'genre-decade': ['g', 'd'], 'studio-genre': ['s', 'g'], 'actor-genre': ['ak', 'g'], 'director-genre': ['dir', 'g'], 'actor-decade': ['ak', 'd'],
+};
+/** Counts how many known films fit every candidate of the wanted kinds: one pass over the films. */
+function candidates(kinds: string[]): Cand[] {
+  const out = new Map<string, Cand>();
+  for (const e of ENTRIES) {
+    const base: Parts = { g: e.genre, d: decade(e.year), s: e.studio, y: e.year, dir: e.director };
+    const cast = e.cast.slice(0, 5);
+    for (const kind of kinds) {
+      const shape = SHAPES[kind];
+      for (const c of shape.includes('ak') ? cast : [null]) {
+        const parts: Parts = {};
+        for (const k of shape) { if (k === 'ak') { parts.ak = fold(c!); parts.a = c!; } else (parts as Record<string, unknown>)[k] = base[k]; }
+        const id = `${kind}:${shape.map((k) => String(parts[k])).join(':')}`;
+        const hit = out.get(id);
+        if (hit) hit.n++; else out.set(id, { id, kind, parts, n: 1 });
+      }
+    }
+  }
+  return [...out.values()];
 }
 const KINDS: Record<Level, string[]> = {
   easy: ['genre', 'decade', 'studio'],
@@ -41,7 +54,18 @@ const KINDS: Record<Level, string[]> = {
   cinephile: ['actor-genre', 'director-genre', 'actor-decade', 'studio-genre', 'genre-decade'],
 };
 const MIN_ANSWERS: Record<Level, number> = { easy: 8, medium: 3, cinephile: 2 };
-let cache: Spec[] | null = null;
+const byId = (a: Cand, b: Cand) => (a.id < b.id ? -1 : 1);
+const usableCache = new Map<Level, Cand[]>();
+const usableFor = (level: Level): Cand[] => {
+  let u = usableCache.get(level);
+  if (!u) {
+    const all = candidates(KINDS[level]);
+    u = all.filter((c) => c.n >= MIN_ANSWERS[level]).sort(byId);
+    if (u.length < ROUNDS) u = all.filter((c) => c.n >= 1).sort(byId); // a tiny film list
+    usableCache.set(level, u);
+  }
+  return u;
+};
 
 /** Films we already know that fit a prompt (the pool for "rarest we know" and "the crowd answer"). */
 export const answersFor = (p: Pick<Prompt, 'test'>): Entry[] => ENTRIES.filter(p.test);
@@ -51,20 +75,17 @@ export function dailyPrompts(key: string, level: Level = 'medium', n = ROUNDS): 
 export function practicePrompts(seed: string, level: Level = 'medium', n = ROUNDS): Prompt[] { return buildPrompts(seedFor(`rare-practice:${seed}`, level), level, n); }
 
 function buildPrompts(seed: string, level: Level, n: number): Prompt[] {
-  cache ??= specs();
-  const kinds = KINDS[level];
-  const usable = cache.filter((s) => kinds.includes(s.kind) && ENTRIES.filter(s.test).length >= MIN_ANSWERS[level]).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const pool = usableFor(level);
   const r = rng(hash(seed));
-  const pool = usable.length >= n ? usable : cache.filter((s) => ENTRIES.filter(s.test).length >= 2).sort((a, b) => (a.id < b.id ? -1 : 1));
-  const picked: Spec[] = [];
+  const picked: Cand[] = [];
   const kindSeen = new Map<string, number>();
   for (let guard = 0; picked.length < n && guard < 2000; guard++) {
-    const s = pool[Math.floor(r() * pool.length)];
-    if (picked.some((p) => p.id === s.id)) continue;
-    if ((kindSeen.get(s.kind) ?? 0) >= 2 && guard < 1000) continue; // a mix of prompt styles
-    picked.push(s); kindSeen.set(s.kind, (kindSeen.get(s.kind) ?? 0) + 1);
+    const c = pool[Math.floor(r() * pool.length)];
+    if (picked.some((p) => p.id === c.id)) continue;
+    if ((kindSeen.get(c.kind) ?? 0) >= 2 && guard < 1000) continue; // a mix of prompt styles
+    picked.push(c); kindSeen.set(c.kind, (kindSeen.get(c.kind) ?? 0) + 1);
   }
-  return picked.map(({ id, text, test }) => ({ id, text, test }));
+  return picked.map((c) => ({ id: c.id, text: textOf(c.parts), test: testOf(c.parts) }));
 }
 
 /** 0 to 100. A $2.9B blockbuster is about 0; a $10M film is about 70; a $1M film is 100. */

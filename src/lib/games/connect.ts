@@ -6,8 +6,10 @@ import { STAR_ENTRIES } from './facts';
 
 export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+const foldedCast = new Map<Film, string[]>(); // each film's cast, folded once (folding is the slow part of a search)
 const filmsOf = new Map<string, Film[]>(); // folded actor -> films
 const actorName = new Map<string, string>(); // folded -> display
+for (const f of FILMS) foldedCast.set(f, f.cast.map(fold));
 for (const f of FILMS) for (const a of f.cast) {
   const k = fold(a);
   actorName.set(k, a);
@@ -54,8 +56,7 @@ function distancesFrom(start: string): Map<string, number> {
   let frontier = [fold(start)];
   while (frontier.length) {
     const next: string[] = [];
-    for (const a of frontier) for (const f of filmsOf.get(a) ?? []) for (const c of f.cast) {
-      const k = fold(c);
+    for (const a of frontier) for (const f of filmsOf.get(a) ?? []) for (const k of foldedCast.get(f)!) {
       if (!dist.has(k)) { dist.set(k, dist.get(a)! + 1); next.push(k); }
     }
     frontier = next;
@@ -90,14 +91,17 @@ export function practicePuzzle(seed: string, want?: number, level: Level = 'medi
 
 function pick(seed: string, want: number, level: Level): Puzzle {
   const ok = qualifies[level], pool = poolOf(level);
-  // Take a seeded starting actor, search outward, and use a target exactly `want` films away. Try more starts if needed.
-  for (let salt = 0; salt < 400; salt++) {
+  // Take a seeded starting actor, search outward, and use a target exactly `want` films away. After a few tries on a big
+  // film list, settle for one film closer so the page never waits on a long search. Same seed, same puzzle.
+  for (let salt = 0; salt < 40; salt++) {
     const r = rng(hash(`${seed}:${salt}`));
     const from = pool[Math.floor(r() * pool.length)];
-    const targets = [...distancesFrom(from)].filter(([k, d]) => d === want && ok(k) && (filmsOf.get(k)?.length ?? 0) >= 1).map(([k]) => actorName.get(k)!).sort();
+    const lo = salt < 8 ? want : Math.max(1, want - 1);
+    const reach = [...distancesFrom(from)].filter(([k, d]) => d >= lo && d <= want && ok(k) && (filmsOf.get(k)?.length ?? 0) >= 1);
+    const best = Math.max(0, ...reach.map(([, d]) => d));
+    const targets = reach.filter(([, d]) => d === best).map(([k]) => actorName.get(k)!).sort();
     if (!targets.length) continue;
-    const to = targets[Math.floor(r() * targets.length)];
-    return { from, to, par: want, id: seed };
+    return { from, to: targets[Math.floor(r() * targets.length)], par: best, id: seed };
   }
   // Tiny film lists may not have anyone `want` films apart: fall back to the farthest pair from the first start.
   const from = pool[0];
