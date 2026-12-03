@@ -1,32 +1,35 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { dateKey, streak } from '../../lib/games/daily';
+import { levelTag, logName, type Level } from '../../lib/games/level';
+
 import { fmtGross } from '../../lib/games/facts';
-import { MAX_PICK, MIN_PICK, WIN_PCT, bjShare, dailyRound, makeRound, score } from '../../lib/games/blackjack';
+import { MAX_PICK, MIN_PICK, bjShare, winPct, dailyRound, makeRound, score } from '../../lib/games/blackjack';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
 import { Result } from './Result';
 import { Extras } from './Spotlight';
 import { useGameLog } from './useGameLog';
 
-export function Blackjack({ go }: { go: (r: Route) => void }) {
+export function Blackjack({ go, level = 'medium' }: { go: (r: Route) => void; level?: Level }) {
   const today = dateKey();
   const [practice, setPractice] = useState<string | null>(null);
-  return <Table go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
+  return <Table level={level} go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
 }
 
-function Table({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
-  const { log, ready, record } = useGameLog('blackjack');
+function Table({ level, seed, today, onPractice, onDaily, go }: { level: Level; go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
+  const { log, ready, record } = useGameLog(logName('blackjack', level));
+  const WIN_PCT = winPct(level);
   const daily = !seed;
-  const round = useMemo(() => (seed ? makeRound(`practice:${seed}`) : dailyRound(today)), [seed, today]);
+  const round = useMemo(() => (seed ? makeRound(`practice:${seed}`, level) : dailyRound(today, level)), [seed, today, level]);
   const [picked, setPicked] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const saved = daily && ready ? log[today] : undefined;
   const chosen = round.pool.filter((e) => picked.includes(e.id));
-  const outcome = done ? score(chosen, round) : null;
+  const outcome = done ? score(chosen, round, level) : null;
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < MAX_PICK ? [...p, id] : p));
   const lock = () => {
-    const o = score(chosen, round);
+    const o = score(chosen, round, level);
     if (o.kind === 'invalid') return;
     setDone(true);
     if (daily) record(today, { won: o.kind === 'ok' && o.win, score: o.kind === 'ok' ? o.pct : 0, par: 100, hints: 0 });
@@ -66,7 +69,7 @@ function Table({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => voi
           headline={shown.kind === 'bust' ? 'Bust!' : shown.kind === 'ok' ? `${shown.pct}% of the limit` : ''}
           sub={shown.kind === 'bust' ? `You went over ${fmtGross(round.limit)}.` : shown.kind === 'ok' ? (shown.perfect ? 'The best possible hand.' : shown.win ? 'Close to the limit without busting.' : 'Safe, but short of the limit.') : ''}
           stats={[['Limit', fmtGross(round.limit)], [saved && !outcome ? 'Result' : 'Your total', outcome && 'total' in outcome ? fmtGross(outcome.total) : `${shown.kind === 'ok' ? shown.pct : 0}%`], ['Best hand', fmtGross(round.best.total)]]}
-          shareText={outcome ? bjShare(outcome, round, chosen.length, today) : `Studio Head · Box Office Blackjack · ${today}\n${saved?.won ? `🃏 ${saved.score}% of the limit` : '💥 Missed the table'}`}>
+          shareText={outcome ? bjShare(outcome, round, chosen.length, today, levelTag(level)) : `Studio Head · Box Office Blackjack${levelTag(level)} · ${today}\n${saved?.won ? `🃏 ${saved.score}% of the limit` : '💥 Missed the table'}`}>
           <p className="text-sm text-mute">Best hand: {best.map((e) => `${e.title} (${fmtGross(e.gross)})`).join(', ')}.</p>
         </Result>
       )}

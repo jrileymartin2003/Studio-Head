@@ -1,16 +1,19 @@
 // Guess Who: guess the secret film. Each guess shows right / close / wrong on year, studio, gross, director, genre and cast.
-import { POPULAR_ENTRIES, type Entry } from './facts';
+import { poolFor, type Entry } from './facts';
+import { seedFor, type Level } from './level';
 import { hash, rng } from './daily';
 import { fold } from './connect';
 
-export const MAX_GUESSES = 8;
+export const MAX_GUESSES = 8; // medium
+/** Guesses allowed: easy 10, medium 8, cinephile 6. */
+export const maxGuesses = (level: Level = 'medium'): number => (level === 'easy' ? 10 : level === 'cinephile' ? 6 : 8);
 export type Verdict = 'right' | 'close' | 'wrong';
 export type Dir = 'up' | 'down' | null; // up = the secret is higher/later than your guess
 export interface Cell { label: string; value: string; verdict: Verdict; dir: Dir }
 
-export const dailyFilm = (key: string): Entry => pickFilm(`guess:${key}`);
-export const practiceFilm = (seed: string): Entry => pickFilm(`guess-practice:${seed}`);
-function pickFilm(seed: string): Entry { return POPULAR_ENTRIES[Math.floor(rng(hash(seed))() * POPULAR_ENTRIES.length)]; }
+export const dailyFilm = (key: string, level: Level = 'medium'): Entry => pickFilm(seedFor(`guess:${key}`, level), level);
+export const practiceFilm = (seed: string, level: Level = 'medium'): Entry => pickFilm(seedFor(`guess-practice:${seed}`, level), level);
+function pickFilm(seed: string, level: Level): Entry { const pool = poolFor(level); return pool[Math.floor(rng(hash(seed))() * pool.length)]; }
 
 const arrow = (guess: number, secret: number): Dir => (guess === secret ? null : secret > guess ? 'up' : 'down');
 
@@ -34,6 +37,6 @@ export const sameFilm = (a: { id: number; title: string; year: number }, b: { id
 const fmtM = (m: number) => (m >= 1000 ? `$${(m / 1000).toFixed(1)}B` : `$${m}M`);
 
 const SQ = { right: '🟩', close: '🟨', wrong: '⬛' } as const;
-export function guessShare(rows: Cell[][], won: boolean, key: string): string {
-  return `Studio Head · Guess Who · ${key}\n${won ? rows.length : 'X'}/${MAX_GUESSES}\n${rows.map((r) => r.map((c) => SQ[c.verdict]).join('')).join('\n')}`;
+export function guessShare(rows: Cell[][], won: boolean, key: string, level: Level = 'medium', tag = ''): string {
+  return `Studio Head · Guess Who${tag} · ${key}\n${won ? rows.length : 'X'}/${maxGuesses(level)}\n${rows.map((r) => r.map((c) => SQ[c.verdict]).join('')).join('\n')}`;
 }

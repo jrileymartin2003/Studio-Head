@@ -2,6 +2,8 @@
 import { useMemo, useState } from 'react';
 import { ACTORS, MAX_FILMS, castMatches, checkFilmObject, dailyPuzzle, fold, grade, practicePuzzle, shareText, shortest, type Step } from '../../lib/games/connect';
 import { dateKey, streak } from '../../lib/games/daily';
+import { levelTag, logName, type Level } from '../../lib/games/level';
+
 import { FILMS, type Film } from '../../lib/games/films';
 import { Avatar } from '../Avatar';
 import { Btn } from '../Atoms';
@@ -21,17 +23,17 @@ function Face({ name, size = 40 }: { name: string; size?: number }) {
   return <Avatar name={name} src={person?.photo} size={size} />;
 }
 
-export function SixDegrees({ go }: { go: (r: Route) => void }) {
+export function SixDegrees({ go, level = 'medium' }: { go: (r: Route) => void; level?: Level }) {
   const today = dateKey();
-  const { log, ready, record } = useGameLog('sixdegrees');
+  const { log, ready, record } = useGameLog(logName('sixdegrees', level));
   const [practice, setPractice] = useState<string | null>(null);
-  const puzzle = useMemo(() => (practice ? practicePuzzle(practice) : dailyPuzzle(today)), [practice, today]);
-  return <Board key={practice ?? today} puzzle={puzzle} daily={!practice} today={today} log={log} ready={ready} record={record} go={go}
+  const puzzle = useMemo(() => (practice ? practicePuzzle(practice, undefined, level) : dailyPuzzle(today, level)), [practice, today, level]);
+  return <Board key={practice ?? today} level={level} puzzle={puzzle} daily={!practice} today={today} log={log} ready={ready} record={record} go={go}
     onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
 }
 
-function Board({ puzzle, daily, today, log, ready, record, onPractice, onDaily, go }: {
-  puzzle: ReturnType<typeof dailyPuzzle>; daily: boolean; today: string; log: ReturnType<typeof useGameLog>['log']; ready: boolean;
+function Board({ level, puzzle, daily, today, log, ready, record, onPractice, onDaily, go }: {
+  level: Level; puzzle: ReturnType<typeof dailyPuzzle>; daily: boolean; today: string; log: ReturnType<typeof useGameLog>['log']; ready: boolean;
   record: ReturnType<typeof useGameLog>['record']; onPractice: () => void; onDaily: () => void; go: (r: Route) => void;
 }) {
   const [steps, setSteps] = useState<Step[]>([]);
@@ -150,7 +152,7 @@ function Board({ puzzle, daily, today, log, ready, record, onPractice, onDaily, 
         <>
           <Result won={shownWon} daily={daily} onPractice={onPractice} onDaily={onDaily} headline={HEAD[g]} sub={SUB[g]}
             stats={[['Films', shownWon ? String(shownFilms) : '–'], ['Par', String(puzzle.par)], ['Hints', String(saved?.hints ?? hints)], ['Streak', daily ? String(st.current) : '–']]}
-            shareText={shareText(puzzle, shownFilms, shownWon, saved?.hints ?? hints, today)}>
+            shareText={shareText(puzzle, shownFilms, shownWon, saved?.hints ?? hints, today, levelTag(level))}>
             {!(shownWon && g === 'perfect') && (
               <p className="text-sm text-mute"><span className="font-semibold text-ink">Par route:</span> {puzzle.from}{solution.path.map((p) => ` → ${p.film.title} → ${p.actor}`).join('')}</p>
             )}

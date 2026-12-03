@@ -1,8 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { dateKey, streak } from '../../lib/games/daily';
+import { levelTag, logName, type Level } from '../../lib/games/level';
+
 import { ENTRIES, fmtGross, type Entry } from '../../lib/games/facts';
-import { MAX_GUESSES, compare, dailyFilm, guessShare, practiceFilm, type Cell } from '../../lib/games/guess';
+import { compare, maxGuesses, dailyFilm, guessShare, practiceFilm, type Cell } from '../../lib/games/guess';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
 import type { Film } from '../../lib/games/films';
@@ -15,15 +17,16 @@ import { useGameLog } from './useGameLog';
 const TONE = { right: 'bg-[#2f6f3a]/55 border-[#6fbf6f]', close: 'bg-[#a8801f]/45 border-[#e0b441]', wrong: 'bg-panel2 border-line' } as const;
 const WORD = { right: 'Right', close: 'Close', wrong: 'Wrong' } as const;
 
-export function GuessWho({ go }: { go: (r: Route) => void }) {
+export function GuessWho({ go, level = 'medium' }: { go: (r: Route) => void; level?: Level }) {
   const today = dateKey();
   const [practice, setPractice] = useState<string | null>(null);
-  return <Round go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
+  return <Round level={level} go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
 }
 
-function Round({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
-  const { log, ready, record } = useGameLog('guesswho');
-  const secret = useMemo(() => (seed ? practiceFilm(seed) : dailyFilm(today)), [seed, today]);
+function Round({ level, seed, today, onPractice, onDaily, go }: { level: Level; go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
+  const { log, ready, record } = useGameLog(logName('guesswho', level));
+  const MAX_GUESSES = maxGuesses(level);
+  const secret = useMemo(() => (seed ? practiceFilm(seed, level) : dailyFilm(today, level)), [seed, today, level]);
   const [rows, setRows] = useState<Array<{ title: string; cells: Cell[]; correct: boolean }>>([]);
   const [looking, setLooking] = useState(false);
   const [note, setNote] = useState('');
@@ -80,7 +83,7 @@ function Round({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => voi
           headline={shownWon ? `It was ${secret.title}` : `The film was ${secret.title}`}
           sub={shownWon ? `Solved in ${saved ? saved.score : rows.length} of ${MAX_GUESSES}.` : 'Out of guesses.'}
           stats={[['Year', String(secret.year)], ['Studio', secret.studio], ['Gross', fmtGross(secret.gross)], ['Director', secret.director]]}
-          shareText={guessShare(rows.map((r) => r.cells), shownWon, today)}>
+          shareText={guessShare(rows.map((r) => r.cells), shownWon, today, level, levelTag(level))}>
           <p className="text-sm text-mute">Starring {secret.cast.slice(0, 4).join(', ')}.</p>
         </Result>
       )}

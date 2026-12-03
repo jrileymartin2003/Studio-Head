@@ -2,9 +2,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { imageUrl } from '../../lib/tmdb';
 import { dateKey, streak } from '../../lib/games/daily';
+import { levelTag, logName, type Level } from '../../lib/games/level';
+
 import type { Film } from '../../lib/games/films';
 import { sameFilm } from '../../lib/games/guess';
-import { MAX_ZOOM_GUESSES, ZOOMS, dailyZoom, zoomRound, zoomShare } from '../../lib/games/zoom';
+import { MAX_ZOOM_GUESSES, dailyZoom, zoomRound, zoomShare, zoomsFor } from '../../lib/games/zoom';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
 import { FilmInput } from './FilmInput';
@@ -12,16 +14,17 @@ import { Result } from './Result';
 import { Extras } from './Spotlight';
 import { useGameLog } from './useGameLog';
 
-export function PosterZoom({ go }: { go: (r: Route) => void }) {
+export function PosterZoom({ go, level = 'medium' }: { go: (r: Route) => void; level?: Level }) {
   const today = dateKey();
   const [practice, setPractice] = useState<string | null>(null);
-  return <Zoom go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
+  return <Zoom level={level} go={go} key={practice ?? today} seed={practice} today={today} onPractice={() => setPractice(String(Date.now()))} onDaily={() => setPractice(null)} />;
 }
 
-function Zoom({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
-  const { log, ready, record } = useGameLog('posterzoom');
+function Zoom({ level: lv, seed, today, onPractice, onDaily, go }: { level: Level; go: (r: Route) => void; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
+  const { log, ready, record } = useGameLog(logName('posterzoom', lv));
+  const ZOOMS = zoomsFor(lv);
   const daily = !seed;
-  const round = useMemo(() => (seed ? zoomRound(`practice:${seed}`) : dailyZoom(today)), [seed, today]);
+  const round = useMemo(() => (seed ? zoomRound(`practice:${seed}`, lv) : dailyZoom(today, lv)), [seed, today, lv]);
   const [poster, setPoster] = useState<string | null | undefined>(undefined); // undefined = loading
   const [misses, setMisses] = useState<string[]>([]);
   const [won, setWon] = useState(false);
@@ -67,7 +70,7 @@ function Zoom({ seed, today, onPractice, onDaily, go }: { go: (r: Route) => void
         <Result won={shownWon} daily={daily} onPractice={onPractice} onDaily={onDaily}
           headline={round.film.title} sub={shownWon ? `Spotted in ${guesses} of ${MAX_ZOOM_GUESSES}.` : 'The poster got away.'}
           stats={[['Year', String(round.film.year)], ['Guesses', `${guesses}/${MAX_ZOOM_GUESSES}`]]}
-          shareText={zoomShare(shownWon, guesses, today)}>
+          shareText={zoomShare(shownWon, guesses, today, levelTag(lv))}>
           <p className="text-sm text-mute">Starring {round.film.cast.slice(0, 4).join(', ')}.</p>
         </Result>
       )}

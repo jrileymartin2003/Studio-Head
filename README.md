@@ -133,3 +133,13 @@ The demo league invents its own numbers; the results desk is for real leagues.
 ## Six Degrees: any film, any co-star
 
 The built-in list (plus whatever `npm run films` downloads at build time) is only the starting point. With a TMDB token set, Six Degrees also searches TMDB live as you type, so any movie works, and every film's cast is topped up from TMDB (up to 20 billed names). After naming a film you can click a co-star or type their name. Puzzles are still picked from the built-in list so they always have a known par route. You get one hint per game.
+
+### Daily Matinee: difficulty and Deep Cut
+
+- **Difficulty**: Easy, Medium (default) and Cinephile, chosen at the top of the Matinee and remembered in the browser. Every game follows it, and each level has its own daily puzzle, result and streak. Medium keeps the original puzzles and logs.
+  - Six Degrees: Easy uses blockbuster stars one or two films apart, Medium uses well-known actors two to three films apart, Cinephile uses character actors three to five apart.
+  - Guess Who: secret film from blockbusters / the popular list / deeper cuts, with 10 / 8 / 6 guesses.
+  - Poster Zoom: starting crop is looser on Easy and tighter on Cinephile.
+  - Box Office Blackjack: Easy has 10 famous films and wins at 85%, Cinephile has 14 deeper cuts and wins at 95%.
+  - "Famous" is measured by worldwide gross within the film list, so a bigger `filmData.json` makes Easy and Cinephile richer.
+- **Deep Cut** (rarest answer): five prompts a day (genre, decade, studio, director, actor, or two combined). Name any film that fits (live TMDB search for films outside the built-in list). Rarity is estimated from worldwide gross, so the smaller the film, the more points (0 to 100). Swap `rarity()` in `src/lib/games/rare.ts` for real answer counts once players have accounts.

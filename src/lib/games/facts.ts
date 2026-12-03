@@ -1,6 +1,7 @@
 // Facts for Guess Who and Box Office Blackjack. Hand-entered from memory: parent studio, approximate lifetime
 // worldwide gross in $ millions (rounded), director and a one-word genre. Treat grosses as approximate.
 import { FILMS, POPULAR_COUNT, type Facts, type Film, type Genre } from './films';
+import type { Level } from './level';
 export type { Facts, Genre };
 const A: Genre = 'Action', C: Genre = 'Comedy', D: Genre = 'Drama', T: Genre = 'Thriller', H: Genre = 'Horror', S: Genre = 'Sci-Fi';
 const WB = 'Warner Bros.', U = 'Universal', P = 'Paramount', DIS = 'Disney', FOX = '20th Century', SON = 'Sony', LG = 'Lionsgate', FOC = 'Focus', MIR = 'Miramax', SEA = 'Searchlight', MGM = 'MGM', WEI = 'Weinstein', ORI = 'Orion';
@@ -59,3 +60,13 @@ export const ENTRIES: Entry[] = FILMS.map((f) => {
 export const POPULAR_ENTRIES: Entry[] = ENTRIES.slice(0, POPULAR_COUNT);
 export const entryByTitle = (title: string) => ENTRIES.find((e) => e.title === title);
 export const fmtGross = (m: number) => (m >= 1000 ? `$${(m / 1000).toFixed(2)}B` : `$${m}M`);
+
+// Difficulty pools. Gross is the fame proxy: the biggest hits are the ones everybody has seen.
+const byGross = [...POPULAR_ENTRIES].sort((a, b) => b.gross - a.gross || a.id - b.id);
+/** The blockbusters: the top 40% of the popular list by gross (at least 40 films). */
+export const STAR_ENTRIES: Entry[] = byGross.slice(0, Math.max(40, Math.ceil(byGross.length * 0.4)));
+const starIds = new Set(STAR_ENTRIES.map((e) => e.id));
+/** Deeper cuts: everything in the first 4,000 that is not a blockbuster. Falls back to all films when the list is tiny. */
+export const DEEP_ENTRIES: Entry[] = (() => { const d = ENTRIES.slice(0, 4000).filter((e) => !starIds.has(e.id)); return d.length >= 30 ? d : ENTRIES; })();
+export const poolFor = (level: Level): Entry[] => (level === 'easy' ? STAR_ENTRIES : level === 'cinephile' ? DEEP_ENTRIES : POPULAR_ENTRIES);
+export const isStarFilm = (id: number): boolean => starIds.has(id);
