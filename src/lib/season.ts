@@ -66,6 +66,7 @@ export function presetWeights(mode: EmphasisKey = 'balanced'): ScoringWeights {
     boMethod: 'curve', boPoints: round1(6 * m.base), boCap: 0, weekendWin: WEEKEND_WIN_BONUS,
     tiers: Object.fromEntries(TIERS.map((t) => [t.key, t.points])) as ScoringWeights['tiers'],
     critics: scale(REVIEW_DEFAULT, m.critics), audience: scale(REVIEW_DEFAULT, m.audience),
+    awards: { crown: 20, eye: 20, sleeper: 15, pickup: 15 },
   };
 }
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
@@ -80,6 +81,7 @@ export function resolveWeights(mode: EmphasisKey = 'balanced', custom?: Partial<
     boPoints: num(custom.boPoints, d.boPoints), boCap: num(custom.boCap, d.boCap), weekendWin: num(custom.weekendWin, d.weekendWin),
     tiers: { bust: num(t.bust, d.tiers.bust), miss: num(t.miss, d.tiers.miss), on_target: num(t.on_target, d.tiers.on_target), beat: num(t.beat, d.tiers.beat), smash: num(t.smash, d.tiers.smash), breakout: num(t.breakout, d.tiers.breakout) },
     critics: table(custom.critics, d.critics), audience: table(custom.audience, d.audience),
+    awards: { crown: num(custom.awards?.crown, d.awards.crown), eye: num(custom.awards?.eye, d.awards.eye), sleeper: num(custom.awards?.sleeper, d.awards.sleeper), pickup: num(custom.awards?.pickup, d.awards.pickup) },
   };
 }
 /** Box-office points for a gross under a league's weights. */

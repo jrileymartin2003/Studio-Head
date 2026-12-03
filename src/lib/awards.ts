@@ -5,7 +5,9 @@ import type { RaceFilm, RaceView } from '../server/seasonBoard';
 export interface Nominee { key: string; label: string; detail: string; ownerId: string; ownerName: string; value: number }
 export interface Award { id: string; name: string; kind: 'film' | 'manager'; blurb: string; bonus: number; nominees: Nominee[] }
 
-export interface AwardOptions { razzie: boolean; biggestLoser: boolean }
+export interface AwardBonuses { crown: number; eye: number; sleeper: number; pickup: number }
+export const DEFAULT_BONUSES: AwardBonuses = { crown: 20, eye: 20, sleeper: 15, pickup: 15 };
+export interface AwardOptions { razzie: boolean; biggestLoser: boolean; bonuses?: AwardBonuses }
 export const DEFAULT_AWARD_OPTIONS: AwardOptions = { razzie: true, biggestLoser: true };
 
 const M = 1_000_000;
@@ -21,11 +23,12 @@ const best = (list: Nominee[]) => [...list].sort((a, b) => b.value - a.value || 
 export function computeAwards(race: RaceView, opts: AwardOptions = DEFAULT_AWARD_OPTIONS): Award[] {
   const all = films(race);
   const out: Award[] = [];
+  const bonus = opts.bonuses ?? DEFAULT_BONUSES;
   const add = (a: Omit<Award, 'nominees'>, list: Nominee[]) => { if (list.length) out.push({ ...a, nominees: best(list) }); };
 
-  add({ id: 'eye', name: 'Eye for Talent', kind: 'film', bonus: 20, blurb: 'Biggest beat of its projected opening (projection of $25M or more).' },
+  add({ id: 'eye', name: 'Eye for Talent', kind: 'film', bonus: bonus.eye, blurb: 'Biggest beat of its projected opening (projection of $25M or more).' },
     all.filter((f) => f.bar && f.bar >= 25 * M && f.opening != null).map((f) => nominee(f, f.opening! / f.bar!, `${pct(f.opening! / f.bar!)} of its ${usd(f.bar)} projection`)));
-  add({ id: 'sleeper', name: 'Sleeper of the Year', kind: 'film', bonus: 15, blurb: 'Highest scorer among round 5 to 8 picks.' },
+  add({ id: 'sleeper', name: 'Sleeper of the Year', kind: 'film', bonus: bonus.sleeper, blurb: 'Highest scorer among round 5 to 8 picks.' },
     all.filter((f) => (f.round ?? 0) >= 5).map((f) => nominee(f, f.score!.total, `${f.score!.total} points, round ${f.round} pick`)));
   add({ id: 'legs', name: 'Best Legs', kind: 'film', bonus: 0, blurb: 'Best hold from opening weekend to its latest weekend (two or more weekends in).' },
     all.filter((f) => f.hold != null).map((f) => nominee(f, f.hold!, `held ${pct(f.hold!)} of its opening`)));
@@ -43,7 +46,7 @@ export function computeAwards(race: RaceView, opts: AwardOptions = DEFAULT_AWARD
       all.filter((f) => f.bar && f.bar >= 100 * M && f.opening != null).map((f) => nominee(f, -(f.opening! / f.bar!), `${pct(f.opening! / f.bar!)} of its ${usd(f.bar)} projection`)));
   }
   for (const cat of [...new Set(all.map((f) => f.category))].sort()) {
-    add({ id: `crown:${cat}`, name: `Genre Crown: ${cat}`, kind: 'film', bonus: 20, blurb: `Highest scoring ${cat} film.` },
+    add({ id: `crown:${cat}`, name: `Genre Crown: ${cat}`, kind: 'film', bonus: bonus.crown, blurb: `Highest scoring ${cat} film.` },
       all.filter((f) => f.category === cat).map((f) => nominee(f, f.score!.total, `${f.score!.total} points`)));
   }
   const scoredTeams = race.teams.filter((t) => t.films.some((f) => f.score));
@@ -51,7 +54,7 @@ export function computeAwards(race: RaceView, opts: AwardOptions = DEFAULT_AWARD
   add({ id: 'studio', name: 'Studio of the Year', kind: 'manager', bonus: 0, blurb: 'Most points. The champion.' }, scoredTeams.map((t) => team(t, t.total, `${t.total} points`)));
   const moves = race.moves ?? [];
   const pickups = moves.filter((m) => m.inTotal != null && m.inTitle);
-  add({ id: 'pickup', name: 'Best Pickup', kind: 'manager', bonus: 15, blurb: 'The film picked up by swap, late drop or claim that has earned the most points.' },
+  add({ id: 'pickup', name: 'Best Pickup', kind: 'manager', bonus: bonus.pickup, blurb: 'The film picked up by swap, late drop or claim that has earned the most points.' },
     pickups.map((m) => ({ key: `${m.teamId}:${m.inTitle}`, label: m.teamName, detail: `picked up ${m.inTitle}: ${m.inTotal} points`, ownerId: m.teamId, ownerName: m.teamName, value: m.inTotal! })));
   const drops = moves.filter((m) => m.kind === 'late_drop' && m.outTotal != null);
   add({ id: 'escape', name: 'Escape Artist', kind: 'manager', bonus: 0, blurb: 'The late drop that dodged the biggest projection penalty.' },

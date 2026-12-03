@@ -1,7 +1,7 @@
 // Deep Cut: five movie prompts a day. Name any film that fits; the rarer (less seen) your answer, the more points.
 // Rarity here is a stand-in for "how few players would say it": the lower a film's worldwide gross, the rarer it is.
 // When accounts exist this can be swapped for real answer counts without touching the UI.
-import { ENTRIES, type Entry } from './facts';
+import { ENTRIES, STAR_ENTRIES, type Entry } from './facts';
 import { hash, rng } from './daily';
 import { fold } from './connect';
 import { seedFor, type Level } from './level';
@@ -49,8 +49,27 @@ function candidates(kinds: string[]): Cand[] {
   }
   return [...out.values()];
 }
+// Easy only asks about things everyone knows: the six big studios, recent decades, big genres and a handful of megastars.
+// Medium adds directors, more actors and indie names. Cinephile can ask about anything, including studios most people have never heard of.
+const MAJORS = new Set(['Warner Bros.', 'Universal', 'Paramount', 'Disney', 'Sony', '20th Century']);
+const WELL_KNOWN = new Set([...MAJORS, 'Lionsgate', 'A24', 'Focus', 'Searchlight', 'MGM', 'Miramax']);
+const starPower = new Map<string, number>(); // blockbusters each actor is billed in
+for (const e of STAR_ENTRIES) for (const c of e.cast.slice(0, 5)) starPower.set(fold(c), (starPower.get(fold(c)) ?? 0) + 1);
+const directorHits = new Map<string, number>();
+for (const e of STAR_ENTRIES) directorHits.set(e.director, (directorHits.get(e.director) ?? 0) + 1);
+/** Is this candidate something a casual fan would recognise at this level? */
+function fitsLevel(c: Cand, level: Level, actorMin: number): boolean {
+  const p = c.parts;
+  if (level === 'cinephile') return true;
+  if (p.s && !(level === 'easy' ? MAJORS : WELL_KNOWN).has(p.s)) return false;
+  if (p.d && p.d < (level === 'easy' ? 1980 : 1970)) return false;
+  if (p.y && p.y < 1985) return false;
+  if (p.ak && (starPower.get(p.ak) ?? 0) < actorMin) return false;
+  if (p.dir && (directorHits.get(p.dir) ?? 0) < 1) return false;
+  return true;
+}
 const KINDS: Record<Level, string[]> = {
-  easy: ['genre', 'decade', 'studio'],
+  easy: ['genre', 'decade', 'studio', 'actor'],
   medium: ['director', 'actor', 'year', 'genre-decade', 'studio-genre'],
   cinephile: ['actor-genre', 'director-genre', 'actor-decade', 'studio-genre', 'genre-decade'],
 };
@@ -61,7 +80,12 @@ const usableFor = (level: Level): Cand[] => {
   let u = usableCache.get(level);
   if (!u) {
     const all = candidates(KINDS[level]);
-    u = all.filter((c) => c.n >= MIN_ANSWERS[level]).sort(byId);
+    // Stars: easy wants megastars (four or more blockbusters), medium any actor with two. Relax if a small film list has too few.
+    for (const actorMin of level === 'easy' ? [4, 3, 2, 1] : level === 'medium' ? [2, 1] : [0]) {
+      u = all.filter((c) => c.n >= MIN_ANSWERS[level] && fitsLevel(c, level, actorMin)).sort(byId);
+      if (u.length >= 12) break;
+    }
+    u ??= [];
     if (u.length < ROUNDS) u = all.filter((c) => c.n >= 1).sort(byId); // a tiny film list
     usableCache.set(level, u);
   }

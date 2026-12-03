@@ -87,12 +87,11 @@ export function Rules({ s }: { s: LeagueState }) {
       </Sec>
 
       <Sec id="r-awards" title="Season awards">
-        <p className="text-sm text-mute">Awarded from the numbers when the season ends (the awards poll shows who is ahead). These add points to the winner’s studio:</p>
+        <p className="text-sm text-mute">Awarded from the numbers when the season ends (the awards poll shows who is ahead). Some add points to the winner’s studio:</p>
         <ul className="text-sm flex flex-col gap-1 list-disc pl-5 marker:text-gold">
-          <li><span className="font-semibold">Genre Crown</span> +20 · highest scoring film in each genre</li>
-          <li><span className="font-semibold">Eye for Talent</span> +20 · biggest beat of its projected opening</li>
-          <li><span className="font-semibold">Sleeper of the Year</span> +15 · best score from a late-round pick</li>
-          <li><span className="font-semibold">Best Pickup</span> +15 · best film added by swap, late drop or claim</li>
+          {([['Genre Crown', w.awards.crown, 'highest scoring film in each genre'], ['Eye for Talent', w.awards.eye, 'biggest beat of its projected opening'], ['Sleeper of the Year', w.awards.sleeper, 'best score from a late-round pick'], ['Best Pickup', w.awards.pickup, 'best film added by swap, late drop or claim']] as const).map(([name, pts, what]) => (
+            <li key={name}><span className="font-semibold">{name}</span> {pts > 0 ? `+${pts}` : 'trophy only'} · {what}</li>
+          ))}
         </ul>
         <p className="text-sm text-mute">Trophies only: Studio of the Year, Best Legs, Critics’ Darling, Crowd Pleaser, Split Decision, Record Opening, Escape Artist, Sold Too Early{rules.razzie ? ', The Razzie' : ''}{rules.biggestLoser ? ', Biggest Loser' : ''}.</p>
       </Sec>

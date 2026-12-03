@@ -95,6 +95,7 @@ export interface ScoringWeights {
   tiers: { bust: number; miss: number; on_target: number; beat: number; smash: number; breakout: number };
   critics: [number, number, number, number, number];
   audience: [number, number, number, number, number];
+  awards: { crown: number; eye: number; sleeper: number; pickup: number }; // points the season-end awards add to the winner's studio (0 = trophy only)
 }
 
 /** Every constant of the scoring rules. Stored (partially) in leagues.scoring_config. */

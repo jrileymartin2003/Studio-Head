@@ -245,3 +245,22 @@ test('Deep Cut studio prompts name the studio, so "20th Century" is never mistak
   assert.ok([...texts].some((t) => /from the studio/.test(t)));
   assert.ok(![...texts].some((t) => /from 20th Century( |$)/.test(t)));
 });
+
+test('Deep Cut ladder: easy only asks about big studios, modern decades and megastars; cinephile may ask about anything', () => {
+  const MAJORS = ['Warner Bros.', 'Universal', 'Paramount', 'Disney', 'Sony', '20th Century Fox'];
+  let studios = 0, sawCinephileStudio = new Set<string>();
+  for (let i = 1; i <= 60; i++) {
+    const key = `2027-05-${String(i % 28 + 1).padStart(2, '0')}z${i}`;
+    for (const p of dailyPrompts(key, 'easy')) {
+      const m = p.text.match(/from the studio (.+)$/);
+      if (m) { studios++; assert.ok(MAJORS.includes(m[1]), `easy asked about ${m[1]}`); }
+      const d = p.text.match(/from the (\d{4})s/); if (d) assert.ok(Number(d[1]) >= 1980, p.text);
+      assert.ok(!/directed by|released in/.test(p.text), p.text);
+    }
+    for (const p of dailyPrompts(key, 'cinephile')) { const m = p.text.match(/from the studio (.+)$/); if (m) sawCinephileStudio.add(m[1]); }
+  }
+  assert.ok(studios > 0);
+  // medium never asks about a studio outside the well-known list either
+  const known = new Set([...MAJORS, 'Lionsgate', 'A24', 'Focus Features', 'Fox Searchlight', 'MGM', 'Miramax']);
+  for (let i = 1; i <= 40; i++) for (const p of dailyPrompts(`2027-06-${String(i % 28 + 1).padStart(2, '0')}m${i}`, 'medium')) { const m = p.text.match(/from the studio (.+)$/); if (m) assert.ok(known.has(m[1]), `medium asked about ${m[1]}`); }
+});

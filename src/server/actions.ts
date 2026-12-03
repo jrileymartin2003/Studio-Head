@@ -348,10 +348,13 @@ export function parseWeights(raw: unknown): ScoringWeights {
   if (w.boMethod !== 'curve' && w.boMethod !== 'linear') throw new HttpError(422, 'box office method must be curve or linear');
   const t = (w.tiers ?? {}) as Record<string, unknown>;
   const tier = (k: string) => num(t[k], -200, 200, `${k} tier points`);
+  const a = (w.awards ?? {}) as Record<string, unknown>; // older saves and clients may omit awards: use the standard bonuses
+  const award = (k: 'crown' | 'eye' | 'sleeper' | 'pickup') => (a[k] === undefined ? { crown: 20, eye: 20, sleeper: 15, pickup: 15 }[k] : num(a[k], 0, 100, `${k} award bonus`));
   return {
     boMethod: w.boMethod, boPoints: num(w.boPoints, 0, 100, 'box office points'), boCap: num(w.boCap, 0, 1000, 'box office cap'), weekendWin: num(w.weekendWin, 0, 100, 'weekend #1 bonus'),
     tiers: { bust: tier('bust'), miss: tier('miss'), on_target: tier('on_target'), beat: tier('beat'), smash: tier('smash'), breakout: tier('breakout') },
     critics: tableOf(w.critics, 'critics'), audience: tableOf(w.audience, 'audience'),
+    awards: { crown: award('crown'), eye: award('eye'), sleeper: award('sleeper'), pickup: award('pickup') },
   };
 }
 

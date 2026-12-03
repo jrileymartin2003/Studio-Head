@@ -2,6 +2,8 @@
 import { useMemo } from 'react';
 import type { PollView } from '../lib/awards';
 import type { RaceView } from '../server/seasonBoard';
+import { resolveConfig } from '../lib/scoring';
+import { resolveWeights } from '../lib/season';
 import { resolveRules } from '../lib/types';
 import { AwardsPoll } from './AwardsPoll';
 import { Ceremony } from './Ceremony';
@@ -21,7 +23,11 @@ export function Hub(p: {
 }) {
   const meId = p.s.me?.id ?? null;
   const rules = resolveRules(p.s.league);
-  const opts = useMemo(() => ({ razzie: rules.razzie, biggestLoser: rules.biggestLoser }), [rules.razzie, rules.biggestLoser]);
+  const cfg = resolveConfig(p.s.league.scoringConfig);
+  const bonuses = resolveWeights(cfg.emphasis, cfg.weights).awards;
+  const key = JSON.stringify(bonuses);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const opts = useMemo(() => ({ razzie: rules.razzie, biggestLoser: rules.biggestLoser, bonuses }), [rules.razzie, rules.biggestLoser, key]);
   return (
     <div className="flex flex-col gap-4">
       <div role="tablist" aria-label="League pages" className="flex gap-1 border-b border-line overflow-x-auto">

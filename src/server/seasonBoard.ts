@@ -120,5 +120,5 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
   const view: RaceView = { moves, season: { id: season.id, status: season.status }, mode: config.emphasis, weekendsScored: byWeekend.size, teams: out };
   if (season.status !== 'complete' || upToWeekends != null) return view;
   const rules = resolveRules(league);
-  return applyAwardBonuses(view, { razzie: rules.razzie, biggestLoser: rules.biggestLoser });
+  return applyAwardBonuses(view, { razzie: rules.razzie, biggestLoser: rules.biggestLoser, bonuses: weights.awards });
 }

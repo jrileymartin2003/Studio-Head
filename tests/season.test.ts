@@ -135,3 +135,16 @@ test('settings: commissioner saves custom weights, they come back, can be reset,
   const reset = await updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: null } });
   assert.equal(reset.customWeights, false); assert.equal(reset.weights.boMethod, 'curve');
 });
+
+test('weights: award bonuses default to 20/20/15/15, can be set or zeroed, and bad values are refused', async () => {
+  assert.deepEqual(presetWeights().awards, { crown: 20, eye: 20, sleeper: 15, pickup: 15 });
+  assert.equal(resolveWeights('balanced', { awards: { crown: 7 } as never }).awards.eye, 20);
+  const repo = new MemoryRepo();
+  const league = await repo.createLeague({ name: 'Bonus League', ownerId: 'c1', maxTeams: 4, scoringConfig: {} });
+  const base = await updateLeagueSettings(repo, 'c1', league.id, {});
+  const saved = await updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: { ...base.weights, awards: { crown: 0, eye: 50, sleeper: 10, pickup: 5 } } } });
+  assert.deepEqual(saved.weights.awards, { crown: 0, eye: 50, sleeper: 10, pickup: 5 });
+  const { awards, ...noAwards } = base.weights; void awards; // an older client that omits awards gets the standard bonuses
+  assert.deepEqual((await updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: noAwards } })).weights.awards, { crown: 20, eye: 20, sleeper: 15, pickup: 15 });
+  await assert.rejects(() => updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: { ...base.weights, awards: { crown: -1, eye: 1, sleeper: 1, pickup: 1 } } } }), (e) => e instanceof HttpError && e.status === 422);
+});

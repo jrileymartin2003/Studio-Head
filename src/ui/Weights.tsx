@@ -73,6 +73,16 @@ export function Weights({ w, set, disabled, windowWeekends, setWindow, reset, pr
         </div>
         <p className="text-xs text-mute mt-2 max-w-2xl">A low critic score can mislead (plenty of cult favorites). Set the bottom rows to 0 so a bad score never hurts, or set the whole Critics column to 0 to ignore critics and score on audience alone.</p>
       </div>
+
+      <div>
+        <p className="label mb-1.5">Award bonuses (points added to the winning studio at season end; 0 makes it a trophy only)</p>
+        <div className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+          {([['crown', 'Genre Crown (per genre)'], ['eye', 'Eye for Talent'], ['sleeper', 'Sleeper of the Year'], ['pickup', 'Best Pickup']] as const).map(([k, label]) => (
+            <label key={k} className="flex flex-col gap-1 text-sm"><span className="text-xs text-mute">{label}</span>
+              <input aria-label={`${label} bonus`} className={field} type="number" min={0} max={100} step={1} disabled={disabled} value={w.awards[k]} onChange={(e) => set({ ...w, awards: { ...w.awards, [k]: n(e.target.value) } })} /></label>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }

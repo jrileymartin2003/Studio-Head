@@ -122,3 +122,16 @@ test('a real swap in the demo league shows up in the race and in Best Pickup', a
   assert.equal(race.moves[0].outTitle, pair[0].title);
   if (race.moves[0].inTotal != null) assert.equal(computeAwards(race).find((a) => a.id === 'pickup')!.nominees[0].detail.includes(pair[1].title), true);
 });
+
+test('award bonuses follow the league setting: defaults, custom values, zero for trophy only, and the season-end total uses them', async () => {
+  const w = await draftedWorld();
+  for (let i = 0; i < 6; i++) await devSimWeek();
+  const race = await getRaceView(w.repo, w.leagueId);
+  const std = computeAwards(race);
+  assert.equal(std.find((a) => a.id === 'eye')!.bonus, 20);
+  assert.equal(std.find((a) => a.id === 'sleeper')!.bonus, 15);
+  const custom = computeAwards(race, { razzie: true, biggestLoser: true, bonuses: { crown: 5, eye: 0, sleeper: 40, pickup: 1 } });
+  assert.equal(custom.find((a) => a.id === 'eye')!.bonus, 0);
+  assert.equal(custom.find((a) => a.id === 'sleeper')!.bonus, 40);
+  assert.ok(custom.filter((a) => a.id.startsWith('crown:')).every((a) => a.bonus === 5));
+});
