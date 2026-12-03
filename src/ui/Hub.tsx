@@ -3,6 +3,8 @@ import { weekendIndex } from '../lib/calendar';
 import type { Movie } from '../lib/types';
 import { Btn, IrBadge, isFlagged, Poster } from './Atoms';
 import { delta, f1, fmtDate, fmtGross, fmtShort, posn, screenLabel, slotLabel, activeSlots } from './format';
+import type { RaceView } from '../server/seasonBoard';
+import { SeasonRace } from './SeasonRace';
 import type { LeagueState, MatchLine, MatchSide, MatchupView, StandingsView } from './types';
 
 type Movies = Map<string, { movie: Movie | null; category: string }>;
@@ -163,9 +165,10 @@ function Standings({ v, meId }: { v: StandingsView | null; meId: string | null }
   );
 }
 
-export function Hub(p: { s: LeagueState; standings: StandingsView | null; view: MatchupView | null; week: number; setWeek: (w: number) => void }) {
+export function Hub(p: { s: LeagueState; race: RaceView | null; standings: StandingsView | null; view: MatchupView | null; week: number; setWeek: (w: number) => void }) {
   return (
     <div className="flex flex-col gap-4">
+      <SeasonRace v={p.race} meId={p.s.me?.id ?? null} />
       <Matchup s={p.s} week={p.week} setWeek={p.setWeek} view={p.view} />
       <Standings v={p.standings} meId={p.s.me?.id ?? null} />
     </div>

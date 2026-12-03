@@ -10,6 +10,7 @@ import { Hub } from './Hub';
 import { Slate } from './Slate';
 import { Shell } from './Shell';
 import type { Route } from './Shell';
+import type { RaceView } from '../server/seasonBoard';
 import type { LeagueState, MatchupView, SlateView, StandingsView } from './types';
 
 type Tab = 'hub' | 'draft' | 'slate' | 'commish';
@@ -21,6 +22,7 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   const [isDemo, setIsDemo] = useState(false);
   const [s, setS] = useState<LeagueState | null>(null);
   const [standings, setStandings] = useState<StandingsView | null>(null);
+  const [race, setRace] = useState<RaceView | null>(null);
   const [view, setView] = useState<MatchupView | null>(null);
   const [slate, setSlate] = useState<SlateView | null>(null);
   const tab = route;
@@ -38,6 +40,7 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
 
   const loadState = useCallback(async (id: string) => { const next = await api<LeagueState>('GET', `/api/leagues/${id}/state`); setS(next); return next; }, []);
   const loadStandings = useCallback(async (id: string) => setStandings(await api<StandingsView>('GET', `/api/leagues/${id}/standings`)), []);
+  const loadRace = useCallback(async (id: string) => { try { setRace(await api<RaceView>('GET', `/api/leagues/${id}/race`)); } catch (e) { setError(msg(e)); } }, []);
   const loadView = useCallback(async (id: string, w: number) => { try { setView(await api<MatchupView>('GET', `/api/leagues/${id}/matchups/${w}`)); } catch (e) { setError(msg(e)); } }, []);
   const loadSlate = useCallback(async (id: string) => { try { setSlate(await api<SlateView>('GET', `/api/leagues/${id}/slate`)); } catch (e) { setError(msg(e)); } }, []);
 
@@ -103,8 +106,8 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   // Scores, matchup and slate load once the draft is done and refresh after anything that changes them.
   const refreshScores = useCallback(async () => {
     if (!leagueId) return;
-    await Promise.all([loadStandings(leagueId), loadView(leagueId, week), loadSlate(leagueId)]);
-  }, [leagueId, week, loadStandings, loadView, loadSlate]);
+    await Promise.all([loadStandings(leagueId), loadRace(leagueId), loadView(leagueId, week), loadSlate(leagueId)]);
+  }, [leagueId, week, loadStandings, loadRace, loadView, loadSlate]);
   useEffect(() => { if (leagueId && drafted) refreshScores(); }, [leagueId, drafted, week, refreshScores]);
   useEffect(() => {
     if (drafted && !weekInit.current && s?.matchweeks) { const first = s.matchweeks.find((m) => m.status === 'open'); if (first) { setWeek(first.idx + 1); weekInit.current = true; } }
@@ -120,7 +123,7 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
     await api('POST', `/api/dev/reset${fresh ? '?fresh=1' : ''}`);
     // A restart that keeps your settings comes back paused, so you can tweak rules before the bots start picking.
     pausedLeft.current = PICK_SECS * 1000; setPaused(!fresh);
-    setS(null); setStandings(null); setView(null); setSlate(null); weekInit.current = false; lastPick.current = null; setWeek(1); if (!stay) setTab('draft');
+    setS(null); setStandings(null); setRace(null); setView(null); setSlate(null); weekInit.current = false; lastPick.current = null; setWeek(1); if (!stay) setTab('draft');
     await bootstrap();
     await loadState(leagueId!); // the rebuilt league can reuse the same id, so reload explicitly
   });
@@ -145,14 +148,14 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   const demoBar = isDemo && (
     <div className="flex flex-wrap gap-2">
       {!drafted && <Btn small kind={paused ? 'gold' : undefined} onClick={togglePause}>{paused ? 'Resume draft' : 'Pause draft'}</Btn>}
-      <Btn small kind="gold" disabled={!drafted || busy || !nextOpen} onClick={simWeek}>Run Monday job{nextOpen ? ` · wk ${nextOpen.idx + 1}` : ''}</Btn>
+      <Btn small kind="gold" disabled={!drafted || busy || !nextOpen} onClick={simWeek}>Simulate next weekend{nextOpen ? ` · wk ${nextOpen.idx + 1}` : ''}</Btn>
       <Btn small disabled={!drafted || busy || !nextOpen} onClick={simToEnd}>Sim to end</Btn>
       <Btn small disabled={busy} onClick={() => resetDemo(false)}>Restart practice draft</Btn>
       <Btn small disabled={busy} onClick={() => resetDemo(true)}>Reset all settings</Btn>
     </div>
   );
 
-  const title = tab === 'hub' ? 'Box office board & opening night' : tab === 'draft' ? 'The greenlight room' : tab === 'commish' ? 'Commissioner’s office' : 'My release slate';
+  const title = tab === 'hub' ? 'The season race & opening night' : tab === 'draft' ? 'The greenlight room' : tab === 'commish' ? 'Commissioner’s office' : 'My release slate';
   return (
     <Shell route={tab} go={go} disabled={drafted ? [] : ['hub', 'slate']} title={title}
       mobileInfo={<p className="text-xs text-mute num">{drafted ? `Week ${Math.min(played + 1, total)} of ${total}` : `Pick ${Math.min(draft.picks.length + 1, draft.total)} of ${draft.total}`}</p>}
@@ -175,7 +178,7 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
       {isDemo && tab === 'hub' && <div className="lg:hidden">{demoBar}</div>}
       {error && tab !== 'slate' && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{error}</p>}
 
-      {tab === 'hub' && drafted && <Hub s={s} standings={standings} view={view} week={week} setWeek={setWeek} />}
+      {tab === 'hub' && drafted && <Hub s={s} race={race} standings={standings} view={view} week={week} setWeek={setWeek} />}
       {tab === 'draft' && <Draft paused={paused} togglePause={togglePause} pickSeconds={PICK_SECS} isDemo={isDemo} s={s} secs={secs} pct={pct} busy={busy} pick={pick} autoPickMe={autoPickMe} draftRest={draftRest} goHub={() => setTab('hub')} />}
       {tab === 'slate' && drafted && <Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} />}
       {tab === 'commish' && <Commish s={s} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} />}

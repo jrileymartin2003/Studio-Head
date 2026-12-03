@@ -55,6 +55,7 @@ export function legsBonus(weekendsHeld: number): number {
 export interface FilmSeasonInput {
   windowGross: number; // worldwide gross over the scoring window (default first 4 weekends)
   bar: number | null; // projection to beat. Null = no tier (neutral 0)
+  tierRatio?: number | null; // when set, tiers use this actual/bar ratio instead of windowGross / bar (the app tiers the opening weekend)
   weekendWins?: number; // weekends the film placed #1 overall
   criticsPct?: number | null;
   audiencePct?: number | null;
@@ -77,7 +78,7 @@ export interface FilmSeasonScore {
 export function scoreFilm(i: FilmSeasonInput): FilmSeasonScore {
   const m = MODES[i.mode ?? 'balanced'];
   const base = round1(basePoints(i.windowGross) * m.base);
-  const ratio = i.bar && i.bar > 0 ? i.windowGross / i.bar : null;
+  const ratio = i.tierRatio != null ? i.tierRatio : i.bar && i.bar > 0 ? i.windowGross / i.bar : null;
   const tier = ratio == null ? null : tierFor(ratio);
   const tierPoints = tier?.points ?? 0;
   const weekendBonus = Math.max(0, Math.floor(i.weekendWins ?? 0)) * WEEKEND_WIN_BONUS;
