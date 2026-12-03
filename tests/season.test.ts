@@ -84,3 +84,54 @@ test('late drops per season default to 2 and the commissioner can change it with
   assert.equal(withRules(-3), 0);
   assert.equal(withRules('x'), 2);
 });
+
+import { boxOfficePoints, presetWeights, resolveWeights, reviewPoints } from '../src/lib/season';
+import { updateLeagueSettings } from '../src/server/actions';
+import { HttpError } from '../src/server/errors';
+import { MemoryRepo } from '../src/server/memoryRepo';
+
+test('weights: a mode preset reproduces the old scoring exactly', () => {
+  for (const mode of ['balanced', 'box_heavy', 'critics_choice'] as const) {
+    const input = { windowGross: 180 * M, bar: 100 * M, criticsPct: 83, audiencePct: 91, weekendWins: 1 };
+    assert.deepEqual(scoreFilm({ ...input, mode }), scoreFilm({ ...input, weights: presetWeights(mode) }));
+  }
+});
+
+test('weights: straight box office points, caps and a cult-favorite review table', () => {
+  const linear = { ...presetWeights(), boMethod: 'linear' as const, boPoints: 5 };
+  assert.equal(boxOfficePoints(100 * M, linear), 50); // 5 points per $10M
+  assert.equal(boxOfficePoints(100 * M, { ...linear, boCap: 30 }), 30);
+  assert.equal(boxOfficePoints(0, linear), 0);
+  const cult = { ...presetWeights(), critics: [20, 10, 3, 0, 0] as [number, number, number, number, number] }; // a bad critic score never hurts
+  assert.equal(reviewPoints(12, cult.critics), 0);
+  assert.equal(reviewPoints(95, cult.critics), 20);
+  const noCritics = { ...presetWeights(), critics: [0, 0, 0, 0, 0] as [number, number, number, number, number] };
+  const a = scoreFilm({ windowGross: 50 * M, bar: 50 * M, criticsPct: 5, audiencePct: 92, weights: noCritics });
+  assert.equal(a.critics, 0); assert.equal(a.audience, 20);
+  const custom = { ...presetWeights(), tiers: { ...presetWeights().tiers, bust: 0 }, weekendWin: 12 };
+  assert.equal(scoreFilm({ windowGross: 1 * M, bar: 100 * M, tierRatio: 0.1, weekendWins: 2, weights: custom }).tierPoints, 0);
+  assert.equal(scoreFilm({ windowGross: 1 * M, bar: 100 * M, weekendWins: 2, weights: custom }).weekendBonus, 24);
+});
+
+test('weights: resolveWeights falls back to the mode for anything missing or invalid', () => {
+  assert.deepEqual(resolveWeights('balanced', null), presetWeights('balanced'));
+  const w = resolveWeights('box_heavy', { boPoints: 9, tiers: { beat: 99 } as never, critics: [1, 2] as never });
+  assert.equal(w.boPoints, 9); assert.equal(w.tiers.beat, 99); assert.equal(w.tiers.bust, -30);
+  assert.deepEqual(w.critics.slice(0, 2), [1, 2]); assert.equal(w.critics[4], presetWeights('box_heavy').critics[4]);
+});
+
+test('settings: commissioner saves custom weights, they come back, can be reset, and lock after scoring starts', async () => {
+  const repo = new MemoryRepo();
+  const league = await repo.createLeague({ name: 'Weights League', ownerId: 'c1', maxTeams: 4, scoringConfig: {} });
+  const base = (await updateLeagueSettings(repo, 'c1', league.id, {}));
+  assert.equal(base.customWeights, false);
+  const w = { ...base.weights, boMethod: 'linear' as const, boPoints: 5, critics: [20, 10, 3, 0, 0] };
+  const saved = await updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: w } });
+  assert.equal(saved.customWeights, true); assert.equal(saved.weights.boPoints, 5); assert.deepEqual(saved.weights.critics, [20, 10, 3, 0, 0]);
+  await assert.rejects(() => updateLeagueSettings(repo, 'c2', league.id, { scoring: { weights: w } }), (e) => e instanceof HttpError && e.status === 403);
+  for (const bad of [{ ...w, boMethod: 'x' }, { ...w, boPoints: 500 }, { ...w, critics: [1, 2, 3] }, { ...w, tiers: { ...w.tiers, beat: 9999 } }]) {
+    await assert.rejects(() => updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: bad } }), (e) => e instanceof HttpError && e.status === 422);
+  }
+  const reset = await updateLeagueSettings(repo, 'c1', league.id, { scoring: { weights: null } });
+  assert.equal(reset.customWeights, false); assert.equal(reset.weights.boMethod, 'curve');
+});

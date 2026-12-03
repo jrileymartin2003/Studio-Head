@@ -2,7 +2,7 @@
 // Nothing is written, so it can be recomputed at any time and always matches the raw data.
 import { applyAwardBonuses } from '../lib/awards';
 import { resolveConfig } from '../lib/scoring';
-import { explainScore, scoreFilm, teamSeasonTotal, type FilmSeasonScore } from '../lib/season';
+import { explainScore, resolveWeights, scoreFilm, teamSeasonTotal, type FilmSeasonScore } from '../lib/season';
 import { resolveRules, type Movie } from '../lib/types';
 import { HttpError } from './errors';
 import type { Repo } from './repo';
@@ -45,6 +45,7 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
   const league = await repo.getLeague(leagueId);
   if (!league) throw new HttpError(404, 'league not found');
   const config = resolveConfig(league.scoringConfig);
+  const weights = resolveWeights(config.emphasis, config.weights);
   const season = await repo.getLatestSeason(leagueId);
   if (!season) return { season: null, mode: config.emphasis, weekendsScored: 0, teams: [], moves: [] };
 
@@ -89,7 +90,7 @@ export async function getRaceView(repo: Repo, leagueId: string, upToWeekends?: n
     // Tier compares the actual opening weekend with its projection; base points follow the whole window.
     const score = scoreFilm({
       windowGross, bar, tierRatio: bar && bar > 0 ? open.wwWeekend / bar : null, weekendWins: wins.get(movieId) ?? 0,
-      criticsPct: snap?.criticsPct ?? null, audiencePct: snap?.audiencePct ?? null, mode: config.emphasis,
+      criticsPct: snap?.criticsPct ?? null, audiencePct: snap?.audiencePct ?? null, mode: config.emphasis, weights,
     });
     return { ...base, status: rows.length >= WINDOW ? 'retired' : 'running', score, explain: '' };
   };

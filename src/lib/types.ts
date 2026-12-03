@@ -86,6 +86,17 @@ export interface EmphasisMultipliers {
   au: number;
 }
 
+/** Points a film earns, set per league. Review tables are points for [90+, 75+, 60+, 40+, under 40]. */
+export interface ScoringWeights {
+  boMethod: 'curve' | 'linear'; // curve: boPoints x sqrt(gross / $10M), diminishing. linear: boPoints for every $10M.
+  boPoints: number;
+  boCap: number; // most box-office points one film can earn; 0 = no cap
+  weekendWin: number; // per weekend a film is #1 overall
+  tiers: { bust: number; miss: number; on_target: number; beat: number; smash: number; breakout: number };
+  critics: [number, number, number, number, number];
+  audience: [number, number, number, number, number];
+}
+
 /** Every constant of the scoring rules. Stored (partially) in leagues.scoring_config. */
 export interface ScoringConfig {
   boDivisor: number; // 1 point per this many worldwide dollars
@@ -96,6 +107,7 @@ export interface ScoringConfig {
   surpriseMax: number;
   emphasis: EmphasisKey;
   emphasisTable?: Partial<Record<EmphasisKey, EmphasisMultipliers>>;
+  weights?: ScoringWeights; // commissioner's custom points; when absent the scoring mode decides
   rules?: Partial<LeagueRules>; // draft and squad rules, see resolveRules
 }
 

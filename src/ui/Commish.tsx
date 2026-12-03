@@ -3,13 +3,16 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GENRE_GROUPS, buildSquad, rosterSize, type Category, type EmphasisKey, type LeagueRules, type ScoringConfig } from '../lib/types';
 import { api, ApiError } from './api';
 import { Btn } from './Atoms';
+import { presetWeights } from '../lib/season';
+import type { ScoringWeights } from '../lib/types';
 import { ResultsDesk } from './ResultsDesk';
+import { Weights } from './Weights';
 import type { LeagueState } from './types';
 
 interface Settings {
   name: string; isCommissioner: boolean; rules: LeagueRules; scoring: ScoringConfig;
   draftStarted: boolean; scoringStarted: boolean; seasonStatus: string | null;
-  maxTeams: number; teamCount: number; commissioner: string | null;
+  maxTeams: number; teamCount: number; commissioner: string | null; weights: ScoringWeights; customWeights: boolean;
 }
 
 const PRESETS: Array<{ name: string; hint: string; groups: Array<Category | null>; bench: number }> = [
@@ -38,12 +41,13 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [size, setSize] = useState<number | null>(null);
+  const [weights, setWeights] = useState<ScoringWeights | null>(null);
   const picksMade = s.draft?.picks.length ?? 0;
 
   const load = useCallback(async () => {
     try {
       const d = await api<Settings>('GET', `/api/leagues/${leagueId}/settings`);
-      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams);
+      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams); setWeights(d.weights);
     } catch (e) { setErr(msg(e)); }
   }, [leagueId]);
   // Reload when the draft starts or restarts so the lock notices stay accurate.
@@ -53,10 +57,11 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
   const teams = s.teams.length;
   const dirtyRules = !!cfg && !!rules && !same(rules, cfg.rules);
   const dirtyScoring = !!cfg && !!scoring && !same({ ...scoring }, { ...cfg.scoring });
+  const dirtyWeights = !!cfg && !!weights && !same(weights, cfg.weights);
   const dirtySize = !!cfg && size !== null && size !== cfg.maxTeams;
   const need = useMemo(() => (rules ? Math.max(teams, size ?? teams) * rosterSize(rules.squad) : 0), [rules, teams, size]);
 
-  if (!cfg || !rules || !scoring || size === null) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the commissioner’s office…</p>;
+  if (!cfg || !rules || !scoring || size === null || !weights) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the commissioner’s office…</p>;
 
   const can = cfg.isCommissioner;
   const lockRules = !can || cfg.draftStarted;
@@ -75,13 +80,18 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         if (!cfg.draftStarted) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
         body.rules = r;
       }
-      if (dirtyScoring && !cfg.scoringStarted) body.scoring = { boDivisor: scoring.boDivisor, boCap: scoring.boCap, windowWeekends: scoring.windowWeekends, drawMargin: scoring.drawMargin, surpriseFactor: scoring.surpriseFactor, surpriseMax: scoring.surpriseMax, emphasis: scoring.emphasis };
+      if ((dirtyScoring || dirtyWeights) && !cfg.scoringStarted) {
+        const sc: Record<string, unknown> = {};
+        if (dirtyScoring) Object.assign(sc, { boDivisor: scoring.boDivisor, boCap: scoring.boCap, windowWeekends: scoring.windowWeekends, drawMargin: scoring.drawMargin, surpriseFactor: scoring.surpriseFactor, surpriseMax: scoring.surpriseMax, emphasis: scoring.emphasis });
+        if (dirtyWeights || dirtyScoring) sc.weights = same(weights, presetWeights(scoring.emphasis)) ? null : weights; // matching the mode's own numbers means no custom weights
+        body.scoring = sc;
+      }
       const d = await api<Settings>('PUT', `/api/leagues/${leagueId}/settings`, body);
-      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams); setOk('Saved. The league sees the new rules right away.');
+      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams); setWeights(d.weights); setOk('Saved. The league sees the new rules right away.');
       await reload();
     } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
-  const revert = () => { setRules(cfg.rules); setScoring(cfg.scoring); setSize(cfg.maxTeams); setErr(null); setOk(null); };
+  const revert = () => { setRules(cfg.rules); setScoring(cfg.scoring); setSize(cfg.maxTeams); setWeights(cfg.weights); setErr(null); setOk(null); };
   const num = (v: string, fallback: number) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
 
   return (
@@ -94,8 +104,8 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         </div>
         {can && (
           <div className="flex gap-2 flex-wrap">
-            <Btn small onClick={revert} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize)}>Undo changes</Btn>
-            <Btn small kind="gold" onClick={save} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize)}>Save settings</Btn>
+            <Btn small onClick={revert} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize && !dirtyWeights)}>Undo changes</Btn>
+            <Btn small kind="gold" onClick={save} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize && !dirtyWeights)}>Save settings</Btn>
           </div>
         )}
       </div>
@@ -195,14 +205,15 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         </div>
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Scoring mode">
           {EMPHASIS.map((e) => (
-            <button key={e.id} type="button" role="radio" aria-checked={scoring.emphasis === e.id} disabled={lockScoring} onClick={() => setScoring({ ...scoring, emphasis: e.id })}
+            <button key={e.id} type="button" role="radio" aria-checked={scoring.emphasis === e.id} disabled={lockScoring} onClick={() => { setScoring({ ...scoring, emphasis: e.id }); setWeights(presetWeights(e.id)); }}
               className={`rounded-md border p-2.5 text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${scoring.emphasis === e.id ? 'border-gold bg-gold/10' : 'border-line hover:border-mute'}`}>
               <span className={`block font-semibold ${scoring.emphasis === e.id ? 'text-gold' : ''}`}>{e.name}</span><span className="block text-xs text-mute">{e.hint}</span>
             </button>
           ))}
         </div>
-        <p className="text-xs text-mute">Projection tiers are the same in every mode: Bust −30, Miss −15, On target +10, Beat +30, Smash +50, Breakout +70, judged on the opening weekend against its projection. Each weekend a film places #1 adds 5.</p>
       </section>
+
+      <Weights w={weights} set={setWeights} disabled={lockScoring} windowWeekends={scoring.windowWeekends} setWindow={(n) => setScoring({ ...scoring, windowWeekends: n })} reset={() => setWeights(presetWeights(scoring.emphasis))} preset={EMPHASIS.find((e) => e.id === scoring.emphasis)!.name} />
 
       {cfg.isCommissioner && <ResultsDesk leagueId={leagueId} />}
     </div>

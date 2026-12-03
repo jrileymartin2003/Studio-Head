@@ -1,5 +1,5 @@
 'use client';
-import { MODES, MOVE_LIMITS, TIERS, WEEKEND_WIN_BONUS, basePoints, reviewTierPoints } from '../lib/season';
+import { MOVE_LIMITS, TIERS, boxOfficePoints, resolveWeights } from '../lib/season';
 import { resolveConfig } from '../lib/scoring';
 import { resolveRules, rosterSize } from '../lib/types';
 import type { LeagueState } from './types';
@@ -19,7 +19,8 @@ const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="fle
 export function Rules({ s }: { s: LeagueState }) {
   const rules = resolveRules(s.league);
   const cfg = resolveConfig(s.league.scoringConfig);
-  const mode = MODES[cfg.emphasis];
+  const w = resolveWeights(cfg.emphasis, cfg.weights);
+  const custom = !!cfg.weights;
   const roster = rosterSize(rules.squad);
   const screens = rules.squad.slots.map((x) => x.group ?? 'Flex');
   const lates = rules.lateDropsPerSeason;
@@ -32,7 +33,7 @@ export function Rules({ s }: { s: LeagueState }) {
           <Row k="Screens" v={screens.join(' · ')} />
           <Row k="Draft" v={`${rules.snake ? 'Snake order' : 'Same order every round'} · ${rules.pickSeconds}s per pick · ${roster} rounds`} />
           <Row k="Genre rule" v={rules.strictGenres ? 'Every genre screen must stay fillable' : 'Draft anyone'} />
-          <Row k="Scoring mode" v={MODE_NAME[cfg.emphasis]} />
+          <Row k="Scoring" v={custom ? `Custom points (started from ${MODE_NAME[cfg.emphasis]})` : MODE_NAME[cfg.emphasis]} />
         </dl>
         <p className="text-xs text-mute">The commissioner can change these under League settings until the draft starts (the pick timer, late drops and awards can change later).</p>
       </Sec>
@@ -53,22 +54,26 @@ export function Rules({ s }: { s: LeagueState }) {
             <tbody>{TIERS.map((t, i) => (
               <tr key={t.key} className="border-t border-line/60"><td className="py-1 pr-3 font-semibold">{t.label}</td>
                 <td className="py-1 pr-3 text-mute">{i === 0 ? `under ${pct(t.below)}` : t.below === Infinity ? `${pct(TIERS[i - 1].below)} or more` : `${pct(TIERS[i - 1].below)} to ${pct(t.below)}`}</td>
-                <td className={`py-1 text-right font-semibold ${t.points < 0 ? 'text-bad' : 'text-good'}`}>{sign(t.points)}</td></tr>))}</tbody></table></div>
+                <td className={`py-1 text-right font-semibold ${w.tiers[t.key] < 0 ? 'text-bad' : 'text-good'}`}>{sign(w.tiers[t.key])}</td></tr>))}</tbody></table></div>
         </div>
         <div>
           <p className="label mb-1.5">2 · Box office (first {cfg.windowWeekends} weekends, worldwide)</p>
-          <p className="text-sm">Points = 6 × √(gross ÷ $10M). Big grosses keep paying, with diminishing returns so one blockbuster cannot decide everything.</p>
-          <p className="text-sm text-mute num mt-1">{[40 * M, 100 * M, 250 * M, 500 * M, 1000 * M].map((g) => `${money(g)} → ${Math.round(basePoints(g) * mode.base)}`).join(' · ')}{mode.base !== 1 ? ` (with your mode’s ×${mode.base})` : ''}</p>
-          <p className="text-sm mt-1">Weekend #1 overall: <span className="font-semibold text-good">+{WEEKEND_WIN_BONUS}</span> each time.</p>
+          <p className="text-sm">{w.boMethod === 'linear' ? `${w.boPoints} points for every $10M.` : `Points = ${w.boPoints} × √(gross ÷ $10M). Big grosses keep paying, with diminishing returns so one blockbuster cannot decide everything.`}{w.boCap > 0 ? ` Capped at ${w.boCap} points per film.` : ''}</p>
+          <p className="text-sm text-mute num mt-1">{[40 * M, 100 * M, 250 * M, 500 * M, 1000 * M].map((g) => `${money(g)} → ${boxOfficePoints(g, w)}`).join(' · ')}</p>
+          <p className="text-sm mt-1">Weekend #1 overall: <span className="font-semibold text-good">+{w.weekendWin}</span> each time.</p>
         </div>
         <div>
           <p className="label mb-1.5">3 · Reviews (critics and audience, each scored on its own)</p>
-          <p className="text-sm num">90+ <span className="text-good font-semibold">{sign(reviewTierPoints(90))}</span> · 75+ <span className="text-good font-semibold">{sign(reviewTierPoints(75))}</span> · 60+ <span className="text-good font-semibold">{sign(reviewTierPoints(60))}</span> · 40+ <span className="text-bad font-semibold">{sign(reviewTierPoints(40))}</span> · under 40 <span className="text-bad font-semibold">{sign(reviewTierPoints(0))}</span></p>
+          <div className="overflow-x-auto"><table className="text-sm num"><thead><tr className="text-left text-mute"><th className="py-1 pr-6 font-normal">Score</th><th className="py-1 pr-6 font-normal text-right">Critics</th><th className="py-1 font-normal text-right">Audience</th></tr></thead>
+            <tbody>{['90 or higher', '75 to 89', '60 to 74', '40 to 59', 'Under 40'].map((label, i) => (
+              <tr key={label} className="border-t border-line/60"><td className="py-1 pr-6">{label}</td>
+                <td className={`py-1 pr-6 text-right font-semibold ${w.critics[i] < 0 ? 'text-bad' : w.critics[i] > 0 ? 'text-good' : 'text-mute'}`}>{sign(w.critics[i])}</td>
+                <td className={`py-1 text-right font-semibold ${w.audience[i] < 0 ? 'text-bad' : w.audience[i] > 0 ? 'text-good' : 'text-mute'}`}>{sign(w.audience[i])}</td></tr>))}</tbody></table></div>
           <p className="text-xs text-mute mt-1">Audience uses the audience percent, or CinemaScore when that is what is available.</p>
         </div>
         <div>
-          <p className="label mb-1.5">Scoring mode: {MODE_NAME[cfg.emphasis]}</p>
-          <p className="text-sm">{cfg.emphasis === 'balanced' ? 'Box office, critics and audience count at face value.' : cfg.emphasis === 'box_heavy' ? 'Box-office points ×1.3, critic and audience points ×0.5.' : 'Box-office points ×0.7, critic points ×1.6.'} Projection tiers are the same in every mode.</p>
+          <p className="label mb-1.5">Who set these</p>
+          <p className="text-sm">{custom ? `The commissioner customised the points (started from ${MODE_NAME[cfg.emphasis]}).` : `${MODE_NAME[cfg.emphasis]} scoring, unchanged.`} The commissioner can adjust every number under League settings until the first weekend is scored.</p>
         </div>
       </Sec>
 

@@ -4,8 +4,9 @@ import { genreNeeds, teamForPick, totalPicks, validateRosterAfterPick } from '..
 import { computeStandings } from '../lib/scheduler';
 import { weekendStartOf } from '../lib/calendar';
 import { applyEmphasis, EMPHASIS, resolveConfig } from '../lib/scoring';
+import { resolveWeights } from '../lib/season';
 import {
-  buildSquad, rosterSize, resolveRules, slotKeys, type Category, type DraftPick, type Fixture, type RosterSlot, type StandingRow,
+  buildSquad, rosterSize, resolveRules, slotKeys, type Category, type DraftPick, type Fixture, type RosterSlot, type ScoringWeights, type StandingRow,
 } from '../lib/types';
 import { HttpError } from './errors';
 import { ConflictError, type Repo } from './repo';
@@ -325,6 +326,7 @@ export async function getLeagueSettings(repo: Repo, userId: string, leagueId: st
     name: league.name, isCommissioner: league.ownerId === userId, maxTeams: league.maxTeams, teamCount: teams.length,
     commissioner: teams.find((t) => t.userId === league.ownerId)?.name ?? null,
     rules: resolveRules(league), scoring: resolveConfig(league.scoringConfig),
+    weights: resolveWeights(resolveConfig(league.scoringConfig).emphasis, league.scoringConfig.weights), customWeights: !!league.scoringConfig.weights,
     draftStarted: picks.length > 0, scoringStarted: mws.some((m) => m.status !== 'open'),
     seasonStatus: season?.status ?? null,
   };
@@ -335,6 +337,23 @@ const num = (v: unknown, lo: number, hi: number, label: string): number => {
   if (!Number.isFinite(n) || n < lo || n > hi) throw new HttpError(422, `${label} must be between ${lo} and ${hi}`);
   return n;
 };
+
+const tableOf = (v: unknown, label: string): [number, number, number, number, number] => {
+  if (!Array.isArray(v) || v.length !== 5) throw new HttpError(422, `${label} needs five values (90+, 75+, 60+, 40+, under 40)`);
+  return v.map((x, i) => num(x, -100, 100, `${label} row ${i + 1}`)) as [number, number, number, number, number];
+};
+/** Validates a league's custom points. Every field is required so a saved league never depends on defaults that might change. */
+export function parseWeights(raw: unknown): ScoringWeights {
+  const w = (raw ?? {}) as Record<string, unknown>;
+  if (w.boMethod !== 'curve' && w.boMethod !== 'linear') throw new HttpError(422, 'box office method must be curve or linear');
+  const t = (w.tiers ?? {}) as Record<string, unknown>;
+  const tier = (k: string) => num(t[k], -200, 200, `${k} tier points`);
+  return {
+    boMethod: w.boMethod, boPoints: num(w.boPoints, 0, 100, 'box office points'), boCap: num(w.boCap, 0, 1000, 'box office cap'), weekendWin: num(w.weekendWin, 0, 100, 'weekend #1 bonus'),
+    tiers: { bust: tier('bust'), miss: tier('miss'), on_target: tier('on_target'), beat: tier('beat'), smash: tier('smash'), breakout: tier('breakout') },
+    critics: tableOf(w.critics, 'critics'), audience: tableOf(w.audience, 'audience'),
+  };
+}
 
 /** Commissioner-only. Squad shape and draft order rules lock when the first pick is made; scoring locks when a matchweek is scored. */
 export async function updateLeagueSettings(repo: Repo, userId: string, leagueId: string, body: unknown) {
@@ -401,6 +420,8 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
       next.emphasis = s.emphasis;
     }
     Object.assign(config, next);
+    if (s.weights === null) delete config.weights; // back to the scoring mode's points
+    else if (s.weights !== undefined) config.weights = parseWeights(s.weights);
   }
   await repo.updateLeagueConfig(leagueId, config);
   return getLeagueSettings(repo, userId, leagueId);

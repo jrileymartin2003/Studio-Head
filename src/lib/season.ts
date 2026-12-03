@@ -1,6 +1,6 @@
 // Season scoring (v2): each film is scored against its OWN projection, so a miss on a huge film can still beat a hit on a small one.
 // Pure functions only. Values follow the "Fantasy Rules Spec"; critic/audience tiers, mode multipliers and legs are drafts.
-import type { EmphasisKey } from './types';
+import type { EmphasisKey, ScoringWeights } from './types';
 
 export type TierKey = 'bust' | 'miss' | 'on_target' | 'beat' | 'smash' | 'breakout';
 export interface Tier { key: TierKey; label: string; points: number; below: number } // `below`: ratio upper bound (exclusive)
@@ -54,6 +54,47 @@ export function legsBonus(weekendsHeld: number): number {
   return n * LEGS_BONUS.perWeekend;
 }
 
+/** Default review points for [90+, 75+, 60+, 40+, under 40]. */
+export const REVIEW_STEPS = [90, 75, 60, 40] as const;
+const REVIEW_DEFAULT: ScoringWeights['critics'] = [20, 10, 3, -5, -12];
+
+/** The points a scoring mode stands for, as plain numbers a commissioner can start from and edit. */
+export function presetWeights(mode: EmphasisKey = 'balanced'): ScoringWeights {
+  const m = MODES[mode] ?? MODES.balanced;
+  const scale = (t: ScoringWeights['critics'], k: number) => t.map((x) => round1(x * k)) as ScoringWeights['critics'];
+  return {
+    boMethod: 'curve', boPoints: round1(6 * m.base), boCap: 0, weekendWin: WEEKEND_WIN_BONUS,
+    tiers: Object.fromEntries(TIERS.map((t) => [t.key, t.points])) as ScoringWeights['tiers'],
+    critics: scale(REVIEW_DEFAULT, m.critics), audience: scale(REVIEW_DEFAULT, m.audience),
+  };
+}
+const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+const table = (v: unknown, d: ScoringWeights['critics']) => d.map((x, i) => num(Array.isArray(v) ? v[i] : undefined, x)) as ScoringWeights['critics'];
+/** The league's effective points: its custom weights when it has them, otherwise its scoring mode. Anything missing falls back to the mode. */
+export function resolveWeights(mode: EmphasisKey = 'balanced', custom?: Partial<ScoringWeights> | null): ScoringWeights {
+  const d = presetWeights(mode);
+  if (!custom) return d;
+  const t = (custom.tiers ?? {}) as Partial<ScoringWeights['tiers']>;
+  return {
+    boMethod: custom.boMethod === 'linear' ? 'linear' : custom.boMethod === 'curve' ? 'curve' : d.boMethod,
+    boPoints: num(custom.boPoints, d.boPoints), boCap: num(custom.boCap, d.boCap), weekendWin: num(custom.weekendWin, d.weekendWin),
+    tiers: { bust: num(t.bust, d.tiers.bust), miss: num(t.miss, d.tiers.miss), on_target: num(t.on_target, d.tiers.on_target), beat: num(t.beat, d.tiers.beat), smash: num(t.smash, d.tiers.smash), breakout: num(t.breakout, d.tiers.breakout) },
+    critics: table(custom.critics, d.critics), audience: table(custom.audience, d.audience),
+  };
+}
+/** Box-office points for a gross under a league's weights. */
+export function boxOfficePoints(gross: number, w: ScoringWeights): number {
+  const units = Math.max(0, gross) / 10_000_000;
+  const raw = w.boMethod === 'linear' ? w.boPoints * units : w.boPoints * Math.sqrt(units);
+  return round1(w.boCap > 0 ? Math.min(raw, w.boCap) : raw);
+}
+/** Review points from a custom table for [90+, 75+, 60+, 40+, under 40]. */
+export function reviewPoints(pct: number | null | undefined, table: ScoringWeights['critics']): number {
+  if (pct == null || !Number.isFinite(pct)) return 0;
+  const i = REVIEW_STEPS.findIndex((s) => pct >= s);
+  return table[i === -1 ? 4 : i];
+}
+
 export interface FilmSeasonInput {
   windowGross: number; // worldwide gross over the scoring window (default first 4 weekends)
   bar: number | null; // projection to beat. Null = no tier (neutral 0)
@@ -63,6 +104,7 @@ export interface FilmSeasonInput {
   audiencePct?: number | null;
   legsWeekends?: number; // see legsBonus
   mode?: EmphasisKey;
+  weights?: ScoringWeights; // the league's points; when absent the mode's preset is used
 }
 
 export interface FilmSeasonScore {
@@ -78,14 +120,14 @@ export interface FilmSeasonScore {
 }
 
 export function scoreFilm(i: FilmSeasonInput): FilmSeasonScore {
-  const m = MODES[i.mode ?? 'balanced'];
-  const base = round1(basePoints(i.windowGross) * m.base);
+  const w = i.weights ?? presetWeights(i.mode ?? 'balanced');
+  const base = boxOfficePoints(i.windowGross, w);
   const ratio = i.tierRatio != null ? i.tierRatio : i.bar && i.bar > 0 ? i.windowGross / i.bar : null;
   const tier = ratio == null ? null : tierFor(ratio);
-  const tierPoints = tier?.points ?? 0;
-  const weekendBonus = Math.max(0, Math.floor(i.weekendWins ?? 0)) * WEEKEND_WIN_BONUS;
-  const critics = round1(reviewTierPoints(i.criticsPct) * m.critics);
-  const audience = round1(reviewTierPoints(i.audiencePct) * m.audience);
+  const tierPoints = tier ? w.tiers[tier.key] : 0;
+  const weekendBonus = round1(Math.max(0, Math.floor(i.weekendWins ?? 0)) * w.weekendWin);
+  const critics = reviewPoints(i.criticsPct, w.critics);
+  const audience = reviewPoints(i.audiencePct, w.audience);
   const legs = legsBonus(i.legsWeekends ?? 0);
   const total = round1(base + tierPoints + weekendBonus + critics + audience + legs);
   return { base, ratio, tier, tierPoints, weekendBonus, critics, audience, legs, total };

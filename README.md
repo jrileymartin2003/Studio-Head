@@ -149,3 +149,7 @@ The built-in list (plus whatever `npm run films` downloads at build time) is onl
 - The sidebar has one **League** entry (plus Greenlight room and My slate). Its page has three tabs: **Season** (race, awards poll, ceremony, Studio Report), **Rules & scoring** (the rulebook, written from this league's own settings) and **League settings**.
 - Every member sees the same screens. In League settings the commissioner can edit; everyone else sees the same values read-only, and only the commissioner gets the Results desk. Old `#commish` links open League settings.
 - **League size** is a commissioner setting from 2 (head to head) to 10 studios. It can't go below the studios already joined, is checked against the film pool, and locks once the first pick is made. A season is sized to about 18 release weekends whatever the league size (`cyclesFor`). Run `supabase/migrations/0004_league_size.sql` to allow 2-studio leagues in Supabase.
+
+### Custom scoring weights
+
+League settings has a **Scoring weights** section. The commissioner can change every number: box office method (diminishing curve, or straight points per $10M), a per-film cap, the weekend #1 bonus, how many weekends count, the six projection-tier values, and separate critic and audience review tables. Picking a scoring mode fills the table with that mode's numbers; editing anything afterwards makes the league custom (stored in `scoringConfig.weights`, shown on the Rules tab). Weights lock once a weekend has been scored. With no custom weights, scoring is exactly the mode's old behaviour.
