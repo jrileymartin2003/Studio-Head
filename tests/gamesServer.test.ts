@@ -93,3 +93,51 @@ test('film data: pages through discover, dedupes titles, keeps vote order, skips
   const out = await buildFilmData('t', { want: 10, fetchFn: f });
   assert.deepEqual(out.map((r) => r.title), ['Movie 1', 'Movie 2']); // id 3 duplicates a title, id 4 failed
 });
+
+test('film search: popular matches first, tiny-vote junk dropped, cached; no token or errors give an empty list', async () => {
+  const { filmSearch } = await import('../src/server/games');
+  clearGameCaches();
+  let calls = 0;
+  const f = (async (url: string) => {
+    calls++;
+    assert.match(url, /search\/movie\?query=heat/i);
+    return json({ results: [
+      { id: 1, title: 'Heat Wave', release_date: '2001-05-01', popularity: 3, vote_count: 400 },
+      { id: 2, title: 'Heat', release_date: '1995-12-15', popularity: 60, vote_count: 9000 },
+      { id: 3, title: 'Heat Unknown', release_date: '2020-01-01', popularity: 99, vote_count: 1 },
+      { id: 4, title: 'No Date', popularity: 50, vote_count: 500 },
+    ] });
+  }) as unknown as typeof fetch;
+  const r = await filmSearch('Heat', env, f);
+  assert.deepEqual(r.map((m) => [m.title, m.year]), [['Heat', 1995], ['Heat Wave', 2001]]);
+  await filmSearch('heat', env, f);
+  assert.equal(calls, 1);
+  assert.deepEqual(await filmSearch('H', env, f), []);
+  assert.deepEqual(await filmSearch('Heat', {}, f), []);
+  assert.deepEqual(await filmSearch('Boom', env, (async () => { throw new Error('down'); }) as unknown as typeof fetch), []);
+});
+
+test('film cast: by id or by title, ordered by billing, deduped, capped at 20, cached', async () => {
+  const { filmCast } = await import('../src/server/games');
+  clearGameCaches();
+  const urls: string[] = [];
+  const cast = Array.from({ length: 30 }, (_, i) => ({ name: `Actor ${i}`, order: 30 - i }));
+  cast.push({ name: 'Actor 29', order: 0 }); // duplicate name, billed first
+  const f = (async (url: string) => {
+    urls.push(url);
+    if (url.includes('/search/movie')) return json({ results: [{ id: 7, title: 'Other' }, { id: 8, title: 'Heat' }] });
+    return json({ id: 8, title: 'Heat', release_date: '1995-12-15', credits: { cast } });
+  }) as unknown as typeof fetch;
+  const byTitle = await filmCast({ title: 'heat', year: 1995 }, env, f);
+  assert.equal(byTitle!.tmdbId, 8);
+  assert.equal(byTitle!.cast.length, 20);
+  assert.equal(byTitle!.cast[0], 'Actor 29');
+  assert.equal(new Set(byTitle!.cast).size, 20);
+  const n = urls.length;
+  await filmCast({ title: 'Heat', year: 1995 }, env, f);
+  assert.equal(urls.length, n);
+  assert.equal((await filmCast({ id: 8 }, env, f))!.year, 1995);
+  assert.equal(await filmCast({ id: 8 }, {}, f), null);
+  assert.equal(await filmCast({ title: 'x' }, env, (async () => json({ results: [] })) as unknown as typeof fetch), null);
+  assert.equal(await filmCast({ id: 9 }, env, (async () => { throw new Error('down'); }) as unknown as typeof fetch), null);
+});

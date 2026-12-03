@@ -1,9 +1,10 @@
 import './curatedOnly';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ACTORS, checkFilm, dailyPuzzle, filmsWith, grade, practicePuzzle, shareText, shortest } from '../src/lib/games/connect';
+import { ACTORS, castMatches, checkFilm, checkFilmObject, dailyPuzzle, findFilm, filmsWith, grade, mergeCast, practicePuzzle, shareText, shortest } from '../src/lib/games/connect';
 import { dateKey, hash, rng, streak, type GameLog } from '../src/lib/games/daily';
 import { FILMS } from '../src/lib/games/films';
+import { fold } from '../src/lib/games/connect';
 
 test('film table is clean: unique titles, real years, sensible casts', () => {
   assert.ok(FILMS.length >= 120);
@@ -131,4 +132,20 @@ test('poster zoom: stable pick, crop stays inside the poster, zooms out to the f
   assert.equal(ZOOMS.length, MAX_ZOOM_GUESSES); assert.equal(ZOOMS.at(-1), 1);
   assert.deepEqual([...ZOOMS].sort((a, b) => b - a), ZOOMS);
   assert.match(zoomShare(true, 3, 'k'), /🔍🔍🎯 3\/5/);
+});
+
+test('typed co-stars: cast matching ignores accents and case, skips used actors, and merged casts keep order without duplicates', () => {
+  const cast = ['Léa Seydoux', 'Daniel Craig', 'Ana de Armas', 'Rami Malek'];
+  assert.deepEqual(castMatches(cast, 'lea'), ['Léa Seydoux']);
+  assert.deepEqual(castMatches(cast, 'ar'), ['Ana de Armas']);
+  assert.deepEqual(castMatches(['Mary Jo', 'Jo Mary'], 'jo'), ['Jo Mary', 'Mary Jo']); // starts-with first
+  assert.deepEqual(castMatches(cast, 'daniel', ['daniel craig']), []);
+  assert.deepEqual(castMatches(cast, ''), []);
+  assert.deepEqual(mergeCast(['A B', 'C D'], ['c d', 'E F', 'A B', 'G H']), ['A B', 'C D', 'E F', 'G H']);
+  assert.equal(mergeCast(['A'], Array.from({ length: 50 }, (_, i) => `N${i}`), 20).length, 20);
+  const heat = findFilm('Skyfall')!;
+  const ok = checkFilmObject('Daniel Craig', { ...heat, cast: mergeCast(heat.cast, ['Albert Finney']) }, 'Albert Finney');
+  assert.equal(ok.ok && ok.done, true);
+  const no = checkFilmObject('Tom Hanks', heat, 'Daniel Craig');
+  assert.equal(no.ok, false);
 });

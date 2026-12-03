@@ -129,3 +129,7 @@ TMDB has release dates, casts and posters, but no opening projections, weekend g
 Imports are all-or-nothing and list every bad line. New numbers score at the next Monday run (`/api/cron/monday-lock`). Only paste data you have the right to use.
 
 The demo league invents its own numbers; the results desk is for real leagues.
+
+## Six Degrees: any film, any co-star
+
+The built-in list (plus whatever `npm run films` downloads at build time) is only the starting point. With a TMDB token set, Six Degrees also searches TMDB live as you type, so any movie works, and every film's cast is topped up from TMDB (up to 20 billed names). After naming a film you can click a co-star or type their name. Puzzles are still picked from the built-in list so they always have a known par route. You get one hint per game.

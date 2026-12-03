@@ -37,7 +37,7 @@ interface Detail {
 }
 export function toRecord(d: Detail): FilmRecord | null {
   const year = Number((d.release_date ?? '').slice(0, 4));
-  const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((c) => c.name).filter((n, i, all) => n && all.indexOf(n) === i).slice(0, 6);
+  const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((c) => c.name).filter((n, i, all) => n && all.indexOf(n) === i).slice(0, 10);
   const director = d.credits?.crew?.find((c) => c.job === 'Director')?.name;
   const gross = Math.round((d.revenue ?? 0) / 1e6);
   if (!year || cast.length < 3 || !director || gross < 1 || !d.title) return null; // the games need all of these

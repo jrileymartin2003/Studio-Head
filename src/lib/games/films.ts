@@ -149,7 +149,7 @@ Harry Potter and the Sorcerer's Stone|2001|Daniel Radcliffe; Emma Watson; Rupert
 export type Genre = 'Action' | 'Comedy' | 'Drama' | 'Thriller' | 'Horror' | 'Sci-Fi';
 export interface Facts { studio: string; gross: number; director: string; genre: Genre }
 /** `facts` is present on films pulled from TMDB by `npm run films`; the curated films get theirs from facts.ts. */
-export interface Film { id: number; title: string; year: number; cast: string[]; facts?: Facts }
+export interface Film { id: number; title: string; year: number; cast: string[]; facts?: Facts; tmdbId?: number /* set on films found by live search */ }
 
 export const CURATED: Film[] = RAW.trim().split('\n').map((line, id) => {
   const [title, year, cast] = line.split('|');

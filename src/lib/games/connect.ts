@@ -96,6 +96,10 @@ export type Check = { ok: true; film: Film; done: boolean } | { ok: false; reaso
 export function checkFilm(current: string, title: string, target: string): Check {
   const film = findFilm(title);
   if (!film) return { ok: false, reason: 'That film is not in the Matinee list. Pick one from the suggestions.' };
+  return checkFilmObject(current, film, target);
+}
+/** Same check for a film object that may have a longer cast than the built-in list (live TMDB cast). */
+export function checkFilmObject(current: string, film: Film, target: string): Check {
   if (!inFilm(film, current)) return { ok: false, reason: `${current} is not in the top-billed cast of ${film.title}.` };
   return { ok: true, film, done: inFilm(film, target) };
 }
@@ -110,4 +114,20 @@ export function grade(films: number, par: number, won: boolean): Grade {
 export function shareText(p: Puzzle, films: number, won: boolean, hints: number, key: string): string {
   const bar = '🎬'.repeat(Math.min(films, MAX_FILMS)) + (won ? '🏆' : '💥');
   return `Studio Head · Six Degrees · ${key}\n${p.from} ➜ ${p.to}\n${bar} ${won ? `${films} film${films === 1 ? '' : 's'} (par ${p.par})` : `no luck (par ${p.par})`}${hints ? ` · ${hints} hint${hints === 1 ? '' : 's'}` : ''}`;
+}
+
+/** Cast with extra names merged in: the original order first, then new names, no duplicates (accents and case ignored). */
+export function mergeCast(base: string[], extra: string[], max = 20): string[] {
+  const seen = new Set(base.map(fold));
+  const out = [...base];
+  for (const n of extra) { const k = fold(n); if (k && !seen.has(k)) { seen.add(k); out.push(n); } }
+  return out.slice(0, Math.max(max, base.length));
+}
+/** Cast members of a film matching typed text, best matches (starts-with) first. */
+export function castMatches(cast: string[], text: string, exclude: string[] = []): string[] {
+  const q = fold(text);
+  if (q.length < 1) return [];
+  const skip = new Set(exclude.map(fold));
+  const hits = cast.filter((a) => !skip.has(fold(a)) && fold(a).includes(q));
+  return [...hits.filter((a) => fold(a).startsWith(q)), ...hits.filter((a) => !fold(a).startsWith(q))];
 }

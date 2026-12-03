@@ -9,9 +9,13 @@ type FetchLike = typeof fetch;
 const TTL = 24 * 3600_000;
 export interface PersonProfile { name: string; photo: string | null; films: ClubMovie[] }
 
+export interface FilmHit { tmdbId: number; title: string; year: number; popularity: number }
+export interface FilmCast { tmdbId: number; title: string; year: number; cast: string[] }
+const searches = new Map<string, { at: number; v: FilmHit[] }>();
+const casts = new Map<string, { at: number; v: FilmCast | null }>();
 const people = new Map<string, { at: number; v: PersonProfile | null }>();
 const movies = new Map<string, { at: number; v: ClubMovie }>();
-export const clearGameCaches = () => { people.clear(); movies.clear(); };
+export const clearGameCaches = () => { people.clear(); movies.clear(); searches.clear(); casts.clear(); };
 
 interface PersonHit { id: number; name: string; profile_path?: string | null; popularity?: number }
 interface Credit { id: number; title: string; release_date?: string; poster_path?: string | null; genre_ids?: number[]; overview?: string; vote_count?: number; character?: string }
@@ -63,4 +67,51 @@ export async function movieFor(title: string, year: string, env: ClubEnv = clubE
 /** TMDB poster path for a film, or null. */
 export async function posterFor(title: string, year: string, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now()): Promise<string | null> {
   return (await movieFor(title, year, env, f, now))?.posterPath ?? null;
+}
+
+// ---- live film lookup for Six Degrees: any movie TMDB knows, with its billed cast
+
+const MAX_CAST = 20;
+
+/** Movies matching a typed title, most popular first. Empty without a token or on any failure. */
+export async function filmSearch(query: string, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now()): Promise<FilmHit[]> {
+  const q = query.trim().slice(0, 80);
+  if (q.length < 2 || !env.tmdbToken) return [];
+  const ck = q.toLowerCase();
+  const hit = searches.get(ck);
+  if (hit && now - hit.at < TTL) return hit.v;
+  try {
+    const r = (await get<{ results: Array<{ id: number; title: string; release_date?: string; popularity?: number; vote_count?: number }> }>(`/search/movie?query=${encodeURIComponent(q)}&include_adult=false`, env.tmdbToken, f)).results ?? [];
+    const v = r.filter((m) => m.title && m.release_date && (m.vote_count ?? 0) >= 5).sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)).slice(0, 8)
+      .map((m) => ({ tmdbId: m.id, title: m.title, year: Number(m.release_date!.slice(0, 4)), popularity: m.popularity ?? 0 }));
+    searches.set(ck, { at: now, v });
+    return v;
+  } catch { return []; }
+}
+
+const castOf = (c: Array<{ name: string; order?: number }>) =>
+  [...c].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((x) => x.name).filter((n, i, all) => n && all.indexOf(n) === i).slice(0, MAX_CAST);
+
+/** A film's billed cast by TMDB id, or by title and year (best match). null when unknown. */
+export async function filmCast(by: { id?: number; title?: string; year?: number }, env: ClubEnv = clubEnv(), f: FetchLike = fetch, now = Date.now()): Promise<FilmCast | null> {
+  if (!env.tmdbToken) return null;
+  const ck = by.id ? `id:${by.id}` : `t:${(by.title ?? '').toLowerCase()}|${by.year ?? ''}`;
+  const hit = casts.get(ck);
+  if (hit && now - hit.at < TTL) return hit.v;
+  try {
+    let id = by.id;
+    if (!id) {
+      const t = (by.title ?? '').trim().slice(0, 100);
+      if (!t) return null;
+      const yr = by.year ? `&primary_release_year=${by.year}` : '';
+      const r = (await get<{ results: Array<{ id: number; title: string }> }>(`/search/movie?query=${encodeURIComponent(t)}&include_adult=false${yr}`, env.tmdbToken, f)).results ?? [];
+      id = (r.find((m) => same(m.title, t)) ?? r[0])?.id;
+      if (!id) { casts.set(ck, { at: now, v: null }); return null; }
+    }
+    const d = await get<{ id: number; title: string; release_date?: string; credits?: { cast?: Array<{ name: string; order?: number }> } }>(`/movie/${id}?append_to_response=credits`, env.tmdbToken, f);
+    const cast = castOf(d.credits?.cast ?? []);
+    const v = cast.length ? { tmdbId: d.id, title: d.title, year: Number((d.release_date ?? '').slice(0, 4)) || 0, cast } : null;
+    casts.set(ck, { at: now, v });
+    return v;
+  } catch { return null; }
 }
