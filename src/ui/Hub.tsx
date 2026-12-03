@@ -5,20 +5,45 @@ import type { RaceView } from '../server/seasonBoard';
 import { resolveRules } from '../lib/types';
 import { AwardsPoll } from './AwardsPoll';
 import { Ceremony } from './Ceremony';
+import { Commish } from './Commish';
+import { Rules } from './Rules';
 import { StudioReport } from './StudioReport';
 import { SeasonRace } from './SeasonRace';
 import type { LeagueState } from './types';
 
-export function Hub(p: { s: LeagueState; race: RaceView | null; poll: PollView | null }) {
+export type HubTab = 'season' | 'rules' | 'settings';
+const TABS: Array<{ id: HubTab; label: string }> = [{ id: 'season', label: 'Season' }, { id: 'rules', label: 'Rules & scoring' }, { id: 'settings', label: 'League settings' }];
+
+/** The league page everyone shares. The commissioner sees the same screens with the settings unlocked, plus the results desk. */
+export function Hub(p: {
+  s: LeagueState; race: RaceView | null; poll: PollView | null; drafted: boolean; tab: HubTab; setTab: (t: HubTab) => void;
+  leagueId: string; isDemo: boolean; reload: () => Promise<unknown>; restartDraft: () => void; goDraft: () => void;
+}) {
   const meId = p.s.me?.id ?? null;
   const rules = resolveRules(p.s.league);
   const opts = useMemo(() => ({ razzie: rules.razzie, biggestLoser: rules.biggestLoser }), [rules.razzie, rules.biggestLoser]);
   return (
     <div className="flex flex-col gap-4">
-      <SeasonRace v={p.race} meId={meId} />
-      <AwardsPoll v={p.poll} meId={meId} />
-      <Ceremony race={p.race} opts={opts} meId={meId} />
-      <StudioReport race={p.race} opts={opts} meId={meId} />
+      <div role="tablist" aria-label="League pages" className="flex gap-1 border-b border-line overflow-x-auto">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={p.tab === t.id} onClick={() => p.setTab(t.id)}
+            className={`px-3.5 py-2 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${p.tab === t.id ? 'border-gold text-gold' : 'border-transparent text-mute hover:text-ink'}`}>{t.label}</button>
+        ))}
+      </div>
+      {p.tab === 'season' && (p.drafted ? (
+        <>
+          <SeasonRace v={p.race} meId={meId} />
+          <AwardsPoll v={p.poll} meId={meId} />
+          <Ceremony race={p.race} opts={opts} meId={meId} />
+          <StudioReport race={p.race} opts={opts} meId={meId} />
+        </>
+      ) : (
+        <div className="card p-8 text-center text-mute flex flex-col items-center gap-3">The season race opens once the draft is finished. Until then, read the rules{p.s.me ? ' or head to the draft.' : '.'}
+          <div className="flex gap-2"><button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-mute" onClick={() => p.setTab('rules')}>Rules & scoring</button><button type="button" className="rounded-md border border-gold/60 text-gold px-3 py-1.5 text-sm font-semibold" onClick={p.goDraft}>Go to the draft</button></div>
+        </div>
+      ))}
+      {p.tab === 'rules' && <Rules s={p.s} />}
+      {p.tab === 'settings' && <Commish s={p.s} leagueId={p.leagueId} isDemo={p.isDemo} reload={p.reload} restartDraft={p.restartDraft} />}
     </div>
   );
 }

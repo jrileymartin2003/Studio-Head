@@ -19,6 +19,7 @@ export interface Repo extends ManualInputSource {
   // leagues and teams
   createLeague(input: { name: string; ownerId: string; maxTeams: number; scoringConfig: Record<string, unknown> }): Promise<League>;
   getLeague(id: string): Promise<League | null>;
+  setLeagueMaxTeams(id: string, maxTeams: number): Promise<void>; // commissioner setting: how many studios may join (2 to 10)
   updateLeagueConfig(id: string, scoringConfig: Record<string, unknown>): Promise<void>; // commissioner settings (scoring constants + rules)
   addTeam(leagueId: string, userId: string, name: string): Promise<Team>; // throws ConflictError if the user already has a team
   getTeam(id: string): Promise<Team | null>;

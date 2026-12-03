@@ -26,6 +26,8 @@ export function basePoints(grossWw: number): number {
 }
 
 export const WEEKEND_WIN_BONUS = 5;
+/** Roster move limits (shown on the Rules page and enforced in src/server/moves.ts). */
+export const MOVE_LIMITS = { swapsPerWeek: 2, pickupsPerSeason: 6 };
 
 /** Critics or audience score (0-100) to points. Draft values. */
 export function reviewTierPoints(pct: number | null | undefined): number {

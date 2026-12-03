@@ -7,10 +7,11 @@ import { addDays, openingWeekendStart, weekendEndsAt } from '../lib/calendar';
 import { slotAccepts } from '../lib/lineup';
 import { resolveRules, type Category, type LeagueRules, type Movie, type RosterSlot, type Season, type Team, type Transaction } from '../lib/types';
 import { HttpError } from './errors';
+import { MOVE_LIMITS } from '../lib/season';
 import type { Repo } from './repo';
 import { getRaceView } from './seasonBoard';
 
-export const MOVE_LIMITS = { swapsPerWeek: 2, pickupsPerSeason: 6 };
+export { MOVE_LIMITS };
 
 const iso = (d: Date) => d.toISOString();
 /** Friday that opens the film's run. */

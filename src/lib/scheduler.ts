@@ -85,6 +85,10 @@ export function generateFixtures(teamIds: readonly string[], cycles: number, see
   return out;
 }
 
+/** How many times everyone plays everyone so the season runs about `weeks` release weekends, whatever the league size (2 studios: 18 rounds, 4: 6, 10: 2). */
+export function cyclesFor(teams: number, weeks = 18): number {
+  return Math.max(1, Math.min(20, Math.round(weeks / Math.max(1, matchweeksFor(teams, 1)))));
+}
 export function matchweeksFor(teams: number, cycles: number): number {
   return (teams % 2 === 0 ? teams - 1 : teams) * cycles;
 }

@@ -156,3 +156,10 @@ test('tiebreaker: full tie falls back to join order, deterministically', () => {
   const teams = [{ id: 'X', joinOrder: 2 }, { id: 'Y', joinOrder: 1 }];
   assert.deepEqual(computeStandings(teams, []).map((r) => r.teamId), ['Y', 'X']);
 });
+
+import { cyclesFor } from '../src/lib/scheduler';
+test('cyclesFor sizes the season to about 18 weekends for any league size from 2 to 10', () => {
+  assert.equal(cyclesFor(4), 6);
+  for (let n = 2; n <= 10; n++) { const w = matchweeksFor(n, cyclesFor(n)); assert.ok(w >= 12 && w <= 24, `${n} studios: ${w} weeks`); }
+  assert.equal(matchweeksFor(2, cyclesFor(2)), 18);
+});

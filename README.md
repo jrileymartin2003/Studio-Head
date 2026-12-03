@@ -143,3 +143,9 @@ The built-in list (plus whatever `npm run films` downloads at build time) is onl
   - Box Office Blackjack: Easy has 10 famous films and wins at 85%, Cinephile has 14 deeper cuts and wins at 95%.
   - "Famous" is measured by worldwide gross within the film list, so a bigger `filmData.json` makes Easy and Cinephile richer.
 - **Deep Cut** (rarest answer): five prompts a day (genre, decade, studio, director, actor, or two combined). Name any film that fits (live TMDB search for films outside the built-in list). Rarity is estimated from worldwide gross, so the smaller the film, the more points (0 to 100). Swap `rarity()` in `src/lib/games/rare.ts` for real answer counts once players have accounts.
+
+### League page, rules and league size
+
+- The sidebar has one **League** entry (plus Greenlight room and My slate). Its page has three tabs: **Season** (race, awards poll, ceremony, Studio Report), **Rules & scoring** (the rulebook, written from this league's own settings) and **League settings**.
+- Every member sees the same screens. In League settings the commissioner can edit; everyone else sees the same values read-only, and only the commissioner gets the Results desk. Old `#commish` links open League settings.
+- **League size** is a commissioner setting from 2 (head to head) to 10 studios. It can't go below the studios already joined, is checked against the film pool, and locks once the first pick is made. A season is sized to about 18 release weekends whatever the league size (`cyclesFor`). Run `supabase/migrations/0004_league_size.sql` to allow 2-studio leagues in Supabase.

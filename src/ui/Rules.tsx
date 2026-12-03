@@ -1,0 +1,96 @@
+'use client';
+import { MODES, MOVE_LIMITS, TIERS, WEEKEND_WIN_BONUS, basePoints, reviewTierPoints } from '../lib/season';
+import { resolveConfig } from '../lib/scoring';
+import { resolveRules, rosterSize } from '../lib/types';
+import type { LeagueState } from './types';
+
+const M = 1_000_000;
+const pct = (r: number) => `${Math.round(r * 100)}%`;
+const sign = (n: number) => (n > 0 ? `+${n}` : String(n));
+const money = (n: number) => (n >= 1000 * M ? `$${n / (1000 * M)}B` : `$${n / M}M`);
+const MODE_NAME = { balanced: 'Balanced', box_heavy: 'Box-office heavy', critics_choice: 'Critics’ choice' } as const;
+
+function Sec({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return <section className="card p-3 sm:p-4 flex flex-col gap-3" aria-labelledby={id}><h3 id={id} className="font-display font-semibold text-xl">{title}</h3>{children}</section>;
+}
+const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line/60 py-1.5 last:border-0"><dt className="text-mute">{k}</dt><dd className="font-semibold text-right">{v}</dd></div>;
+
+/** The league's rulebook, written from its own settings. Everyone sees the same page; the commissioner edits the numbers under League settings. */
+export function Rules({ s }: { s: LeagueState }) {
+  const rules = resolveRules(s.league);
+  const cfg = resolveConfig(s.league.scoringConfig);
+  const mode = MODES[cfg.emphasis];
+  const roster = rosterSize(rules.squad);
+  const screens = rules.squad.slots.map((x) => x.group ?? 'Flex');
+  const lates = rules.lateDropsPerSeason;
+  return (
+    <div className="flex flex-col gap-4">
+      <Sec id="r-league" title="This league">
+        <dl className="text-sm">
+          <Row k="Studios" v={`${s.teams.length} of up to ${s.league.maxTeams}`} />
+          <Row k="Films per studio" v={`${roster} (${rules.squad.slots.length} on screen, ${rules.squad.bench} on the backlot)`} />
+          <Row k="Screens" v={screens.join(' · ')} />
+          <Row k="Draft" v={`${rules.snake ? 'Snake order' : 'Same order every round'} · ${rules.pickSeconds}s per pick · ${roster} rounds`} />
+          <Row k="Genre rule" v={rules.strictGenres ? 'Every genre screen must stay fillable' : 'Draft anyone'} />
+          <Row k="Scoring mode" v={MODE_NAME[cfg.emphasis]} />
+        </dl>
+        <p className="text-xs text-mute">The commissioner can change these under League settings until the draft starts (the pick timer, late drops and awards can change later).</p>
+      </Sec>
+
+      <Sec id="r-how" title="How the season works">
+        <ol className="list-decimal pl-5 text-sm flex flex-col gap-1.5 marker:text-gold">
+          <li><span className="font-semibold">Draft.</span> Studios take turns picking upcoming films until everyone has {roster}. Every film has a projected opening weekend.</li>
+          <li><span className="font-semibold">Set your slate.</span> Each screen shows one genre, and Flex takes any film. Films on the backlot score nothing unless you swap them in.</li>
+          <li><span className="font-semibold">Weekends decide it.</span> Each film earns points from its box office, its reviews and how it did against its projection. Points add up all season, and the studio with the most wins.</li>
+        </ol>
+      </Sec>
+
+      <Sec id="r-score" title="How a film scores">
+        <p className="text-sm text-mute">Every film is judged against its <span className="text-ink">own</span> projection, so a small film that blows past its number can beat a giant that only meets its own.</p>
+        <div>
+          <p className="label mb-1.5">1 · Projection tier (opening weekend vs projection)</p>
+          <div className="overflow-x-auto"><table className="w-full text-sm num"><thead><tr className="text-left text-mute"><th className="py-1 pr-3 font-normal">Tier</th><th className="py-1 pr-3 font-normal">Opening vs projection</th><th className="py-1 font-normal text-right">Points</th></tr></thead>
+            <tbody>{TIERS.map((t, i) => (
+              <tr key={t.key} className="border-t border-line/60"><td className="py-1 pr-3 font-semibold">{t.label}</td>
+                <td className="py-1 pr-3 text-mute">{i === 0 ? `under ${pct(t.below)}` : t.below === Infinity ? `${pct(TIERS[i - 1].below)} or more` : `${pct(TIERS[i - 1].below)} to ${pct(t.below)}`}</td>
+                <td className={`py-1 text-right font-semibold ${t.points < 0 ? 'text-bad' : 'text-good'}`}>{sign(t.points)}</td></tr>))}</tbody></table></div>
+        </div>
+        <div>
+          <p className="label mb-1.5">2 · Box office (first {cfg.windowWeekends} weekends, worldwide)</p>
+          <p className="text-sm">Points = 6 × √(gross ÷ $10M). Big grosses keep paying, with diminishing returns so one blockbuster cannot decide everything.</p>
+          <p className="text-sm text-mute num mt-1">{[40 * M, 100 * M, 250 * M, 500 * M, 1000 * M].map((g) => `${money(g)} → ${Math.round(basePoints(g) * mode.base)}`).join(' · ')}{mode.base !== 1 ? ` (with your mode’s ×${mode.base})` : ''}</p>
+          <p className="text-sm mt-1">Weekend #1 overall: <span className="font-semibold text-good">+{WEEKEND_WIN_BONUS}</span> each time.</p>
+        </div>
+        <div>
+          <p className="label mb-1.5">3 · Reviews (critics and audience, each scored on its own)</p>
+          <p className="text-sm num">90+ <span className="text-good font-semibold">{sign(reviewTierPoints(90))}</span> · 75+ <span className="text-good font-semibold">{sign(reviewTierPoints(75))}</span> · 60+ <span className="text-good font-semibold">{sign(reviewTierPoints(60))}</span> · 40+ <span className="text-bad font-semibold">{sign(reviewTierPoints(40))}</span> · under 40 <span className="text-bad font-semibold">{sign(reviewTierPoints(0))}</span></p>
+          <p className="text-xs text-mute mt-1">Audience uses the audience percent, or CinemaScore when that is what is available.</p>
+        </div>
+        <div>
+          <p className="label mb-1.5">Scoring mode: {MODE_NAME[cfg.emphasis]}</p>
+          <p className="text-sm">{cfg.emphasis === 'balanced' ? 'Box office, critics and audience count at face value.' : cfg.emphasis === 'box_heavy' ? 'Box-office points ×1.3, critic and audience points ×0.5.' : 'Box-office points ×0.7, critic points ×1.6.'} Projection tiers are the same in every mode.</p>
+        </div>
+      </Sec>
+
+      <Sec id="r-moves" title="Roster moves">
+        <ul className="text-sm flex flex-col gap-1.5 list-disc pl-5 marker:text-gold">
+          <li><span className="font-semibold">Swap:</span> trade an unreleased film for a free unreleased one until the Monday of its release week. {MOVE_LIMITS.swapsPerWeek} per week.</li>
+          <li><span className="font-semibold">Late drop:</span> {lates > 0 ? `after a film opens on Friday you may drop it until Sunday night and take a free unreleased film. ${lates} per season. The dropped film goes on the claim list.` : 'turned off in this league.'}</li>
+          <li><span className="font-semibold">Claim:</span> {lates > 0 ? 'give up an unreleased film for one on the claim list. Claims are settled Monday, worst studio first.' : 'not available while late drops are off.'}</li>
+          <li><span className="font-semibold">Pickup limit:</span> {MOVE_LIMITS.pickupsPerSeason} per season across swaps, late drops and claims. Rosters always stay at {roster} films, and a film must fit its genre screen.</li>
+        </ul>
+      </Sec>
+
+      <Sec id="r-awards" title="Season awards">
+        <p className="text-sm text-mute">Awarded from the numbers when the season ends (the awards poll shows who is ahead). These add points to the winner’s studio:</p>
+        <ul className="text-sm flex flex-col gap-1 list-disc pl-5 marker:text-gold">
+          <li><span className="font-semibold">Genre Crown</span> +20 · highest scoring film in each genre</li>
+          <li><span className="font-semibold">Eye for Talent</span> +20 · biggest beat of its projected opening</li>
+          <li><span className="font-semibold">Sleeper of the Year</span> +15 · best score from a late-round pick</li>
+          <li><span className="font-semibold">Best Pickup</span> +15 · best film added by swap, late drop or claim</li>
+        </ul>
+        <p className="text-sm text-mute">Trophies only: Studio of the Year, Best Legs, Critics’ Darling, Crowd Pleaser, Split Decision, Record Opening, Escape Artist, Sold Too Early{rules.razzie ? ', The Razzie' : ''}{rules.biggestLoser ? ', Biggest Loser' : ''}.</p>
+      </Sec>
+    </div>
+  );
+}

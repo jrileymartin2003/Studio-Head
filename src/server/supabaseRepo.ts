@@ -48,6 +48,9 @@ export function createSupabaseRepo(client?: SupabaseClient): Repo {
     async createLeague(i) {
       return camel<League>(check(await db.from('leagues').insert(snake({ name: i.name, ownerId: i.ownerId, maxTeams: i.maxTeams, scoringConfig: i.scoringConfig })).select().single()));
     },
+    async setLeagueMaxTeams(id, maxTeams) {
+      check(await db.from('leagues').update({ max_teams: maxTeams }).eq('id', id));
+    },
     async updateLeagueConfig(id, scoringConfig) {
       check(await db.from('leagues').update({ scoring_config: scoringConfig }).eq('id', id));
     },

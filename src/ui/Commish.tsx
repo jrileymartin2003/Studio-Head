@@ -9,6 +9,7 @@ import type { LeagueState } from './types';
 interface Settings {
   name: string; isCommissioner: boolean; rules: LeagueRules; scoring: ScoringConfig;
   draftStarted: boolean; scoringStarted: boolean; seasonStatus: string | null;
+  maxTeams: number; teamCount: number; commissioner: string | null;
 }
 
 const PRESETS: Array<{ name: string; hint: string; groups: Array<Category | null>; bench: number }> = [
@@ -36,12 +37,13 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [size, setSize] = useState<number | null>(null);
   const picksMade = s.draft?.picks.length ?? 0;
 
   const load = useCallback(async () => {
     try {
       const d = await api<Settings>('GET', `/api/leagues/${leagueId}/settings`);
-      setCfg(d); setRules(d.rules); setScoring(d.scoring);
+      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams);
     } catch (e) { setErr(msg(e)); }
   }, [leagueId]);
   // Reload when the draft starts or restarts so the lock notices stay accurate.
@@ -51,9 +53,10 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
   const teams = s.teams.length;
   const dirtyRules = !!cfg && !!rules && !same(rules, cfg.rules);
   const dirtyScoring = !!cfg && !!scoring && !same({ ...scoring }, { ...cfg.scoring });
-  const need = useMemo(() => (rules ? teams * rosterSize(rules.squad) : 0), [rules, teams]);
+  const dirtySize = !!cfg && size !== null && size !== cfg.maxTeams;
+  const need = useMemo(() => (rules ? Math.max(teams, size ?? teams) * rosterSize(rules.squad) : 0), [rules, teams, size]);
 
-  if (!cfg || !rules || !scoring) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the commissioner’s office…</p>;
+  if (!cfg || !rules || !scoring || size === null) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the commissioner’s office…</p>;
 
   const can = cfg.isCommissioner;
   const lockRules = !can || cfg.draftStarted;
@@ -66,6 +69,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
     setBusy(true); setErr(null); setOk(null);
     try {
       const body: Record<string, unknown> = {};
+      if (dirtySize && !cfg.draftStarted) body.maxTeams = size;
       if (dirtyRules) {
         const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds, lateDropsPerSeason: rules.lateDropsPerSeason, razzie: rules.razzie, biggestLoser: rules.biggestLoser };
         if (!cfg.draftStarted) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
@@ -73,25 +77,25 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
       }
       if (dirtyScoring && !cfg.scoringStarted) body.scoring = { boDivisor: scoring.boDivisor, boCap: scoring.boCap, windowWeekends: scoring.windowWeekends, drawMargin: scoring.drawMargin, surpriseFactor: scoring.surpriseFactor, surpriseMax: scoring.surpriseMax, emphasis: scoring.emphasis };
       const d = await api<Settings>('PUT', `/api/leagues/${leagueId}/settings`, body);
-      setCfg(d); setRules(d.rules); setScoring(d.scoring); setOk('Saved. The league sees the new rules right away.');
+      setCfg(d); setRules(d.rules); setScoring(d.scoring); setSize(d.maxTeams); setOk('Saved. The league sees the new rules right away.');
       await reload();
     } catch (e) { setErr(msg(e)); } finally { setBusy(false); }
   };
-  const revert = () => { setRules(cfg.rules); setScoring(cfg.scoring); setErr(null); setOk(null); };
+  const revert = () => { setRules(cfg.rules); setScoring(cfg.scoring); setSize(cfg.maxTeams); setErr(null); setOk(null); };
   const num = (v: string, fallback: number) => (v === '' || Number.isNaN(Number(v)) ? fallback : Number(v));
 
   return (
     <div className="flex flex-col gap-4">
       <div className="card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="label !text-gold">{can ? 'You are the commissioner' : 'Read-only: only the commissioner can change these'}</p>
+          <p className="label !text-gold">{can ? 'You are the commissioner: you can change these' : `View only: ${cfg.commissioner ?? 'the commissioner'} runs this league`}</p>
           <p className="font-display font-semibold text-xl clamp1">{cfg.name}</p>
           <p className="text-xs text-mute">{teams} studios · {poolSize} films in the pool · {cfg.draftStarted ? (cfg.seasonStatus === 'drafting' ? 'draft in progress' : 'draft complete') : 'draft not started'}</p>
         </div>
         {can && (
           <div className="flex gap-2 flex-wrap">
-            <Btn small onClick={revert} disabled={busy || (!dirtyRules && !dirtyScoring)}>Undo changes</Btn>
-            <Btn small kind="gold" onClick={save} disabled={busy || (!dirtyRules && !dirtyScoring)}>Save settings</Btn>
+            <Btn small onClick={revert} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize)}>Undo changes</Btn>
+            <Btn small kind="gold" onClick={save} disabled={busy || (!dirtyRules && !dirtyScoring && !dirtySize)}>Save settings</Btn>
           </div>
         )}
       </div>
@@ -104,6 +108,15 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
           {isDemo && <Btn small kind="gold" disabled={busy} onClick={restartDraft}>Restart practice draft</Btn>}
         </div>
       )}
+
+      <section className="card p-3 sm:p-4 grid gap-3 sm:grid-cols-[minmax(0,260px)_1fr] items-start" aria-labelledby="ls">
+        <Field label="Studios in the league" hint={cfg.draftStarted ? 'Locked: the draft has started.' : `2 to 10. ${cfg.teamCount} joined so far, so it cannot go lower than that.`}>
+          <select id="ls" disabled={lockRules} value={size} onChange={(e) => setSize(Number(e.target.value))} className={input}>
+            {Array.from({ length: 9 }, (_, i) => i + 2).map((n) => <option key={n} value={n} disabled={n < cfg.teamCount}>{n === 2 ? '2 (head to head)' : n}</option>)}
+          </select>
+        </Field>
+        <p className="text-sm text-mute sm:pt-6">With {roster} films each, {size} studios draft {size * roster}{poolSize > 0 ? ` of the ${poolSize} films in the pool` : ' films'}. Fewer studios means more choice for everyone; more studios means a deeper, more competitive board. {size * roster > poolSize && poolSize > 0 ? <span className="text-bad">The pool is too small for that.</span> : null}</p>
+      </section>
 
       <section className="card p-3 sm:p-4 flex flex-col gap-4 awning-top pt-5" aria-labelledby="sq">
         <div>
@@ -139,7 +152,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
           </Field>
           <p className="text-sm num ml-auto"><span className="text-gold font-semibold">{roster}</span> films per studio · {roster} draft rounds</p>
         </div>
-        {need > poolSize && <p role="alert" className="text-sm text-bad">This squad needs {need} films across {teams} studios but the pool has {poolSize}. Remove a screen or shrink the bench.</p>}
+        {need > poolSize && poolSize > 0 && <p role="alert" className="text-sm text-bad">This squad needs {need} films across {Math.max(teams, size)} studios but the pool has {poolSize}. Remove a screen or shrink the bench.</p>}
       </section>
 
       <section className="card p-3 sm:p-4 grid gap-4 sm:grid-cols-2" aria-labelledby="dr">

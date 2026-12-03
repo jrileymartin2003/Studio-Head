@@ -17,7 +17,7 @@ const monthLabel = (ym: string) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]} ${ym.sli
 
 interface Props {
   isDemo: boolean; s: LeagueState; secs: number; pct: number; busy: boolean;
-  pick: (movieId: string) => void; autoPickMe: () => void; draftRest: () => void; goHub: () => void;
+  pick: (movieId: string) => void; autoPickMe: () => void; draftRest: () => void; goHub: () => void; goRules: () => void; goSettings: () => void;
   paused: boolean; togglePause: () => void; pickSeconds: number;
 }
 
@@ -53,6 +53,7 @@ export function Draft(p: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      <p className="text-xs text-mute flex flex-wrap gap-x-4 gap-y-1"><button type="button" className="underline underline-offset-2 hover:text-ink" onClick={p.goRules}>Rules &amp; scoring</button><button type="button" className="underline underline-offset-2 hover:text-ink" onClick={p.goSettings}>League settings</button></p>
       <Ticker paused={p.paused} togglePause={p.togglePause} canPause={p.isDemo} s={s} secs={p.secs} pct={p.pct} busy={p.busy} myTurn={myTurn} pickNo={pickNo} teamName={teamName} poolById={poolById} autoPickMe={p.autoPickMe} draftRest={p.draftRest} goHub={p.goHub} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">

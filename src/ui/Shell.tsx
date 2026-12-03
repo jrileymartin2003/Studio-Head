@@ -7,10 +7,9 @@ export type Route = 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' 
 export type NavItem = { id: Route; label: string; d: string };
 
 export const STUDIO_NAV: NavItem[] = [
-  { id: 'hub', label: 'Box office', d: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
+  { id: 'hub', label: 'League', d: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
   { id: 'draft', label: 'Greenlight room', d: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
   { id: 'slate', label: 'My slate', d: 'M4 5h16v14H4zM4 9h16M8 5v4m4-4v4m4-4v4' },
-  { id: 'commish', label: 'Commissioner', d: 'M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3zM9 12l2 2 4-4' },
 ];
 export const CLUB_NAV: NavItem[] = [
   { id: 'diary', label: 'Diary', d: 'M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4zM9 8h6M9 12h6' },
@@ -23,7 +22,8 @@ export const CLUB_NAV: NavItem[] = [
 export const GAMES_NAV: NavItem[] = [
   { id: 'matinee', label: 'Daily Matinee', d: 'M4 4h16v4H4zM4 8l2-4m4 4l2-4m4 4l2-4M5 8v12h14V8M10 12l5 3-5 3z' },
 ];
-export const isStudio = (r: Route) => STUDIO_NAV.some((n) => n.id === r);
+// 'commish' is no longer in the menu (settings live on the league page), but old links to it still land on the studio side.
+export const isStudio = (r: Route) => r === 'commish' || STUDIO_NAV.some((n) => n.id === r);
 const MENU_D = 'M4 7h16M4 12h16M4 17h16';
 
 export function Icon({ d }: { d: string }) {

@@ -5,8 +5,7 @@ import { api, ApiError, setToken } from './api';
 import { Btn } from './Atoms';
 import { Draft } from './Draft';
 import { fmtShort, setSquad } from './format';
-import { Commish } from './Commish';
-import { Hub } from './Hub';
+import { Hub, type HubTab } from './Hub';
 import { Moves } from './Moves';
 import { Slate } from './Slate';
 import { Shell } from './Shell';
@@ -28,8 +27,10 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   const [poll, setPoll] = useState<PollView | null>(null);
   const [view, setView] = useState<MatchupView | null>(null);
   const [slate, setSlate] = useState<SlateView | null>(null);
-  const tab = route;
+  const tab: Tab = route === 'commish' ? 'hub' : route; // old #commish links open League settings
   const setTab = (t: Tab) => go(t);
+  const [hubTab, setHubTab] = useState<HubTab>(route === 'commish' ? 'settings' : 'season');
+  useEffect(() => { if (route === 'commish') setHubTab('settings'); }, [route]);
   const [week, setWeek] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -159,9 +160,9 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
     </div>
   );
 
-  const title = tab === 'hub' ? 'The season race & opening night' : tab === 'draft' ? 'The greenlight room' : tab === 'commish' ? 'Commissioner’s office' : 'My release slate';
+  const title = tab === 'hub' ? (hubTab === 'rules' ? 'Rules & scoring' : hubTab === 'settings' ? 'League settings' : 'The season race & opening night') : tab === 'draft' ? 'The greenlight room' : 'My release slate';
   return (
-    <Shell route={tab} go={go} disabled={drafted ? [] : ['hub', 'slate']} title={title}
+    <Shell route={tab} go={go} disabled={drafted ? [] : ['slate']} title={title}
       mobileInfo={<p className="text-xs text-mute num">{drafted ? `Week ${Math.min(played + 1, total)} of ${total}` : `Pick ${Math.min(draft.picks.length + 1, draft.total)} of ${draft.total}`}</p>}
       sidebarTop={<>
         <div className="rounded-md border border-line bg-panel2 px-3 py-2">
@@ -182,11 +183,10 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
       {isDemo && tab === 'hub' && <div className="lg:hidden">{demoBar}</div>}
       {error && tab !== 'slate' && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{error}</p>}
 
-      {tab === 'hub' && drafted && <Hub s={s} race={race} poll={poll} />}
-      {tab === 'draft' && <Draft paused={paused} togglePause={togglePause} pickSeconds={PICK_SECS} isDemo={isDemo} s={s} secs={secs} pct={pct} busy={busy} pick={pick} autoPickMe={autoPickMe} draftRest={draftRest} goHub={() => setTab('hub')} />}
+      {tab === 'hub' && <Hub s={s} race={race} poll={poll} drafted={drafted} tab={hubTab} setTab={setHubTab} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} goDraft={() => setTab('draft')} />}
+      {tab === 'draft' && <Draft paused={paused} togglePause={togglePause} pickSeconds={PICK_SECS} isDemo={isDemo} s={s} secs={secs} pct={pct} busy={busy} pick={pick} autoPickMe={autoPickMe} draftRest={draftRest} goHub={() => { setHubTab('season'); setTab('hub'); }} goRules={() => { setHubTab('rules'); setTab('hub'); }} goSettings={() => { setHubTab('settings'); setTab('hub'); }} />}
       {tab === 'slate' && drafted && <><Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} /><Moves leagueId={leagueId!} onChange={refreshScores} /></>}
-      {tab === 'commish' && <Commish s={s} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} />}
-      {(tab === 'hub' || tab === 'slate') && !drafted && <div className="card p-8 text-center text-mute">Finish the draft to unlock this screen. <Btn small onClick={() => setTab('draft')}>Back to the draft</Btn></div>}
+      {tab === 'slate' && !drafted && <div className="card p-8 text-center text-mute">Finish the draft to unlock this screen. <Btn small onClick={() => setTab('draft')}>Back to the draft</Btn></div>}
     </Shell>
   );
 }

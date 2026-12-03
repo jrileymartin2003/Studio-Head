@@ -39,6 +39,10 @@ export class MemoryRepo implements Repo {
     this.leagues.push(l);
     return l;
   }
+  async setLeagueMaxTeams(id: string, maxTeams: number) {
+    const l = this.leagues.find((x) => x.id === id);
+    if (l) l.maxTeams = maxTeams;
+  }
   async updateLeagueConfig(id: string, scoringConfig: Record<string, unknown>) {
     const l = this.leagues.find((x) => x.id === id);
     if (l) l.scoringConfig = scoringConfig;

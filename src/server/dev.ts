@@ -139,7 +139,7 @@ async function buildWorld(keepConfig?: Record<string, unknown>): Promise<DevWorl
   if (keepConfig) await repo.updateLeagueConfig(league.id, keepConfig);
   for (const b of BOTS) await joinLeague(repo, b.userId, league.id, { teamName: b.teamName });
   await startSeason(repo, {
-    leagueId: league.id, startDate: today > '2026-12-01' ? today : '2026-12-01', cycles: 6, seed: 20261201,
+    leagueId: league.id, startDate: today > '2026-12-01' ? today : '2026-12-01', seed: 20261201,
     pool: movies.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: DEV_FILMS[m.tmdbId - TMDB_BASE_ID].proj * 1e6 })),
   });
 

@@ -144,3 +144,37 @@ test('relaxation: when the board has nothing legal left, any film can be picked'
   }
   assert.equal((await repo.getActiveSeason(league.id))?.status, 'active');
 });
+
+import { createLeague } from '../src/server/actions';
+test('league size: 2 to 10 studios, commissioner can change it until the draft starts, never below who has joined', async () => {
+  const repo = new MemoryRepo();
+  for (const n of [2, 6, 10]) assert.equal((await createLeague(repo, 'c', { name: `Size ${n}`, maxTeams: n })).league.maxTeams, n);
+  for (const n of [1, 11, 2.5, 'x']) await assert.rejects(() => createLeague(repo, 'c', { name: 'Bad size', maxTeams: n }), (e) => e instanceof HttpError && e.status === 422);
+
+  const { league } = await createLeague(repo, 'u1', { name: 'Flexible League', maxTeams: 4 });
+  await repo.addTeam(league.id, 'u2', 'Team 2'); await repo.addTeam(league.id, 'u3', 'Team 3');
+  const cur = await updateLeagueSettings(repo, 'u1', league.id, {});
+  assert.deepEqual([cur.maxTeams, cur.teamCount, cur.isCommissioner], [4, 3, true]);
+  assert.equal((await updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 10 })).maxTeams, 10);
+  assert.equal((await updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 3 })).maxTeams, 3);
+  await assert.rejects(() => updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 2 }), (e) => e instanceof HttpError && e.status === 422); // 3 already joined
+  await assert.rejects(() => updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 11 }), (e) => e instanceof HttpError && e.status === 422);
+  await assert.rejects(() => updateLeagueSettings(repo, 'u2', league.id, { maxTeams: 5 }), (e) => e instanceof HttpError && e.status === 403);
+  assert.equal((await repo.getLeague(league.id))!.maxTeams, 3);
+});
+
+test('league size: a pool too small for the studios is refused, and the size locks once picks start', async () => {
+  const repo = new MemoryRepo();
+  const { league } = await createLeague(repo, 'u1', { name: 'Small Pool League', maxTeams: 2 });
+  await repo.addTeam(league.id, 'u2', 'Team 2');
+  const movies: Movie[] = [];
+  for (let i = 0; i < 24; i++) movies.push(await repo.upsertMovie({ tmdbId: 900 + i, title: `S${i}`, releaseDate: '2026-12-18', releaseStatus: 'scheduled', posterPath: null, genres: [], studio: null, category: CATEGORIES[i % 6], budget: null, overview: null, cast: [], trailerKey: null }));
+  const season = await startSeason(repo, { leagueId: league.id, startDate: '2026-12-18', seed: 1, pool: movies.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: 1 })) });
+  assert.equal(season.draftOrder.length, 2); // a two-studio league runs a normal draft
+  // 8 films each (6 screens + 2 backlot) x 3 studios = 24 fits; 4 studios = 32 does not
+  assert.equal((await updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 3 })).maxTeams, 3);
+  await assert.rejects(() => updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 4 }), (e) => e instanceof HttpError && e.status === 422);
+  const first = (await repo.listTeams(league.id)).find((t) => t.id === season.draftOrder[0])!;
+  await makePick(repo, first.userId, league.id, { movieId: movies[0].id });
+  await assert.rejects(() => updateLeagueSettings(repo, 'u1', league.id, { maxTeams: 2 }), (e) => e instanceof HttpError && e.status === 409);
+});

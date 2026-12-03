@@ -10,13 +10,16 @@ import {
 import { HttpError } from './errors';
 import { ConflictError, type Repo } from './repo';
 
+/** A league can be as small as a head-to-head between two friends or as big as ten studios. */
+export const MIN_TEAMS = 2, MAX_TEAMS = 10;
+
 export async function createLeague(repo: Repo, userId: string, body: unknown) {
   const b = (body ?? {}) as Record<string, unknown>;
   const name = typeof b.name === 'string' ? b.name.trim() : '';
   const maxTeams = Number(b.maxTeams ?? 8);
   const emphasis = b.emphasis ?? 'balanced';
   if (name.length < 2 || name.length > 60) throw new HttpError(422, 'name must be 2-60 characters');
-  if (!Number.isInteger(maxTeams) || maxTeams < 4 || maxTeams > 10) throw new HttpError(422, 'maxTeams must be an integer from 4 to 10');
+  if (!Number.isInteger(maxTeams) || maxTeams < MIN_TEAMS || maxTeams > MAX_TEAMS) throw new HttpError(422, `maxTeams must be an integer from ${MIN_TEAMS} to ${MAX_TEAMS}`);
   if (!['balanced', 'box_heavy', 'critics_choice'].includes(emphasis as string)) throw new HttpError(422, 'unknown emphasis');
   const league = await repo.createLeague({ name, ownerId: userId, maxTeams, scoringConfig: { emphasis } });
   const teamName = typeof b.teamName === 'string' && b.teamName.trim() ? b.teamName.trim().slice(0, 40) : `${name} FC`;
@@ -317,8 +320,10 @@ export async function getLeagueSettings(repo: Repo, userId: string, leagueId: st
   const season = await repo.getLatestSeason(leagueId);
   const picks = season ? await repo.listPicks(season.id) : [];
   const mws = season ? await repo.listMatchweeks(season.id) : [];
+  const teams = await repo.listTeams(leagueId);
   return {
-    name: league.name, isCommissioner: league.ownerId === userId,
+    name: league.name, isCommissioner: league.ownerId === userId, maxTeams: league.maxTeams, teamCount: teams.length,
+    commissioner: teams.find((t) => t.userId === league.ownerId)?.name ?? null,
     rules: resolveRules(league), scoring: resolveConfig(league.scoringConfig),
     draftStarted: picks.length > 0, scoringStarted: mws.some((m) => m.status !== 'open'),
     seasonStatus: season?.status ?? null,
@@ -337,7 +342,20 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
   if (!league) throw new HttpError(404, 'league not found');
   if (league.ownerId !== userId) throw new HttpError(403, 'only the commissioner can change league settings');
   const cur = await getLeagueSettings(repo, userId, leagueId);
-  const b = (body ?? {}) as { rules?: Record<string, unknown>; scoring?: Record<string, unknown> };
+  const b = (body ?? {}) as { rules?: Record<string, unknown>; scoring?: Record<string, unknown>; maxTeams?: unknown };
+  if (b.maxTeams !== undefined && Number(b.maxTeams) !== league.maxTeams) {
+    const n = Number(b.maxTeams);
+    if (!Number.isInteger(n) || n < MIN_TEAMS || n > MAX_TEAMS) throw new HttpError(422, `league size must be a whole number from ${MIN_TEAMS} to ${MAX_TEAMS}`);
+    if (cur.draftStarted) throw new HttpError(409, 'the draft has started: league size can only change before the first pick');
+    if (n < cur.teamCount) throw new HttpError(422, `${cur.teamCount} studios have already joined, so the league cannot be smaller than that`);
+    const season = await repo.getLatestSeason(leagueId);
+    if (season) {
+      const pool = await repo.listSeasonMovies(season.id);
+      const roster = rosterSize(resolveRules(league).squad);
+      if (pool.length < n * roster) throw new HttpError(422, `${n} studios with ${roster} films each needs ${n * roster} films, but the pool has ${pool.length}`);
+    }
+    await repo.setLeagueMaxTeams(leagueId, n);
+  }
   const config: Record<string, unknown> = { ...league.scoringConfig };
 
   if (b.rules) {
