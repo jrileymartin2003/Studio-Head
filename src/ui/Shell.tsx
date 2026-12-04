@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Avatar } from './Avatar';
 import { useProfile } from './useProfile';
 
-export type Route = 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
+export type Route = 'home' | 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
 export type NavItem = { id: Route; label: string; d: string };
 
 export const STUDIO_NAV: NavItem[] = [
@@ -66,7 +66,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="hidden lg:flex flex-col gap-4 sticky top-0 h-screen overflow-y-auto bg-panel border-r border-line p-4 pt-7 awning-top" aria-label="Primary">
         <div>
-          <h1 className="hd text-3xl glow">Studio <span className="text-gold">Head</span></h1>
+          <h1 className="hd text-3xl glow"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
           <p className="label mt-1.5">Est. 2026</p>
         </div>
         {profileBtn('rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}
@@ -79,7 +79,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
 
       <div className="min-w-0 flex flex-col">
         <header className="lg:hidden flex items-center justify-between gap-3 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-line bg-panel awning-top">
-          <h1 className="hd text-2xl glow">Studio <span className="text-gold">Head</span></h1>
+          <h1 className="hd text-2xl glow"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
           <div className="flex items-center gap-3">{mobileInfo ?? <p className="label">{route === 'profile' ? 'Profile' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Games' : 'Cinema club'}</p>}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
         </header>
         <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-4 pb-28 lg:pb-10 max-w-[1200px] w-full mx-auto flex flex-col gap-4">
