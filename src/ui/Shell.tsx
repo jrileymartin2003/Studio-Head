@@ -37,6 +37,12 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hover = (on: boolean) => { // mouse only; touch keeps click-to-toggle
+    if (timer.current) clearTimeout(timer.current);
+    if (on) setOpen(true); else timer.current = setTimeout(() => setOpen(false), 160);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
@@ -45,17 +51,19 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
     return () => { document.removeEventListener('mousedown', onDoc); window.removeEventListener('keydown', onKey); };
   }, [open]);
   return (
-    <div ref={ref} className="relative">
-      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+    <div ref={ref} className="relative" onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={(e) => { const mouse = (e.nativeEvent as PointerEvent).pointerType === 'mouse'; setOpen((o) => (mouse ? true : !o)); }}
         className={`pill px-4 py-1.5 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${active ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2'} ${open ? 'bg-panel2' : ''}`}>
         {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
       </button>
       {open && (
-        <div className={`absolute top-full mt-2 z-40 card shadow-2xl p-2 animate-rise ${align === 'right' ? 'right-0' : 'left-0'} ${panel ? 'p-4' : 'min-w-[220px]'}`}>
+        <div className={`absolute top-full pt-2 z-40 animate-rise ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div className={`card shadow-2xl ${panel ? 'p-4' : 'p-2 min-w-[220px]'}`}>
           {panel ? children : (items ?? []).map((n) => (
             <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
               className={`w-full flex items-center gap-3 rounded-full px-4 py-2 text-left text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2/70'}`}><Icon d={n.d} />{n.label}</button>
           ))}
+        </div>
         </div>
       )}
     </div>
