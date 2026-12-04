@@ -133,3 +133,4 @@ body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(180deg, rgba(8,2,4,.35), rgba(8,2,4,.15) 40%, rgba(8,2,4,.55)), url('/cinema.jpg') center 30% / cover no-repeat, #0a0204;
 }
+.band.lit { color: #f6ebd6; --gold: #f2b134; --mute: #e6d4b4; --ink: #f6ebd6; }

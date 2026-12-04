@@ -16,7 +16,7 @@ function posterFor(title: string, year: string): Promise<string | null> {
   const k = `${title}|${year}`;
   let p = cache.get(k);
   if (!p) {
-    p = fetch(`/api/games/poster?title=${encodeURIComponent(title)}&year=${year}`).then((r) => r.json()).then((b) => imageUrl((b.posterPath as string | null) ?? null, 'w185')).catch(() => null);
+    p = fetch(`/api/games/poster?title=${encodeURIComponent(title)}&year=${year}`).then((r) => r.json()).then((b) => imageUrl((b.posterPath as string | null) ?? null, 'w500')).catch(() => null);
     cache.set(k, p);
   }
   return p;
@@ -60,7 +60,7 @@ function Art({ id }: { id: string }) {
 }
 
 /** The art area of a game tile: line art behind, a fan of real posters in front. */
-export function GameCover({ id }: { id: string }) {
+export function GameCover({ id, onPosters }: { id: string; onPosters?: (has: boolean) => void }) {
   const [posters, setPosters] = useState<(string | null)[]>([null, null, null]);
   useEffect(() => {
     let live = true;
@@ -68,17 +68,23 @@ export function GameCover({ id }: { id: string }) {
     return () => { live = false; };
   }, [id]);
   const ready = posters.filter(Boolean).length;
+  useEffect(() => { onPosters?.(ready > 0); }, [ready, onPosters]);
   return (
-    <div className="absolute inset-y-0 right-0 w-[46%] pointer-events-none overflow-hidden" aria-hidden="true">
-      <svg viewBox="0 0 300 210" className={`absolute right-2 top-5 w-[92%] transition-opacity duration-500 ${ready ? 'opacity-25' : 'opacity-60'}`} style={{ color: 'currentColor' }}><Art id={id} /></svg>
+    <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
+      <svg viewBox="0 0 300 210" className={`absolute right-3 top-5 w-[44%] transition-opacity duration-500 ${ready ? 'opacity-0' : 'opacity-60'}`}><Art id={id} /></svg>
       {ready > 0 && (
-        <div className="absolute right-3 top-6 flex items-start">
-          {posters.map((u, i) => u && (
-            <img key={i} src={u} alt="" loading="lazy"
-              className="w-[64px] sm:w-[84px] aspect-[2/3] object-cover rounded-md shadow-[0_14px_30px_-8px_rgba(0,0,0,.7)] ring-1 ring-white/15 animate-rise"
-              style={{ transform: `rotate(${(i - 1) * 7}deg) translateY(${i === 1 ? 0 : 14}px)`, marginLeft: i ? -16 : 0, zIndex: i === 1 ? 2 : 1 }} />
-          ))}
-        </div>
+        <>
+          <div className="absolute inset-0 flex animate-rise">
+            {posters.map((u, i) => (
+              <div key={i} className="flex-1 min-w-0 h-full bg-black/40 border-l border-black/50 first:border-l-0 overflow-hidden">
+                {u && <img src={u} alt="" loading="lazy" className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />}
+              </div>
+            ))}
+          </div>
+          {/* Keep the title and blurb readable over the posters. */}
+          <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/20" />
+        </>
       )}
     </div>
   );

@@ -27,15 +27,16 @@ const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho'
 
 function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level; onOpen: () => void; i: number }) {
   const { log, ready } = useGameLog(logName(LOG[g.id], level));
+  const [lit, setLit] = useState(false); // posters behind the text: switch to light text
   const today = dateKey();
   const done = ready && log[today];
   const st = streak(log, today);
   return (
-    <button type="button" onClick={onOpen} className={`band ${TONE[i]} card-hover relative overflow-hidden text-left flex flex-col gap-2 min-h-[260px] p-6 border border-cream/10`}>
-      <GameCover id={g.id} />
+    <button type="button" onClick={onOpen} className={`group band ${TONE[i]} ${lit ? 'lit' : ''} card-hover relative overflow-hidden text-left flex flex-col gap-2 min-h-[260px] p-6 border border-cream/10`}>
+      <GameCover id={g.id} onPosters={setLit} />
       <span className="relative flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
         {ready && st.current > 0 && <span className="label">🔥 {st.current}</span>}</span>
-      <span className={`hd text-4xl xl:text-5xl mt-auto relative max-w-[56%] ${ACCENT[i]}`}>{g.name}</span>
+      <span className={`hd text-4xl xl:text-5xl mt-auto relative max-w-[56%] drop-shadow-[0_2px_10px_rgba(0,0,0,.8)] ${ACCENT[i]}`}>{g.name}</span>
       <span className="text-sm opacity-80 max-w-[54%] relative">{g.blurb}</span>
     </button>
   );
