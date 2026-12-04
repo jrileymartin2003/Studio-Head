@@ -54,7 +54,8 @@ export const ENTRIES: Entry[] = FILMS.map((f) => {
   if (f.facts) return { ...f, ...f.facts };
   const r = RAW[f.title];
   if (!r) throw new Error(`facts missing for ${f.title}`);
-  return { ...f, studio: r[0], gross: r[1], director: r[2], genre: r[3] };
+  const genres = [...new Set([r[3], ...(f.more?.genres ?? [])])], directors = [...new Set([r[2], ...(f.more?.directors ?? [])])];
+  return { ...f, studio: r[0], gross: r[1], director: r[2], genre: r[3], ...(genres.length > 1 ? { genres } : {}), ...(directors.length > 1 ? { directors } : {}) };
 });
 /** The famous end of ENTRIES (curated films first, then most-voted): used for secrets and Blackjack tables. */
 export const POPULAR_ENTRIES: Entry[] = ENTRIES.slice(0, POPULAR_COUNT);
@@ -70,3 +71,26 @@ const starIds = new Set(STAR_ENTRIES.map((e) => e.id));
 export const DEEP_ENTRIES: Entry[] = (() => { const d = ENTRIES.slice(0, 4000).filter((e) => !starIds.has(e.id)); return d.length >= 30 ? d : ENTRIES; })();
 export const poolFor = (level: Level): Entry[] => (level === 'easy' ? STAR_ENTRIES : level === 'cinephile' ? DEEP_ENTRIES : POPULAR_ENTRIES);
 export const isStarFilm = (id: number): boolean => starIds.has(id);
+
+// A film can have several genres and directors. Games accept any of them, not only the main one.
+const WACH = ['Lana Wachowski', 'Lilly Wachowski'];
+/** "Joel and Ethan Coen" is two people; "The Wachowskis" is two people. Lone names stay as they are. */
+export function splitDirectors(name: string): string[] {
+  if (/^the wachowskis$/i.test(name.trim())) return WACH;
+  const parts = name.split(/\s+and\s+|\s*&\s*|\s*,\s*/).map((x) => x.trim()).filter(Boolean);
+  if (parts.length < 2) return parts.length ? parts : [];
+  const last = parts[parts.length - 1].split(/\s+/);
+  return parts.map((x, i) => (i < parts.length - 1 && !x.includes(' ') && last.length > 1 ? `${x} ${last[last.length - 1]}` : x));
+}
+const dirCache = new WeakMap<Facts, string[]>();
+/** Every director of a film, each as a separate name. */
+export function directorsOf(e: Facts): string[] {
+  let v = dirCache.get(e);
+  if (!v) { v = [...new Set([e.director, ...(e.directors ?? [])].filter(Boolean).flatMap(splitDirectors))]; dirCache.set(e, v); }
+  return v;
+}
+/** Every game genre of a film, main one first. */
+export const genresOf = (e: Facts): Genre[] => [...new Set([e.genre, ...(e.genres ?? [])])];
+const same = (a: string, b: string) => a.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim() === b.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export const hasGenre = (e: Facts, g: string): boolean => genresOf(e).includes(g as Genre);
+export const hasDirector = (e: Facts, name: string): boolean => directorsOf(e).some((d) => same(d, name));

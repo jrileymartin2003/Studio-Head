@@ -1,5 +1,5 @@
 // Guess Who: guess the secret film. Each guess shows right / close / wrong on year, studio, gross, director, genre and cast.
-import { poolFor, type Entry } from './facts';
+import { directorsOf, genresOf, hasDirector, hasGenre, poolFor, type Entry } from './facts';
 import { seedFor, type Level } from './level';
 import { hash, rng } from './daily';
 import { fold } from './connect';
@@ -26,8 +26,8 @@ export function compare(guess: Entry, secret: Entry): { cells: Cell[]; correct: 
     { label: 'Year', value: String(guess.year), verdict: yd === 0 ? 'right' : yd <= 5 ? 'close' : 'wrong', dir: arrow(guess.year, secret.year) },
     { label: 'Studio', value: guess.studio, verdict: guess.studio === secret.studio ? 'right' : 'wrong', dir: null },
     { label: 'Gross', value: fmtM(guess.gross), verdict: ratio <= 1.1 ? 'right' : ratio <= 1.5 ? 'close' : 'wrong', dir: ratio <= 1.1 ? null : arrow(guess.gross, secret.gross) },
-    { label: 'Director', value: guess.director, verdict: guess.director === secret.director ? 'right' : 'wrong', dir: null },
-    { label: 'Genre', value: guess.genre, verdict: guess.genre === secret.genre ? 'right' : 'wrong', dir: null },
+    { label: 'Director', value: guess.director, verdict: directorsOf(guess).some((d) => hasDirector(secret, d)) ? 'right' : 'wrong', dir: null },
+    { label: 'Genre', value: guess.genre, verdict: guess.genre === secret.genre ? 'right' : genresOf(guess).some((g) => hasGenre(secret, g)) ? 'close' : 'wrong', dir: null },
     { label: 'Cast', value: shared.length ? shared.slice(0, 2).join(', ') : guess.cast[0], verdict: fold(guess.cast[0]) === fold(secret.cast[0]) ? 'right' : shared.length ? 'close' : 'wrong', dir: null },
   ];
   return { cells, correct: sameFilm(guess, secret) };

@@ -42,8 +42,8 @@ export function withFacts(film: Film, loose = false): Promise<Entry | null> {
   let p = factsCache.get(ck);
   if (!p) {
     p = fetch(`/api/games/film?id=${id}&facts=1${loose ? '&loose=1' : ''}`).then((r) => r.json()).then((b): Entry | null => {
-      const x = b.facts as { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre } | null;
-      return x ? { id: -id, tmdbId: id, title: x.title, year: x.year, cast: x.cast, studio: x.studio, gross: x.gross, director: x.director, genre: x.genre } : null;
+      const x = b.facts as { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre; genres?: Genre[]; directors?: string[] } | null;
+      return x ? { id: -id, tmdbId: id, title: x.title, year: x.year, cast: x.cast, studio: x.studio, gross: x.gross, director: x.director, genre: x.genre, genres: x.genres, directors: x.directors } : null;
     }).catch(() => null);
     factsCache.set(ck, p);
   }

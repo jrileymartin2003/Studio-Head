@@ -116,6 +116,7 @@ The games start with ~140 hand-curated films. `npm run films -- 10000` downloads
 
 - You can guess any film in the list, but the daily mystery film, poster, puzzle targets and Blackjack tables come from the ~1,500 most famous, so rounds stay fair.
 - Commit the generated `filmData.json` so the hosted site has it. The Render build only downloads a small list (2,000 films, 8 minute cap) when the repo has no saved list, and skips downloading once 500+ films are saved.
+- Films keep every genre and director TMDB lists, not just the main one: Deep Cut accepts any of them, and Guess Who shows a shared secondary genre as close. Curated films pick up TMDB's extra genres and directors when the same title and year is in `filmData.json`. Re-run `npm run films` to refresh older saved lists that only have the main genre and director.
 - TMDB's revenue and studio data are imperfect; studios are mapped to a parent company by name (see `src/server/filmData.ts`).
 
 ## Real numbers: the results desk

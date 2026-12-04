@@ -1,7 +1,7 @@
 // Deep Cut: five movie prompts a day. Name any film that fits; the rarer (less seen) your answer, the more points.
 // Rarity here is a stand-in for "how few players would say it": the lower a film's worldwide gross, the rarer it is.
 // When accounts exist this can be swapped for real answer counts without touching the UI.
-import { ENTRIES, STAR_ENTRIES, type Entry } from './facts';
+import { ENTRIES, STAR_ENTRIES, directorsOf, genresOf, hasDirector, hasGenre, type Entry } from './facts';
 import { hash, rng } from './daily';
 import { fold } from './connect';
 import { seedFor, type Level } from './level';
@@ -14,7 +14,7 @@ const an = (w: string) => (/^[aeiou]/i.test(w) ? 'An' : 'A');
 const decade = (y: number) => Math.floor(y / 10) * 10;
 const has = (e: Entry, a: string) => e.cast.some((c) => fold(c) === fold(a));
 /** A prompt described by its parts, so thousands of candidates can be counted in one pass without building closures. */
-interface Parts { g?: string; d?: number; s?: string; y?: number; dir?: string; a?: string; ak?: string }
+export interface Parts { g?: string; d?: number; s?: string; y?: number; dir?: string; a?: string; ak?: string }
 interface Cand { id: string; kind: string; parts: Parts; n: number }
 const STUDIO_NAMES: Record<string, string> = { '20th Century': '20th Century Fox', Focus: 'Focus Features', Searchlight: 'Fox Searchlight', Weinstein: 'The Weinstein Company', Orion: 'Orion Pictures', Disney: 'Disney' };
 const textOf = (p: Parts): string => {
@@ -23,7 +23,10 @@ const textOf = (p: Parts): string => {
   return [what, ...tail].join(' ');
 };
 const testOf = (p: Parts) => (e: Entry): boolean =>
-  (!p.g || e.genre === p.g) && (!p.d || decade(e.year) === p.d) && (!p.s || e.studio === p.s) && (!p.y || e.year === p.y) && (!p.dir || e.director === p.dir) && (!p.ak || has(e, p.ak));
+  (!p.g || hasGenre(e, p.g)) && (!p.d || decade(e.year) === p.d) && (!p.s || e.studio === p.s) && (!p.y || e.year === p.y) && (!p.dir || hasDirector(e, p.dir)) && (!p.ak || has(e, p.ak));
+
+/** A prompt built straight from its parts (used by the daily picker and by tests). */
+export const promptFromParts = (p: Parts): Prompt => ({ id: 'custom', text: textOf(p), test: testOf(p) });
 
 /** Which part combinations make up each kind of prompt. */
 const SHAPES: Record<string, Array<keyof Parts>> = {
@@ -34,17 +37,32 @@ const SHAPES: Record<string, Array<keyof Parts>> = {
 function candidates(kinds: string[]): Cand[] {
   const out = new Map<string, Cand>();
   for (const e of ENTRIES) {
-    const base: Parts = { g: e.genre, d: decade(e.year), s: e.studio, y: e.year, dir: e.director };
+    const gs: Array<string | undefined> = genresOf(e), ds: Array<string | undefined> = directorsOf(e).length ? directorsOf(e) : [e.director];
     const cast = e.cast.slice(0, 5);
     for (const kind of kinds) {
       const shape = SHAPES[kind];
-      for (const c of shape.includes('ak') ? cast : [null]) {
-        const parts: Parts = {};
-        for (const k of shape) { if (k === 'ak') { parts.ak = fold(c!); parts.a = c!; } else (parts as Record<string, unknown>)[k] = base[k]; }
-        const id = `${kind}:${shape.map((k) => String(parts[k])).join(':')}`;
-        const hit = out.get(id);
-        if (hit) hit.n++; else out.set(id, { id, kind, parts, n: 1 });
-      }
+      // every genre, director and (top-five) actor the film has can start a prompt it answers
+      const lists = shape.map((k) => (k === 'g' ? gs : k === 'dir' ? ds : k === 'ak' ? cast : [undefined]));
+      const walk = (i: number, parts: Parts) => {
+        if (i === shape.length) {
+          const id = `${kind}:${shape.map((k) => String(parts[k])).join(':')}`;
+          const hit = out.get(id);
+          if (hit) hit.n++; else out.set(id, { id, kind, parts: { ...parts }, n: 1 });
+          return;
+        }
+        const k = shape[i];
+        for (const v of lists[i]) {
+          const next: Parts = { ...parts };
+          if (k === 'ak') { next.ak = fold(v as string); next.a = v as string; }
+          else if (k === 'g') next.g = v;
+          else if (k === 'dir') next.dir = v;
+          else if (k === 'd') next.d = decade(e.year);
+          else if (k === 's') next.s = e.studio;
+          else if (k === 'y') next.y = e.year;
+          walk(i + 1, next);
+        }
+      };
+      walk(0, {});
     }
   }
   return [...out.values()];
@@ -56,7 +74,7 @@ const WELL_KNOWN = new Set([...MAJORS, 'Lionsgate', 'A24', 'Focus', 'Searchlight
 const starPower = new Map<string, number>(); // blockbusters each actor is billed in
 for (const e of STAR_ENTRIES) for (const c of e.cast.slice(0, 5)) starPower.set(fold(c), (starPower.get(fold(c)) ?? 0) + 1);
 const directorHits = new Map<string, number>();
-for (const e of STAR_ENTRIES) directorHits.set(e.director, (directorHits.get(e.director) ?? 0) + 1);
+for (const e of STAR_ENTRIES) for (const d of directorsOf(e)) directorHits.set(d, (directorHits.get(d) ?? 0) + 1);
 /** Is this candidate something a casual fan would recognise at this level? */
 function fitsLevel(c: Cand, level: Level, actorMin: number): boolean {
   const p = c.parts;
@@ -123,7 +141,7 @@ export type Tier = { key: 'deep' | 'gem' | 'known' | 'crowd'; label: string; emo
 export const tierOf = (points: number): Tier => points >= 75 ? { key: 'deep', label: 'Deep cut', emoji: '💎' } : points >= 55 ? { key: 'gem', label: 'Hidden gem', emoji: '🟩' } : points >= 35 ? { key: 'known', label: 'Familiar', emoji: '🟨' } : { key: 'crowd', label: 'Crowd favorite', emoji: '🟥' };
 
 /** Why an answer does not fit, in plain words, using the film's own facts. */
-export const whyNot = (e: Entry): string => `${e.title} is a ${e.year} ${e.genre} film from ${e.studio}, directed by ${e.director}.`;
+export const whyNot = (e: Entry): string => `${e.title} is a ${e.year} ${genresOf(e).join('/')} film from ${e.studio}, directed by ${directorsOf(e).join(' and ') || e.director}.`;
 
 export interface Answer { prompt: string; title: string | null; points: number } // null title = passed
 export const totalOf = (a: Answer[]): number => a.reduce((s, x) => s + x.points, 0);

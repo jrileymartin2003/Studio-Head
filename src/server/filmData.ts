@@ -3,7 +3,7 @@
 import type { Genre } from '../lib/games/films';
 
 type FetchLike = typeof fetch;
-export interface FilmRecord { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre }
+export interface FilmRecord { title: string; year: number; cast: string[]; studio: string; gross: number; director: string; genre: Genre; genres?: Genre[]; directors?: string[] }
 
 const API = 'https://api.themoviedb.org/3';
 
@@ -31,6 +31,13 @@ export function oneGenre(names: string[]): Genre {
   return 'Drama';
 }
 
+/** Every game genre a film's TMDB genres map to, main first. A film tagged Crime, Comedy and Thriller is all three kinds of game genre. */
+export function allGenres(names: string[]): Genre[] {
+  const out: Genre[] = [];
+  for (const n of names) { const g = GENRE[n]; if (g && !out.includes(g)) out.push(g); }
+  return out.length ? out : ['Drama'];
+}
+
 interface Detail {
   title: string; release_date?: string; revenue?: number; genres?: Array<{ name: string }>; production_companies?: Array<{ name: string }>;
   credits?: { cast?: Array<{ name: string; order?: number }>; crew?: Array<{ name: string; job: string }> };
@@ -41,9 +48,12 @@ export function toRecord(d: Detail, loose = false): FilmRecord | null {
   const cast = [...(d.credits?.cast ?? [])].sort((a, b) => (a.order ?? 99) - (b.order ?? 99)).map((c) => c.name).filter((n, i, all) => n && all.indexOf(n) === i).slice(0, 10);
   const director = d.credits?.crew?.find((c) => c.job === 'Director')?.name ?? (loose ? '' : undefined);
   const gross = Math.round((d.revenue ?? 0) / 1e6);
-  if (loose) return year && d.title ? { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director: director ?? '', genre: oneGenre((d.genres ?? []).map((g) => g.name)) } : null;
+  const directors = [...new Set((d.credits?.crew ?? []).filter((c) => c.job === 'Director').map((c) => c.name).filter(Boolean))].slice(0, 4);
+  const genres = allGenres((d.genres ?? []).map((g) => g.name));
+  const more = { ...(genres.length > 1 ? { genres } : {}), ...(directors.length > 1 ? { directors } : {}) }; // saved only when there is more than the main one
+  if (loose) return year && d.title ? { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director: director ?? '', genre: oneGenre((d.genres ?? []).map((g) => g.name)), ...more } : null;
   if (!year || cast.length < 3 || !director || gross < 1 || !d.title) return null; // the games need all of these
-  return { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director, genre: oneGenre((d.genres ?? []).map((g) => g.name)) };
+  return { title: d.title, year, cast, studio: parentStudio((d.production_companies ?? []).map((c) => c.name)), gross, director, genre: oneGenre((d.genres ?? []).map((g) => g.name)), ...more };
 }
 
 async function get<T>(path: string, token: string, f: FetchLike, tries = 3): Promise<T> {

@@ -25,5 +25,5 @@ const started = Date.now();
 const films = await buildFilmData(token, { want, maxMinutes: num('--minutes', 30), log: (s) => console.log(s) });
 if (films.length < 150) { console.error(`Only ${films.length} films came back, so the file was left alone.`); process.exit(0); }
 // Compact rows to keep the file (and the page) small: [title, year, cast, studio, gross, director, genre]
-writeFileSync(FILE, JSON.stringify(films.map((f) => [f.title, f.year, f.cast, f.studio, f.gross, f.director, f.genre])) + '\n');
+writeFileSync(FILE, JSON.stringify(films.map((f) => [f.title, f.year, f.cast, f.studio, f.gross, f.director, f.genre, ...(f.genres || f.directors ? [f.genres ?? [], f.directors ?? []] : [])])) + '\n');
 console.log(`Saved ${films.length} films in ${Math.round((Date.now() - started) / 1000)}s. Restart the app to use them.`);

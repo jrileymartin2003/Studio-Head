@@ -147,9 +147,10 @@ Harry Potter and the Sorcerer's Stone|2001|Daniel Radcliffe; Emma Watson; Rupert
 `;
 
 export type Genre = 'Action' | 'Comedy' | 'Drama' | 'Thriller' | 'Horror' | 'Sci-Fi';
-export interface Facts { studio: string; gross: number; director: string; genre: Genre }
+/** `genre` and `director` are the main ones. `genres` and `directors` list every one TMDB has (main first); older saved data may lack them. */
+export interface Facts { studio: string; gross: number; director: string; genre: Genre; genres?: Genre[]; directors?: string[] }
 /** `facts` is present on films pulled from TMDB by `npm run films`; the curated films get theirs from facts.ts. */
-export interface Film { id: number; title: string; year: number; cast: string[]; facts?: Facts; tmdbId?: number /* set on films found by live search */ }
+export interface Film { id: number; title: string; year: number; cast: string[]; facts?: Facts; tmdbId?: number /* set on films found by live search */; more?: { genres: Genre[]; directors: string[] } /* extra genres and directors TMDB lists for a curated film */ }
 
 export const CURATED: Film[] = RAW.trim().split('\n').map((line, id) => {
   const [title, year, cast] = line.split('|');
@@ -158,16 +159,22 @@ export const CURATED: Film[] = RAW.trim().split('\n').map((line, id) => {
 
 // `npm run films` writes up to ~1000 more films here. Empty until you run it. Tests set GAMES_CURATED_ONLY to ignore it.
 import generated from './filmData.json';
-type Gen = [title: string, year: number, cast: string[], studio: string, gross: number, director: string, genre: Genre];
+type Gen = [title: string, year: number, cast: string[], studio: string, gross: number, director: string, genre: Genre, genres?: Genre[], directors?: string[]];
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const seen = new Set(CURATED.map((f) => norm(f.title)));
+const curatedByTitle = new Map(CURATED.map((f) => [norm(f.title), f]));
 const extra: Film[] = [];
 if (typeof process === 'undefined' || process.env.GAMES_CURATED_ONLY !== '1') {
-  for (const [title, year, cast, studio, gross, director, genre] of generated as unknown as Gen[]) {
+  for (const [title, year, cast, studio, gross, director, genre, genres, directors] of generated as unknown as Gen[]) {
     const k = norm(title);
-    if (seen.has(k) || !cast?.length) continue;
+    if (seen.has(k)) { // a curated film: keep its hand-checked facts but learn every genre and director TMDB lists (same year only, so remakes stay apart)
+      const cf = curatedByTitle.get(k);
+      if (cf && cf.year === year) cf.more = { genres: [...new Set([genre, ...(genres ?? [])])], directors: [...new Set([director, ...(directors ?? [])].filter(Boolean))] };
+      continue;
+    }
+    if (!cast?.length) continue;
     seen.add(k);
-    extra.push({ id: CURATED.length + extra.length, title, year, cast, facts: { studio, gross, director, genre } });
+    extra.push({ id: CURATED.length + extra.length, title, year, cast, facts: { studio, gross, director, genre, ...(genres?.length ? { genres } : {}), ...(directors?.length ? { directors } : {}) } });
   }
 }
 export const FILMS: Film[] = [...CURATED, ...extra];
