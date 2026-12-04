@@ -53,17 +53,20 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
   const off = (id: Route) => disabled.includes(id);
   const side = (n: NavItem) => (
     <button key={n.id} onClick={() => go(n.id)} aria-current={route === n.id ? 'page' : undefined} disabled={off(n.id)}
-      className={`flex items-center gap-3 rounded-md px-3 py-1.5 text-left font-semibold transition-colors duration-150 disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'bg-panel2 text-gold' : 'text-mute hover:text-ink hover:bg-panel2/60'}`}>
+      className={`flex items-center gap-3 rounded-full px-4 py-1.5 text-left font-semibold transition-colors duration-150 disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'bg-panel2 text-gold' : 'text-mute hover:text-ink hover:bg-panel2/60'}`}>
       <Icon d={n.d} />{n.label}
     </button>
   );
+  const words = title.trim().split(' ');
+  const tail = words.length > 1 ? ` ${words[words.length - 1]}` : '';
+  const head = words.length > 1 ? words.slice(0, -1).join(' ') : title;
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
   const inBar = bar.some((n) => n.id === route);
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
       <aside className="hidden lg:flex flex-col gap-4 sticky top-0 h-screen overflow-y-auto bg-panel border-r border-line p-4 pt-7 awning-top" aria-label="Primary">
         <div>
-          <h1 className="font-display font-bold text-2xl leading-none glow">Studio <span className="text-gold">Head</span></h1>
+          <h1 className="hd text-3xl glow">Studio <span className="text-gold">Head</span></h1>
           <p className="label mt-1.5">Est. 2026</p>
         </div>
         {profileBtn('rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}
@@ -76,13 +79,25 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
 
       <div className="min-w-0 flex flex-col">
         <header className="lg:hidden flex items-center justify-between gap-3 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-line bg-panel awning-top">
-          <h1 className="font-display font-bold text-xl leading-none glow">Studio <span className="text-gold">Head</span></h1>
+          <h1 className="hd text-2xl glow">Studio <span className="text-gold">Head</span></h1>
           <div className="flex items-center gap-3">{mobileInfo ?? <p className="label">{route === 'profile' ? 'Profile' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Games' : 'Cinema club'}</p>}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
         </header>
         <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-4 pb-28 lg:pb-10 max-w-[1200px] w-full mx-auto flex flex-col gap-4">
-          <h2 className="font-display font-semibold text-2xl lg:text-[28px] leading-8">{title}</h2>
+          <section className="screen px-5 py-6 sm:px-9 sm:py-9" aria-label="Page title">
+            <p className="eyebrow">{route === 'profile' ? 'You' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Daily Matinee' : 'Cinema club'}</p>
+            <h2 className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
+          </section>
           {children}
           {footer}
+          <footer className="site-foot mt-6 px-6 py-7 flex flex-wrap items-center gap-x-10 gap-y-4">
+            <span className="grid place-items-center size-12 rounded-full bg-gold text-[color:var(--on-gold)] font-display font-black text-2xl" aria-hidden="true">S.</span>
+            <div><p className="label !text-cream">Studio Head</p><p className="text-sm text-cream/80">Draft the slate. Log the films. Play the matinee.</p></div>
+            <div className="flex gap-2 flex-wrap ml-auto">
+              <button type="button" className="pill bg-gold text-[color:var(--on-gold)] font-semibold text-sm px-4 py-1.5" onClick={() => go('hub')}>The Studio</button>
+              <button type="button" className="pill border border-cream/40 text-cream font-semibold text-sm px-4 py-1.5" onClick={() => go('diary')}>Cinema club</button>
+              <button type="button" className="pill border border-cream/40 text-cream font-semibold text-sm px-4 py-1.5" onClick={() => go('matinee')}>Matinee</button>
+            </div>
+          </footer>
         </main>
       </div>
 
@@ -103,7 +118,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
               <div key={label as string} className="mt-3 flex flex-col gap-0.5"><p className="label px-3 mb-1">{label as string}</p>
                 {(items as NavItem[]).map((n) => (
                   <button key={n.id} disabled={off(n.id)} onClick={() => { setMenu(false); go(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-left font-semibold disabled:opacity-35 ${route === n.id ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2/60'}`}><Icon d={n.d} />{n.label}</button>
+                    className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-left font-semibold disabled:opacity-35 ${route === n.id ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2/60'}`}><Icon d={n.d} />{n.label}</button>
                 ))}
               </div>
             ))}

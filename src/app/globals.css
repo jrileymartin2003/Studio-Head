@@ -5,7 +5,7 @@
 /* House lights down: red velvet, marquee gold, cream paper. */
 :root {
   --bg: #170a0d; --panel: #2b1217; --panel2: #371a20; --line: #4d2b32; --ink: #f6ebd6; --mute: #c2a78f;
-  --gold: #f2b134; --on-gold: #2a1503; --curtain: #a31d2d; --up: #4ade80; --down: #ff7a6b;
+  --gold: #f2b134; --on-gold: #2a1503; --curtain: #a31d2d; --imax: #5cc8ff; --ember: #ff7a3d; --cream: #f6ebd6; --up: #4ade80; --down: #ff7a6b;
   color-scheme: dark;
 }
 html, body { background-color: var(--bg); }
@@ -18,7 +18,7 @@ button, select, input { font: inherit; color: inherit; }
 .num { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
 .label { font-family: 'Josefin Sans', system-ui, sans-serif; font-size: 11px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
 .card-hover { transition: transform 150ms ease-out, border-color 150ms ease-out; }
 .card-hover:hover { transform: translateY(-2px); border-color: var(--gold); }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
@@ -54,3 +54,35 @@ button, select, input { font: inherit; color: inherit; }
 .glow { text-shadow: 0 0 10px rgba(242, 177, 52, .45); }
 
 @media (prefers-reduced-motion: reduce) { *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }
+
+/* Editorial display type: tall condensed caps, tight leading. */
+.font-display { letter-spacing: .01em; }
+.hd { font-family: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; line-height: .92; letter-spacing: .005em; }
+.eyebrow { font-family: 'Josefin Sans', system-ui, sans-serif; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--gold); }
+.eyebrow::before { content: '+ '; }
+.accent-gold { color: var(--gold); } .accent-ember { color: var(--ember); } .accent-imax { color: var(--imax); }
+
+/* IMAX screen: a rounded giant panel with a bloom of projector light and letterbox bars. */
+.screen {
+  position: relative; overflow: hidden; border-radius: 32px; isolation: isolate;
+  background:
+    radial-gradient(ellipse 60% 90% at 50% 0%, rgba(92, 200, 255, .20), transparent 70%),
+    radial-gradient(ellipse 80% 70% at 85% 110%, rgba(255, 122, 61, .25), transparent 70%),
+    linear-gradient(135deg, #5a0f1c 0%, #2b0d12 55%, #14070a 100%);
+  border: 1px solid rgba(246, 235, 214, .12);
+  box-shadow: 0 30px 80px -40px rgba(92, 200, 255, .35), inset 0 0 0 1px rgba(0, 0, 0, .4);
+}
+.screen::before { /* velvet curtain folds */
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35;
+  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .35) 0 18px, rgba(255, 255, 255, .03) 18px 36px, rgba(0, 0, 0, 0) 36px 54px);
+  -webkit-mask-image: linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000); mask-image: linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000);
+}
+.screen::after { /* letterbox rule */
+  content: ''; position: absolute; left: 24px; right: 24px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, transparent, var(--imax), transparent); opacity: .8;
+}
+.band { border-radius: 28px; padding: 20px; }
+.band-curtain { background: linear-gradient(160deg, #6d1423, #3a0f17); }
+.band-cream { background: var(--cream); --panel: #fff8ea; --panel2: #efe2c6; --line: #d9c7a0; --ink: #2a1810; --mute: #7b6650; --gold: #8f5300; color: var(--ink); }
+.pill { border-radius: 9999px; }
+.site-foot { background: #5a0f1c; border-radius: 28px; }

@@ -47,7 +47,7 @@ export function GamesApp({ go }: { go: (r: Route) => void }) {
       footer={<footer className="text-xs text-mute leading-relaxed border-t border-line pt-3 max-w-3xl">Daily puzzles are the same for everyone on the same date. Results and streaks are stored only in this browser, and nothing here affects your league standings. Grosses are approximate. Actor photos and posters come from TMDB when a token is set. This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3" role="group" aria-label="Difficulty">
         <span className="label">Difficulty</span>
-        <div className="inline-flex rounded-md border border-line overflow-hidden">
+        <div className="inline-flex rounded-full border border-line overflow-hidden">
           {LEVELS.map((l) => (
             <button key={l.id} type="button" onClick={() => choose(l.id)} aria-pressed={level === l.id}
               className={`px-3 py-1.5 text-sm font-semibold ${level === l.id ? 'bg-gold text-bg' : 'bg-panel2 text-mute hover:text-ink'}`}>{l.name}</button>

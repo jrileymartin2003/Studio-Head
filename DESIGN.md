@@ -56,3 +56,10 @@ Always 2:3 (`aspect-ratio`, `object-fit: cover`). Real TMDB poster when present,
 - Promotion and relegation zones are styling only.
 - Critics % and audience % are used instead of any named review site.
 - Box office is labeled simulated until a licensed feed is connected.
+
+## IMAX restyle (editorial theatre)
+- Display type: Big Shoulders Display (tall condensed caps, `.hd`), Playfair italic reserved for accents; body DM Sans; labels Josefin Sans.
+- Every page opens with a `.screen` hero: rounded 32px panel, velvet-curtain folds, projector bloom (`--imax` blue, `--ember` orange) and a letterbox rule. The last word of the title is accented gold; `.eyebrow` shows "+ SECTION".
+- Shapes: cards 20px, bands 28px, buttons/nav items are pills (`rounded-full`). Tailwind radii are remapped in `tailwind.config.js`.
+- Bands: `.band-curtain`, `.band-cream`; footer `.site-foot` is burgundy with the yellow "S." mark.
+- New tokens: `--imax`, `--ember`, `--cream`.

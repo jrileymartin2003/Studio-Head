@@ -43,9 +43,9 @@ export function IrBadge({ movie }: { movie: Pick<Movie, 'releaseStatus'> | null 
 }
 
 export function Btn({ kind, small, full, disabled, onClick, children }: { kind?: 'gold'; small?: boolean; full?: boolean; disabled?: boolean; onClick?: () => void; children: React.ReactNode }) {
-  const base = 'rounded-md px-3 py-1.5 font-semibold text-sm border transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed ';
+  const base = 'rounded-full px-4 py-1.5 font-semibold text-sm border transition-colors duration-150 disabled:opacity-40 disabled:cursor-not-allowed ';
   const cls = kind === 'gold' ? 'bg-gold text-[color:var(--on-gold)] border-gold hover:brightness-110' : 'bg-transparent border-line text-ink hover:border-mute';
-  return <button type="button" className={base + cls + (small ? ' !py-1 !px-2.5 !text-xs' : '') + (full ? ' w-full' : '')} disabled={disabled} onClick={onClick}>{children}</button>;
+  return <button type="button" className={base + cls + (small ? ' !py-1 !px-3 !text-xs' : '') + (full ? ' w-full' : '')} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
 export const leadOf = (m: Movie | null) => m?.cast.find((c) => c.character !== 'Director')?.name ?? '';
