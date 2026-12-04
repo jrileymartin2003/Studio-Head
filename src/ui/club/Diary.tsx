@@ -127,7 +127,7 @@ export function Diary({ diary, watch, openLog }: { diary: DiaryApi; watch: Watch
 
       <section aria-label="Diary">
         <div className="flex items-center justify-between gap-3 mb-2.5">
-          <h3 className="label">Your diary · {stats.count} {stats.count === 1 ? 'film' : 'films'}</h3>
+          <h3 className="eyebrow">Your diary · {stats.count} {stats.count === 1 ? 'film' : 'films'}</h3>
           {stats.count > 1 && (
             <div className="flex gap-2">
               <select aria-label="Filter by where you watched" value={place} onChange={(e) => setPlace(e.target.value)} className="rounded-md border border-line bg-panel2 px-2 py-1 text-xs">
@@ -142,11 +142,11 @@ export function Diary({ diary, watch, openLog }: { diary: DiaryApi; watch: Watch
         {diary.ready && stats.count > 1 && <div className="mb-3"><FilterBar items={diary.entries} value={flt} onChange={setFlt} shown={sorted.length} noun={stats.count === 1 ? 'film' : 'films'} lookingUp={lookingUp} /></div>}
         {!diary.ready ? null : stats.count === 0 ? (
           <div className="card p-6 text-center text-mute">
-            <p className="font-display font-semibold text-lg text-ink">Your diary is empty</p>
+            <p className="hd text-2xl text-ink">Your diary is empty</p>
             <p className="text-sm mt-1">Search above and log a few films you love, and a few you did not. Three rated films unlock Discover.</p>
           </div>
         ) : (
-          sorted.length === 0 ? <div className="card p-6 text-center text-mute"><p className="font-display font-semibold text-lg text-ink">No films match</p><p className="text-sm mt-1">Try clearing a filter.</p><div className="mt-3"><Btn small onClick={() => { setFlt(NO_FILTERS); setPlace(''); }}>Clear filters</Btn></div></div> :
+          sorted.length === 0 ? <div className="card p-6 text-center text-mute"><p className="hd text-2xl text-ink">No films match</p><p className="text-sm mt-1">Try clearing a filter.</p><div className="mt-3"><Btn small onClick={() => { setFlt(NO_FILTERS); setPlace(''); }}>Clear filters</Btn></div></div> :
           <ul className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 xl:grid-cols-6 gap-3">
             {sorted.map((e: DiaryEntry) => (
               <li key={e.key}>

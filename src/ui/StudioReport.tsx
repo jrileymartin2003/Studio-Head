@@ -52,7 +52,7 @@ export function StudioReport({ race, opts, meId }: { race: RaceView | null; opts
   return (
     <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Studio report">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 className="font-display font-semibold text-xl">The studio report</h2>
+        <h2 className="hd text-3xl">The studio report</h2>
         <p className="text-xs text-mute">{report.final ? 'Season complete' : 'Season so far'}</p>
       </div>
       <p className="text-sm text-mute mb-3">The numbers behind the awards: who reads projections well, who got lucky, and where each studio’s points came from. Draft grade compares your films with what the same draft rounds earned league-wide.</p>
@@ -62,7 +62,7 @@ export function StudioReport({ race, opts, meId }: { race: RaceView | null; opts
         </ul>
       )}
       <div role="tablist" aria-label="Choose a studio" className="flex flex-wrap gap-1.5 mb-3">
-        {teams.map((t) => <button key={t.teamId} type="button" role="tab" aria-selected={t.teamId === chosen?.teamId} onClick={() => setPick(t.teamId)} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${t.teamId === chosen?.teamId ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{t.teamName}</button>)}
+        {teams.map((t) => <button key={t.teamId} type="button" role="tab" aria-selected={t.teamId === chosen?.teamId} onClick={() => setPick(t.teamId)} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${t.teamId === chosen?.teamId ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{t.teamName}</button>)}
       </div>
       {chosen && <Card s={chosen} meId={meId} />}
       {report.why.length > 0 && (

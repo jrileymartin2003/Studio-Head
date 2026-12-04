@@ -45,7 +45,7 @@ export function AwardsPoll({ v, meId }: { v: PollView | null; meId: string | nul
   return (
     <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Awards poll">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 className="font-display font-semibold text-xl">The awards poll</h2>
+        <h2 className="hd text-3xl">The awards poll</h2>
         <p className="text-xs text-mute">Monday bulletin · after {v?.weekendsScored ?? 0} weekend{v?.weekendsScored === 1 ? '' : 's'}</p>
       </div>
       <p className="text-sm text-mute mb-3">{v?.headline ?? 'Loading the bulletin…'} Odds are estimates from the current lead and how much of the season is left. Tap a race for the field.</p>

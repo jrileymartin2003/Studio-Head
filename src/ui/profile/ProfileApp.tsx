@@ -61,7 +61,7 @@ export function ProfileApp({ go, payload }: { go: (r: Route) => void; payload: s
         <>
           <ProfileCard s={{ ...myShare, ph: undefined }} photo={me.photo} actions={<Btn small onClick={() => setEditing(true)}>Edit profile</Btn>} />
           <section className="card p-3 sm:p-4 flex flex-col gap-3" aria-labelledby="sh">
-            <h3 id="sh" className="font-display font-semibold text-xl">Share your profile</h3>
+            <h3 id="sh" className="hd text-3xl">Share your profile</h3>
             <p className="text-sm text-mute">Send this link to a friend. It opens a read-only copy of your profile card: name, bio, photo, Top 10 and a few diary stats. It is a snapshot, so copy a fresh link after you change something.</p>
             <div className="flex flex-wrap gap-2">
               <input id="profile-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Profile link" className="flex-1 min-w-[200px] rounded-md border border-line bg-panel2 px-3 py-1.5 num text-xs" />
@@ -90,7 +90,7 @@ function ProfileCard({ s, photo, actions }: { s: SharedProfile; photo: string | 
       <div className="flex items-start gap-4">
         <Avatar name={s.n} src={photo ?? s.ph ?? null} size={96} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-display font-semibold text-2xl leading-tight break-words">{s.n}</h3>
+          <h3 className="hd text-4xl leading-tight break-words">{s.n}</h3>
           <p className="num text-sm text-gold">@{s.u}</p>
           {s.b && <p className="text-sm mt-2 whitespace-pre-line break-words">{s.b}</p>}
         </div>
@@ -153,14 +153,14 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: ReturnType<typeof
   return (
     <form onSubmit={submit} className="card awning-top pt-6 p-4 sm:p-5 flex flex-col gap-4" aria-label={initial ? 'Edit profile' : 'Create profile'}>
       <div>
-        <h3 className="font-display font-semibold text-xl">{initial ? 'Edit your profile' : 'Create your profile'}</h3>
+        <h3 className="hd text-3xl">{initial ? 'Edit your profile' : 'Create your profile'}</h3>
         {!initial && <p className="text-sm text-mute">Pick a username and a photo. Your profile lives in this browser and you choose when to share it.</p>}
       </div>
       <div className="flex items-center gap-4">
         <Avatar name={shownName} src={photo} size={88} />
         <div className="flex flex-col gap-2">
           <input ref={file} type="file" accept="image/*" className="sr-only" id="photo" onChange={(e) => pick(e.target.files?.[0])} />
-          <label htmlFor="photo" className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold cursor-pointer hover:border-mute focus-within:ring-2 ring-gold">{photo ? 'Change photo' : 'Upload a photo'}</label>
+          <label htmlFor="photo" className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold cursor-pointer hover:border-mute focus-within:ring-2 ring-gold">{photo ? 'Change photo' : 'Upload a photo'}</label>
           {photo && <button type="button" onClick={() => setPhoto(null)} className="text-xs text-mute underline text-left">Remove photo</button>}
           <p className="text-xs text-mute">Cropped square and shrunk in your browser. It is never uploaded.</p>
         </div>

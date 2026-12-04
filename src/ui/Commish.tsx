@@ -99,7 +99,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
       <div className="card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="label !text-gold">{can ? 'You are the commissioner: you can change these' : `View only: ${cfg.commissioner ?? 'the commissioner'} runs this league`}</p>
-          <p className="font-display font-semibold text-xl clamp1">{cfg.name}</p>
+          <p className="hd text-3xl clamp1">{cfg.name}</p>
           <p className="text-xs text-mute">{teams} studios · {poolSize} films in the pool · {cfg.draftStarted ? (cfg.seasonStatus === 'drafting' ? 'draft in progress' : 'draft complete') : 'draft not started'}</p>
         </div>
         {can && (
@@ -130,7 +130,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
 
       <section className="card p-3 sm:p-4 flex flex-col gap-4 awning-top pt-5" aria-labelledby="sq">
         <div>
-          <h3 id="sq" className="font-display font-semibold text-xl">Squad: a film per genre</h3>
+          <h3 id="sq" className="hd text-3xl">Squad: a film per genre</h3>
           <p className="text-sm text-mute">Each screen shows one genre. A film can only start on a screen of its own genre; Flex takes anything. Films with no clear genre count as Other and can only play Flex or sit on the bench.</p>
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Squad presets">
@@ -166,7 +166,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
       </section>
 
       <section className="card p-3 sm:p-4 grid gap-4 sm:grid-cols-2" aria-labelledby="dr">
-        <div className="sm:col-span-2"><h3 id="dr" className="font-display font-semibold text-xl">Draft rules</h3></div>
+        <div className="sm:col-span-2"><h3 id="dr" className="hd text-3xl">Draft rules</h3></div>
         <Field label="Pick timer (seconds)" hint="Time on the clock per pick. 5 to 300. Can change during the draft.">
           <input className={input} type="number" min={5} max={300} step={5} disabled={!can} value={rules.pickSeconds} onChange={(e) => setRules({ ...rules, pickSeconds: num(e.target.value, 30) })} />
         </Field>
@@ -200,7 +200,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
 
       <section className="card p-3 sm:p-4 grid gap-3" aria-labelledby="sc">
         <div>
-          <h3 id="sc" className="font-display font-semibold text-xl">Scoring mode</h3>
+          <h3 id="sc" className="hd text-3xl">Scoring mode</h3>
           <p className="text-sm text-mute">{cfg.scoringStarted ? 'A weekend has been scored, so the mode is locked for this season.' : 'Every film is scored against its own projection. The mode changes how much box office and reviews count. Set it before the first weekend is scored.'}</p>
         </div>
         <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Scoring mode">

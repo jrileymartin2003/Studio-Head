@@ -19,7 +19,7 @@ export function Weights({ w, set, disabled, windowWeekends, setWindow, reset, pr
     <section className="card p-3 sm:p-4 flex flex-col gap-5" aria-labelledby="wt">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="max-w-2xl">
-          <h3 id="wt" className="font-display font-semibold text-xl">Scoring weights</h3>
+          <h3 id="wt" className="hd text-3xl">Scoring weights</h3>
           <p className="text-sm text-mute">{disabled ? 'A weekend has been scored, so the points are locked for this season.' : `Every number below is yours to change. Picking a scoring mode above fills in its numbers (${preset}); edit anything after that to make the league your own.`}</p>
         </div>
         <Btn small disabled={disabled} onClick={reset}>Reset to {preset}</Btn>

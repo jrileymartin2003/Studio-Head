@@ -98,7 +98,7 @@ export function Slate(p: {
       )}
 
       <section aria-label="Active slate">
-        <h3 className="label mb-2">Now showing · {active.length} of 6 screens</h3>
+        <h3 className="eyebrow mb-2">Now showing · {active.length} of 6 screens</h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {active.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)}>
@@ -114,7 +114,7 @@ export function Slate(p: {
       </section>
 
       <section aria-label="Bench">
-        <h3 className="label mb-2">The backlot · bench, in auto-sub order</h3>
+        <h3 className="eyebrow mb-2">The backlot · bench, in auto-sub order</h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {bench.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)} benchLabel={`${screenLabel('bench', f.benchOrder)} · bench`}>
@@ -132,7 +132,7 @@ export function Slate(p: {
 
       {p.isDemo && (
         <details className="card p-3 sm:p-4">
-          <summary className="cursor-pointer font-display font-semibold text-lg">Demo controls: simulate a release delay</summary>
+          <summary className="cursor-pointer hd text-2xl">Demo controls: simulate a release delay</summary>
           <p className="text-xs text-mute mt-2 max-w-2xl">Pretend TMDB just moved one of your films three weeks later. The daily release watch flags it Postponed / IR and you swap it to the bench. Restoring puts the original date back.</p>
           <div className="flex flex-wrap items-center gap-2 mt-3">
             <label className="sr-only" htmlFor="dm">Film</label>

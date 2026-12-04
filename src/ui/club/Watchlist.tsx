@@ -10,7 +10,7 @@ export function Watchlist({ watch, openLog, goDiscover }: { watch: WatchApi; ope
   if (!watch.items.length) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-display font-semibold text-xl">Nothing on your watchlist yet</p>
+        <p className="hd text-3xl">Nothing on your watchlist yet</p>
         <p className="text-sm text-mute mt-1 max-w-md mx-auto">Add films from Discover or from search results in your diary, or tap “Want to see” on an upcoming film in the greenlight room or on your slate.</p>
         <div className="mt-3"><Btn kind="gold" onClick={goDiscover}>Find films in Discover</Btn></div>
       </div>

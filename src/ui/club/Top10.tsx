@@ -47,7 +47,7 @@ export function Top10({ top, entries }: { top: Top10Api; entries: DiaryEntry[] }
 
       {top.log.length > 0 && (
         <section aria-label="History">
-          <h3 className="label mb-2">Recent changes</h3>
+          <h3 className="eyebrow mb-2">Recent changes</h3>
           <ul className="card divide-y divide-line">
             {top.log.slice(0, 8).map((l) => (
               <li key={l.at + l.text} className="px-3 py-2 text-sm flex justify-between gap-3"><span className="min-w-0">{l.text}</span><span className="num text-[11px] text-mute shrink-0">{new Date(l.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span></li>
@@ -92,7 +92,7 @@ function Picker({ top, entries, initialRank, onClose }: { top: Top10Api; entries
     <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Add to your Top 10" onClick={(e) => e.stopPropagation()} className="card w-full sm:max-w-lg max-h-[88vh] flex flex-col p-4 sm:p-5 rounded-b-none sm:rounded-b-lg animate-rise">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display font-semibold text-xl">Add to your Top 10</h3>
+          <h3 className="hd text-3xl">Add to your Top 10</h3>
           <button type="button" aria-label="Close" onClick={onClose} className="text-mute hover:text-ink">✕</button>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><span className="label">Place at rank</span>
@@ -102,7 +102,7 @@ function Picker({ top, entries, initialRank, onClose }: { top: Top10Api; entries
         </label>
         {bumps && <p className="text-xs text-bad mt-1.5">This pushes {bumps.title} (#{TOP_N}) off the list.</p>}
         <div className="mt-3 flex gap-2" role="tablist">
-          {(['diary', 'search'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-md px-3 py-1 text-sm font-semibold border ${tab === t ? 'bg-panel2 border-gold text-gold' : 'border-line text-mute'}`}>{t === 'diary' ? 'From my diary' : 'Search'}</button>)}
+          {(['diary', 'search'] as const).map((t) => <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`rounded-full px-3 py-1 text-sm font-semibold border ${tab === t ? 'bg-panel2 border-gold text-gold' : 'border-line text-mute'}`}>{t === 'diary' ? 'From my diary' : 'Search'}</button>)}
         </div>
         {tab === 'search' && <input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a title or director…" className="mt-3 w-full rounded-md border border-line bg-panel2 px-3 py-2 focus:outline-none focus:border-gold" />}
         <ul className="mt-3 overflow-y-auto flex flex-col divide-y divide-line min-h-[120px]">

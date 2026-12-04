@@ -11,7 +11,7 @@ const money = (n: number) => (n >= 1000 * M ? `$${n / (1000 * M)}B` : `$${n / M}
 const MODE_NAME = { balanced: 'Balanced', box_heavy: 'Box-office heavy', critics_choice: 'Critics’ choice' } as const;
 
 function Sec({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
-  return <section className="card p-3 sm:p-4 flex flex-col gap-3" aria-labelledby={id}><h3 id={id} className="font-display font-semibold text-xl">{title}</h3>{children}</section>;
+  return <section className="card p-3 sm:p-4 flex flex-col gap-3" aria-labelledby={id}><h3 id={id} className="hd text-3xl">{title}</h3>{children}</section>;
 }
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line/60 py-1.5 last:border-0"><dt className="text-mute">{k}</dt><dd className="font-semibold text-right">{v}</dd></div>;
 

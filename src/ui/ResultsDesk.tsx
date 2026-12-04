@@ -43,11 +43,11 @@ export function ResultsDesk({ leagueId }: { leagueId: string }) {
   return (
     <section className="card p-3 sm:p-4 grid gap-3" aria-labelledby="rd">
       <div>
-        <h3 id="rd" className="font-display font-semibold text-xl">Results desk</h3>
+        <h3 id="rd" className="hd text-3xl">Results desk</h3>
         <p className="text-sm text-mute">Real numbers come from you: no free feed carries projections or weekend grosses. Paste a CSV from a source you are allowed to use. Imports are all-or-nothing, and every bad line is listed. {desk.counts.withProjection} of {desk.films.length} films have a projection; {desk.counts.boxOfficeRows} weekend rows and {desk.counts.reviewRows} review snapshots are on file. New results score at the next Monday run.</p>
       </div>
       <div role="tablist" aria-label="What to import" className="flex flex-wrap gap-1.5">
-        {TABS.map((x) => <button key={x.kind} type="button" role="tab" aria-selected={tab === x.kind} onClick={() => { setTab(x.kind); setRes(null); setErr(null); setText(''); }} className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${tab === x.kind ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{x.name}</button>)}
+        {TABS.map((x) => <button key={x.kind} type="button" role="tab" aria-selected={tab === x.kind} onClick={() => { setTab(x.kind); setRes(null); setErr(null); setText(''); }} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tab === x.kind ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{x.name}</button>)}
       </div>
       <p className="text-xs text-mute">{t.help}</p>
       {tab === 'projections' && (

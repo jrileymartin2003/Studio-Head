@@ -31,7 +31,7 @@ function Tile({ g, level, onOpen }: { g: (typeof GAMES)[number]; level: Level; o
     <button type="button" onClick={onOpen} className="card card-hover text-left p-4 flex flex-col gap-1.5">
       <span className="flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
         {ready && st.current > 0 && <span className="label">🔥 {st.current}</span>}</span>
-      <span className="font-display font-semibold text-xl">{g.name}</span>
+      <span className="hd text-3xl">{g.name}</span>
       <span className="text-sm text-mute">{g.blurb}</span>
     </button>
   );

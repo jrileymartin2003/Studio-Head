@@ -30,10 +30,10 @@ export function Hub(p: {
   const opts = useMemo(() => ({ razzie: rules.razzie, biggestLoser: rules.biggestLoser, bonuses }), [rules.razzie, rules.biggestLoser, key]);
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="League pages" className="flex gap-1 border-b border-line overflow-x-auto">
+      <div role="tablist" aria-label="League pages" className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={p.tab === t.id} onClick={() => p.setTab(t.id)}
-            className={`px-3.5 py-2 text-sm font-semibold whitespace-nowrap border-b-2 -mb-px transition-colors ${p.tab === t.id ? 'border-gold text-gold' : 'border-transparent text-mute hover:text-ink'}`}>{t.label}</button>
+            className={`pill px-5 py-2 text-sm font-semibold whitespace-nowrap border transition-colors ${p.tab === t.id ? 'bg-gold border-gold text-[color:var(--on-gold)]' : 'border-line text-mute hover:text-ink hover:border-mute'}`}>{t.label}</button>
         ))}
       </div>
       {p.tab === 'season' && (p.drafted ? (
@@ -45,7 +45,7 @@ export function Hub(p: {
         </>
       ) : (
         <div className="card p-8 text-center text-mute flex flex-col items-center gap-3">The season race opens once the draft is finished. Until then, read the rules{p.s.me ? ' or head to the draft.' : '.'}
-          <div className="flex gap-2"><button type="button" className="rounded-md border border-line px-3 py-1.5 text-sm font-semibold text-ink hover:border-mute" onClick={() => p.setTab('rules')}>Rules & scoring</button><button type="button" className="rounded-md border border-gold/60 text-gold px-3 py-1.5 text-sm font-semibold" onClick={p.goDraft}>Go to the draft</button></div>
+          <div className="flex gap-2"><button type="button" className="rounded-full border border-line px-4 py-1.5 text-sm font-semibold text-ink hover:border-mute" onClick={() => p.setTab('rules')}>Rules & scoring</button><button type="button" className="rounded-md border border-gold/60 text-gold px-3 py-1.5 text-sm font-semibold" onClick={p.goDraft}>Go to the draft</button></div>
         </div>
       ))}
       {p.tab === 'rules' && <Rules s={p.s} />}

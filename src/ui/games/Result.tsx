@@ -20,7 +20,7 @@ export function Result({ won, headline, sub, stats, shareText, onPractice, onDai
         <p className="text-mute mt-1">{sub}</p>
       </div>
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        {stats.map(([k, v]) => <div key={k} className="rounded-md border border-line bg-panel2 px-3 py-2"><dt className="label">{k}</dt><dd className="font-display font-semibold text-lg leading-snug">{v}</dd></div>)}
+        {stats.map(([k, v]) => <div key={k} className="rounded-md border border-line bg-panel2 px-3 py-2"><dt className="label">{k}</dt><dd className="hd text-2xl leading-snug">{v}</dd></div>)}
       </dl>
       {children}
       <pre className="whitespace-pre-wrap rounded-md border border-line bg-panel2 px-3 py-2 text-sm font-sans">{shareText}</pre>

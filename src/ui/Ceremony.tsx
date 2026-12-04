@@ -17,7 +17,7 @@ function Trophy({ a, final, meId }: { a: Award; final: boolean; meId: string | n
   return (
     <div className="rounded-lg border border-gold/50 bg-gradient-to-b from-gold/15 to-transparent p-4 text-center">
       <p className="label !text-gold">{a.name}{final ? '' : ' · so far'}</p>
-      <p className="font-display font-semibold text-2xl mt-1">{w.label}</p>
+      <p className="hd text-4xl mt-1">{w.label}</p>
       <p className="text-sm text-mute">{a.kind === 'film' ? `${w.ownerId === meId ? 'Your studio' : w.ownerName} · ` : w.ownerId === meId ? 'That’s you · ' : ''}{w.detail}</p>
       {a.bonus > 0 && <p className="text-xs text-gold mt-1">+{a.bonus} bonus points</p>}
       {a.nominees.length > 1 && <p className="text-xs text-mute mt-2">Nominees: {a.nominees.slice(1, 3).map((n) => `${n.label} (${n.detail})`).join(' · ')}</p>}
@@ -34,7 +34,7 @@ export function Ceremony({ race, opts, meId }: { race: RaceView | null; opts: Aw
   return (
     <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Awards ceremony">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 className="font-display font-semibold text-xl">The awards ceremony</h2>
+        <h2 className="hd text-3xl">The awards ceremony</h2>
         <p className="text-xs text-mute">{final ? 'Final results' : 'Preview: winners so far, not final'}</p>
       </div>
       <p className="text-sm text-mute mb-3">Open each envelope to see who is on top. Trophy cards copy as text you can paste into the group chat.{awards.some((a) => a.bonus > 0) ? ' Genre Crowns, Eye for Talent and Sleeper of the Year pay bonus points once the season is complete.' : ''}</p>
@@ -46,7 +46,7 @@ export function Ceremony({ race, opts, meId }: { race: RaceView | null; opts: Aw
           : (
             <button key={a.id} type="button" onClick={() => toggle(a.id)} className="rounded-lg border border-line bg-panel2 p-4 text-center hover:border-gold/60" aria-label={`Open the ${a.name} envelope`}>
               <p className="label">{a.kind === 'film' ? 'Film award' : 'Studio award'}</p>
-              <p className="font-display font-semibold text-lg mt-1">{a.name}</p>
+              <p className="hd text-2xl mt-1">{a.name}</p>
               <p className="text-xs text-mute mt-1">{a.blurb}</p>
               <p className="text-xs text-gold mt-2">Open envelope</p>
             </button>

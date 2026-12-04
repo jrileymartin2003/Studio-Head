@@ -34,7 +34,7 @@ export function SeasonRace({ v, meId }: { v: RaceView | null; meId: string | nul
   return (
     <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Season race">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-        <h2 className="font-display font-semibold text-xl">The season race</h2>
+        <h2 className="hd text-3xl">The season race</h2>
         <p className="text-xs text-mute">{MODE[v?.mode ?? 'balanced']} · {v?.weekendsScored ? `${v.weekendsScored} weekend${v.weekendsScored === 1 ? '' : 's'} scored` : 'No weekends scored yet'}</p>
       </div>
       <p className="text-sm text-mute mb-3">Every film is judged against its own projection, so a small film that beats its bar can outscore a giant that misses. One total per studio.</p>

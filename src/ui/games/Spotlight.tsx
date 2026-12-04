@@ -27,7 +27,7 @@ export function Spotlight({ actors, go }: { actors: string[]; go: (r: Route) => 
       )}
       <div className="flex items-center gap-3">
         <Avatar name={who} src={person?.photo} size={56} />
-        <div className="min-w-0"><p className="label !text-gold">Spotlight</p><h3 className="font-display font-semibold text-xl leading-tight">Interested in {who} movies?</h3></div>
+        <div className="min-w-0"><p className="label !text-gold">Spotlight</p><h3 className="hd text-3xl leading-tight">Interested in {who} movies?</h3></div>
       </div>
       {loading && <p className="text-sm text-mute" role="status">Pulling their filmography…</p>}
       {!loading && person && person.films.length > 0 && (
@@ -67,7 +67,7 @@ export function FilmShelf({ films, heading = 'Want to watch these?' }: { films: 
   const watch = useWatchlist();
   return (
     <section className="card p-4 sm:p-5 flex flex-col gap-3" aria-label="Films from this round">
-      <div><p className="label !text-gold">On the marquee</p><h3 className="font-display font-semibold text-xl leading-tight">{heading}</h3></div>
+      <div><p className="label !text-gold">On the marquee</p><h3 className="hd text-3xl leading-tight">{heading}</h3></div>
       <ul className="flex gap-3 overflow-x-auto pb-1 -mx-1 px-1">
         {films.map((f) => <ShelfItem key={`${f.title}|${f.year}`} f={f} watch={watch} />)}
       </ul>

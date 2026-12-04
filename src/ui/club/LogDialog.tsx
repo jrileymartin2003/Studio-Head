@@ -29,7 +29,7 @@ export function LogDialog({ movie, existing, onSave, onRemove, onClose }: { movi
           <Poster title={movie.title} posterPath={movie.posterPath} year={movie.year} className="w-20" />
           <div className="min-w-0">
             <p className="label !text-gold">{existing ? 'Edit your entry' : 'Log a film'}</p>
-            <h3 className="font-display font-semibold text-xl leading-tight mt-0.5">{movie.title}</h3>
+            <h3 className="hd text-3xl leading-tight mt-0.5">{movie.title}</h3>
             <p className="text-xs text-mute mt-1">{sub}</p>
             {movie.overview && <p className="text-xs text-mute mt-2 line-clamp-3">{movie.overview}</p>}
           </div>
@@ -45,7 +45,7 @@ export function LogDialog({ movie, existing, onSave, onRemove, onClose }: { movi
           <label className="flex items-start gap-2 text-sm -mt-1"><input type="checkbox" checked={unknownDate} onChange={(e) => { setUnknownDate(e.target.checked); if (!e.target.checked && !watchedOn) setWatchedOn(today()); }} className="accent-[color:var(--gold)] size-4 mt-0.5" /><span>I can&apos;t remember when<span className="block text-xs text-mute">Saved as &ldquo;a while ago&rdquo; and left out of Year in film.</span></span></label>
           <div className="flex flex-col gap-1.5"><span className="label">Where did you watch it? (optional)</span>
             <div className="flex flex-wrap items-center gap-2">
-              {PLACES.map((p) => <button key={p} type="button" aria-pressed={where === p} onClick={() => setWhere(where === p ? '' : p)} className={`rounded-md px-3 py-1 text-sm font-semibold border ${where === p ? 'bg-panel2 border-gold text-gold' : 'border-line text-mute hover:text-ink'}`}>{p}</button>)}
+              {PLACES.map((p) => <button key={p} type="button" aria-pressed={where === p} onClick={() => setWhere(where === p ? '' : p)} className={`rounded-full px-3 py-1 text-sm font-semibold border ${where === p ? 'bg-panel2 border-gold text-gold' : 'border-line text-mute hover:text-ink'}`}>{p}</button>)}
               <label className="ml-1 flex items-center gap-2 text-sm"><input type="checkbox" checked={rewatch} onChange={(e) => setRewatch(e.target.checked)} className="accent-[color:var(--gold)] size-4" />Rewatch</label>
             </div>
           </div>

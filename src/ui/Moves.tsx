@@ -36,7 +36,7 @@ export function Moves({ leagueId, onChange }: { leagueId: string; onChange: () =
   return (
     <section className="card p-3 sm:p-4 grid gap-4" aria-labelledby="mv">
       <div>
-        <h3 id="mv" className="font-display font-semibold text-xl">Roster moves</h3>
+        <h3 id="mv" className="hd text-3xl">Roster moves</h3>
         <p className="text-sm text-mute">Your roster stays at {v.mine.length} films, so every move is one-for-one. This week: {left.swaps} swap{left.swaps === 1 ? '' : 's'} left. Season: {left.pickups} pickup{left.pickups === 1 ? '' : 's'} and {left.drops} late drop{left.drops === 1 ? '' : 's'} left. Points follow the film you own, so a film you give up takes its points with it.</p>
       </div>
       {err && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}

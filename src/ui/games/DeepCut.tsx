@@ -67,7 +67,7 @@ function Board({ level, seed, today, onPractice, onDaily, go }: { level: Level; 
             <li key={n} className="card px-3 py-2 flex items-center gap-3 animate-rise">
               <span aria-hidden="true" className="text-lg">{a.title ? t.emoji : '⬛'}</span>
               <span className="min-w-0 flex-1"><span className="block text-xs text-mute">{a.prompt}</span><span className="block font-semibold leading-tight">{a.title ?? 'Passed'}</span></span>
-              <span className="text-right shrink-0"><span className="num font-display font-semibold text-xl text-gold">{a.points}</span><span className="block text-[10px] label">{a.title ? t.label : ''}</span></span>
+              <span className="text-right shrink-0"><span className="num hd text-3xl text-gold">{a.points}</span><span className="block text-[10px] label">{a.title ? t.label : ''}</span></span>
             </li>); })}
         </ol>
       )}

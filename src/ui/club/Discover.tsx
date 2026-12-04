@@ -41,7 +41,7 @@ export function Discover({ entries, ready, watch, openLog, goDiary }: { entries:
   if (ratedCount < 3) {
     return (
       <div className="card p-6 text-center">
-        <p className="font-display font-semibold text-xl">Rate {3 - ratedCount} more {3 - ratedCount === 1 ? 'film' : 'films'} to unlock your picks</p>
+        <p className="hd text-3xl">Rate {3 - ratedCount} more {3 - ratedCount === 1 ? 'film' : 'films'} to unlock your picks</p>
         <p className="text-sm text-mute mt-1">Discover learns from what you love and what you do not, so log a mix.</p>
         <div className="mt-3"><Btn kind="gold" onClick={goDiary}>Go to your diary</Btn></div>
       </div>

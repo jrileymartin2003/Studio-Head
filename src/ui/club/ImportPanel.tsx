@@ -44,7 +44,7 @@ export function ImportPanel({ diary, watch }: { diary: Diary; watch: WatchApi })
 
   return (
     <details className="card p-4">
-      <summary className="cursor-pointer font-display font-semibold text-lg">Import films</summary>
+      <summary className="cursor-pointer hd text-2xl">Import films</summary>
       <p className="text-sm text-mute mt-2 max-w-2xl">Choose a Letterboxd export (<span className="num">diary.csv</span> or <span className="num">ratings.csv</span>), or paste a list of titles, one per line, like <span className="num">Inception (2010)</span>. Ratings and watched dates come along from Letterboxd files. A plain list, such as an A-List history, imports as seen but unrated.</p>
       <div className="mt-3 flex flex-col gap-2">
         <input type="file" accept=".csv,.txt,text/csv,text/plain" aria-label="Choose a file" onChange={(e) => readFile(e.target.files?.[0])} className="text-sm" />

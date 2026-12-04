@@ -53,7 +53,7 @@ export function Draft(p: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-mute flex flex-wrap gap-x-4 gap-y-1"><button type="button" className="underline underline-offset-2 hover:text-ink" onClick={p.goRules}>Rules &amp; scoring</button><button type="button" className="underline underline-offset-2 hover:text-ink" onClick={p.goSettings}>League settings</button></p>
+      <p className="text-xs text-mute flex flex-wrap gap-x-4 gap-y-1"><button type="button" className="pill border border-line px-3 py-1 font-semibold hover:text-ink hover:border-mute" onClick={p.goRules}>Rules &amp; scoring</button><button type="button" className="pill border border-line px-3 py-1 font-semibold hover:text-ink hover:border-mute" onClick={p.goSettings}>League settings</button></p>
       <Ticker paused={p.paused} togglePause={p.togglePause} canPause={p.isDemo} s={s} secs={p.secs} pct={p.pct} busy={p.busy} myTurn={myTurn} pickNo={pickNo} teamName={teamName} poolById={poolById} autoPickMe={p.autoPickMe} draftRest={p.draftRest} goHub={p.goHub} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
@@ -75,9 +75,9 @@ export function Draft(p: Props) {
             <div className="flex flex-wrap gap-1 w-full" role="group" aria-label="Filter by genre">
               {['all', ...CATEGORIES].map((c) => (
                 <button key={c} type="button" aria-pressed={flt.cat === c} onClick={() => setFlt({ ...flt, cat: c })}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${flt.cat === c ? 'border-gold text-gold bg-gold/10' : 'border-line text-mute hover:text-ink'}`}>{c === 'all' ? 'All genres' : c}</button>
+                  className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${flt.cat === c ? 'border-gold text-gold bg-gold/10' : 'border-line text-mute hover:text-ink'}`}>{c === 'all' ? 'All genres' : c}</button>
               ))}
-              {canTaste && <button type="button" aria-pressed={flt.fit} onClick={() => setFlt({ ...flt, fit: !flt.fit })} className={`rounded-md border px-2.5 py-1 text-xs font-semibold transition-colors ${flt.fit ? 'border-gold text-gold bg-gold/10' : 'border-line text-mute hover:text-ink'}`}>For my taste</button>}
+              {canTaste && <button type="button" aria-pressed={flt.fit} onClick={() => setFlt({ ...flt, fit: !flt.fit })} className={`rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${flt.fit ? 'border-gold text-gold bg-gold/10' : 'border-line text-mute hover:text-ink'}`}>For my taste</button>}
               <span className="ml-auto self-center text-xs text-mute num">{rows.length} available</span>
             </div>
           </div>
@@ -102,7 +102,7 @@ export function Draft(p: Props) {
           </ul>
 
           <details className="card p-3">
-            <summary className="cursor-pointer font-display font-semibold text-lg">Full draft board <span className="text-mute text-sm font-sans font-normal">{resolveRules(s.league).snake ? 'snake order' : 'same order each round'}, {season.rounds} rounds</span></summary>
+            <summary className="cursor-pointer hd text-2xl">Full draft board <span className="text-mute text-sm font-sans font-normal">{resolveRules(s.league).snake ? 'snake order' : 'same order each round'}, {season.rounds} rounds</span></summary>
             <FullBoard s={s} poolById={poolById} snake={resolveRules(s.league).snake} />
           </details>
         </section>
@@ -131,7 +131,7 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
       <div className="flex flex-col lg:flex-row">
         <div className="p-3 sm:p-4 lg:w-[300px] shrink-0 border-b lg:border-b-0 lg:border-r border-line flex flex-col gap-2">
           <p className="label">{draft.complete ? 'Draft complete' : `Round ${Math.floor(p.pickNo / season.draftOrder.length) + 1} of ${season.rounds} · Pick ${p.pickNo + 1} of ${draft.total}`}</p>
-          <p className="font-display font-semibold text-2xl leading-tight">{draft.complete ? 'Rosters are set' : p.paused ? 'Practice draft paused' : p.myTurn ? 'You’re on the clock' : `${p.teamName(draft.onTheClock!)} is picking`}</p>
+          <p className="hd text-4xl leading-tight">{draft.complete ? 'Rosters are set' : p.paused ? 'Practice draft paused' : p.myTurn ? 'You’re on the clock' : `${p.teamName(draft.onTheClock!)} is picking`}</p>
           {!draft.complete ? (
             <>
               <div>
@@ -196,8 +196,8 @@ function Rail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry
   return (
     <aside className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5 lg:sticky lg:top-4" aria-label="Your roster">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-display font-semibold text-xl">Your screens</h2>
-        <span className="num text-sm text-mute"><span className="text-gold font-semibold">{myPicks.length}</span> / {ROSTER_SIZE}</span>
+        <h2 className="hd text-3xl whitespace-nowrap">Your screens</h2>
+        <span className="num text-sm text-mute whitespace-nowrap"><span className="text-gold font-semibold">{myPicks.length}</span> / {ROSTER_SIZE}</span>
       </div>
       <div className="h-1.5 rounded bg-white/10 mt-2 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-200" style={{ width: `${(myPicks.length / ROSTER_SIZE) * 100}%` }} /></div>
       <p className="label mt-3 mb-1.5">Genre needs · {left} pick{left === 1 ? '' : 's'} left</p>
@@ -266,7 +266,7 @@ function Sheet({ entry, hint, watching, onWatch, isDemo, myTurn, busy, onClose, 
           <Poster title={m.title} posterPath={m.posterPath} year={m.releaseDate?.slice(0, 4)} className="w-28 sm:w-[200px]" />
           <div className="min-w-0 flex-1 flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0"><div className="flex gap-1.5 flex-wrap mb-1"><Chip cat={entry.category} /><IrBadge movie={m} /></div><h2 className="font-display font-semibold text-2xl leading-tight">{m.title}</h2></div>
+              <div className="min-w-0"><div className="flex gap-1.5 flex-wrap mb-1"><Chip cat={entry.category} /><IrBadge movie={m} /></div><h2 className="hd text-4xl leading-tight">{m.title}</h2></div>
               <button type="button" autoFocus onClick={onClose} aria-label="Close details" className="size-8 shrink-0 grid place-items-center rounded-md border border-line hover:border-mute">✕</button>
             </div>
             <p className="flex items-baseline gap-2"><span className="label">Proj. opening</span><span className="num text-xl font-semibold text-gold">{fmtM(entry.projOpeningWw)}</span><span className="text-xs text-mute">demo estimate</span></p>
@@ -280,7 +280,7 @@ function Sheet({ entry, hint, watching, onWatch, isDemo, myTurn, busy, onClose, 
         </div>
         <div className="flex flex-wrap gap-2 mt-4">
           {movieLinks(m, isDemo).map((l) => (
-            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="rounded-md border border-line px-2.5 py-1 text-sm font-semibold hover:border-gold hover:text-gold">
+            <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line px-3 py-1 text-sm font-semibold hover:border-gold hover:text-gold">
               {l.label}{l.note ? <span className="font-normal text-mute text-xs"> · {l.note}</span> : null}
             </a>
           ))}
