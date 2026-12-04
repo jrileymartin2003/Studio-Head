@@ -82,3 +82,30 @@ button, select, input { font: inherit; color: inherit; }
 .site-foot { background: #5a0f1c; border-radius: 28px; }
 .band-night { background: linear-gradient(160deg, #0f2a3a, #0b1c26); border-color: rgba(92,200,255,.25) !important; }
 .awning-top-bar { box-shadow: inset 0 3px 0 0 var(--curtain); }
+
+/* Loading reel: the wheel rolls left to right while the film strip unrolls behind it. */
+.reel-track { position: relative; height: 84px; --reel: 84px; }
+.reel-film {
+  position: absolute; left: 0; top: 50%; height: 46px; margin-top: -23px; width: 0; border-radius: 4px;
+  background:
+    repeating-linear-gradient(90deg, #f6ebd6 0 9px, transparent 9px 21px) 0 5px / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, #f6ebd6 0 9px, transparent 9px 21px) 0 34px / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, rgba(246,235,214,.10) 0 70px, rgba(242,177,52,.22) 70px 72px) 0 0 / 100% 100%,
+    #0d0507;
+  border-top: 1px solid rgba(246,235,214,.2); border-bottom: 1px solid rgba(246,235,214,.2);
+  box-shadow: 0 0 24px rgba(242,177,52,.18);
+  animation: reel-unroll 3.2s cubic-bezier(.45,.05,.4,1) infinite;
+}
+.reel-wheel {
+  position: absolute; top: 0; left: 0; width: var(--reel); height: var(--reel); color: #f2b134;
+  filter: drop-shadow(0 0 12px rgba(242,177,52,.5));
+  animation: reel-travel 3.2s cubic-bezier(.45,.05,.4,1) infinite, reel-spin 3.2s cubic-bezier(.45,.05,.4,1) infinite;
+}
+/* The film's leading edge sits at the wheel's centre: width = left + half a wheel. */
+@keyframes reel-unroll { 0% { width: calc(var(--reel) / 2); opacity: 1; } 82% { width: calc(100% - var(--reel) / 2); opacity: 1; } 94% { width: calc(100% - var(--reel) / 2); opacity: 0; } 100% { width: calc(var(--reel) / 2); opacity: 0; } }
+@keyframes reel-travel { 0% { left: 0; opacity: 1; } 82% { left: calc(100% - var(--reel)); opacity: 1; } 94% { left: calc(100% - var(--reel)); opacity: 0; } 100% { left: 0; opacity: 0; } }
+@keyframes reel-spin { 0% { transform: rotate(0); } 82%, 100% { transform: rotate(1080deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reel-film { animation: none !important; width: 100%; }
+  .reel-wheel { animation: none !important; left: calc(100% - var(--reel)); }
+}

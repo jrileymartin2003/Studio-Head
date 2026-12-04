@@ -8,6 +8,7 @@ import { fmtShort, setSquad } from './format';
 import { Hub, type HubTab } from './Hub';
 import { Moves } from './Moves';
 import { Slate } from './Slate';
+import { Loading } from './Loading';
 import { Shell } from './Shell';
 import type { Route } from './Shell';
 import type { RaceView } from '../server/seasonBoard';
@@ -142,7 +143,7 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   });
 
   if (fatal) return <main className="max-w-xl mx-auto mt-16 px-4"><div className="card p-6"><h1 className="hd text-4xl">Studio Head</h1><p className="text-mute mt-2">{fatal}</p></div></main>;
-  if (!s || !s.season || !draft) return <main className="max-w-xl mx-auto mt-16 px-4 text-mute">Loading the league…</main>;
+  if (!s || !s.season || !draft) return <Loading label="Loading the league…" />;
 
   const left = paused ? pausedLeft.current : deadline.current - now;
   const secs = Math.max(0, Math.ceil(left / 1000));
