@@ -153,3 +153,9 @@ The built-in list (plus whatever `npm run films` downloads at build time) is onl
 ### Custom scoring weights
 
 League settings has a **Scoring weights** section. The commissioner can change every number, including the season-end award bonuses (Genre Crown, Eye for Talent, Sleeper, Best Pickup; 0 makes one a trophy only): box office method (diminishing curve, or straight points per $10M), a per-film cap, the weekend #1 bonus, how many weekends count, the six projection-tier values, and separate critic and audience review tables. Picking a scoring mode fills the table with that mode's numbers; editing anything afterwards makes the league custom (stored in `scoringConfig.weights`, shown on the Rules tab). Weights lock once a weekend has been scored. With no custom weights, scoring is exactly the mode's old behaviour.
+
+## Ways to view (watchlist)
+Pick your streaming services and region on the Watchlist page (saved in the browser; no account is linked, because streaming services do not allow third-party sign-in). Each film shows where it streams, rents or sells, from TMDB's watch-provider data (JustWatch, credited in the app). Films on your services get a Watch button that opens the film's watch page. Needs `TMDB_READ_TOKEN`. Route: `GET /api/club/providers?id=&region=`.
+
+## Help button (FAQ)
+A clapperboard button in the corner opens a basic FAQ on hover or tap, with contact options. Questions live in `src/ui/Faq.tsx`. Set `NEXT_PUBLIC_CONTACT_EMAIL` (build-time) to show an "Email us" button; the GitHub issue links are always there.

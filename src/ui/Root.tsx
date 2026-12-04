@@ -8,6 +8,7 @@ import dynamic from 'next/dynamic';
 // Loaded on demand so the big film list stays out of the other pages.
 const GamesApp = dynamic(() => import('./games/GamesApp').then((m) => m.GamesApp), { ssr: false, loading: () => <Loading label="Setting up the matinee…" /> });
 import { Loading } from './Loading';
+import { Faq } from './Faq';
 import { Home } from './Home';
 import { ProfileApp } from './profile/ProfileApp';
 import type { Route } from './Shell';
@@ -21,6 +22,10 @@ const fromHash = (): { route: Route; payload: string | null } => {
 
 /** One app, one sidebar: The Studio (fantasy league) and Cinema club. The URL hash keeps your place on refresh. */
 export function Root() {
+  return <><Routes /><Faq /></>;
+}
+
+function Routes() {
   const [loc, setLoc] = useState<{ route: Route; payload: string | null } | null>(null);
   useEffect(() => {
     setLoc(fromHash());
