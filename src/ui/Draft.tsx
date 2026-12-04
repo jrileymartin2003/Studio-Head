@@ -194,7 +194,7 @@ function Rail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry
     ...Array.from({ length: squad.bench }, (_, i) => ({ key: `b${i}`, label: screenLabel('bench', i + 1), sub: 'Bench', movie: slotMovie('bench', i + 1) })),
   ];
   return (
-    <aside className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5 lg:sticky lg:top-4" aria-label="Your roster">
+    <aside className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5 lg:sticky lg:top-20" aria-label="Your roster">
       <div className="flex items-baseline justify-between">
         <h2 className="hd text-3xl whitespace-nowrap">Your screens</h2>
         <span className="num text-sm text-mute whitespace-nowrap"><span className="text-gold font-semibold">{myPicks.length}</span> / {ROSTER_SIZE}</span>

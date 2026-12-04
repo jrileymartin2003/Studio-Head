@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './Avatar';
 import { useProfile } from './useProfile';
 
@@ -30,7 +30,39 @@ export function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 }
 
-/** One sidebar for the whole app: The Studio (fantasy league) and Cinema club. On phones: a bottom bar for the current side plus a Menu sheet with everything. */
+
+/** A top-bar dropdown. Opens on click, closes on outside click, Escape or choosing an item. */
+function Dropdown({ label, active, items, route, go, off, align = 'left', panel, children }: {
+  label: string; active: boolean; items?: NavItem[]; route?: Route; go?: (r: Route) => void; off?: (r: Route) => boolean; align?: 'left' | 'right'; panel?: boolean; children?: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('mousedown', onDoc); window.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDoc); window.removeEventListener('keydown', onKey); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      <button type="button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+        className={`pill px-4 py-1.5 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${active ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2'} ${open ? 'bg-panel2' : ''}`}>
+        {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+      </button>
+      {open && (
+        <div className={`absolute top-full mt-2 z-40 card shadow-2xl p-2 animate-rise ${align === 'right' ? 'right-0' : 'left-0'} ${panel ? 'p-4' : 'min-w-[220px]'}`}>
+          {panel ? children : (items ?? []).map((n) => (
+            <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
+              className={`w-full flex items-center gap-3 rounded-full px-4 py-2 text-left text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2/70'}`}><Icon d={n.d} />{n.label}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One top bar for the whole app: The Studio (fantasy league) and Cinema club. On phones: a bottom bar for the current side plus a Menu sheet with everything. */
 export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop, sidebarBottom, footer, children }: {
   route: Route; go: (r: Route) => void; disabled?: Route[]; title: string; mobileInfo?: React.ReactNode;
   sidebarTop?: React.ReactNode; sidebarBottom?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode;
@@ -51,38 +83,39 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     return () => window.removeEventListener('keydown', onKey);
   }, [menu]);
   const off = (id: Route) => disabled.includes(id);
-  const side = (n: NavItem) => (
-    <button key={n.id} onClick={() => go(n.id)} aria-current={route === n.id ? 'page' : undefined} disabled={off(n.id)}
-      className={`flex items-center gap-3 rounded-full px-4 py-1.5 text-left font-semibold transition-colors duration-150 disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'bg-panel2 text-gold' : 'text-mute hover:text-ink hover:bg-panel2/60'}`}>
-      <Icon d={n.d} />{n.label}
-    </button>
-  );
   const words = title.trim().split(' ');
   const tail = words.length > 1 ? ` ${words[words.length - 1]}` : '';
   const head = words.length > 1 ? words.slice(0, -1).join(' ') : title;
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
   const inBar = bar.some((n) => n.id === route);
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-      <aside className="hidden lg:flex flex-col gap-4 sticky top-0 h-screen overflow-y-auto bg-panel border-r border-line p-4 pt-7 awning-top" aria-label="Primary">
-        <div>
-          <h1 className="hd text-3xl glow"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
-          <p className="label mt-1.5">Est. 2026</p>
+    <div className="min-h-screen">
+      <header className="hidden lg:block sticky top-0 z-30 bg-bg/85 backdrop-blur border-b border-line awning-top-bar" aria-label="Primary">
+        <div className="max-w-[1280px] mx-auto px-8 h-16 flex items-center gap-4">
+          <h1 className="hd text-3xl glow shrink-0"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="accent-gold">Head</span></button></h1>
+          <nav className="flex items-center gap-1 ml-4" aria-label="Sections">
+            <Dropdown label="The Studio" active={isStudio(route)} items={STUDIO_NAV} route={route} go={go} off={off} />
+            <Dropdown label="Cinema club" active={CLUB_NAV.some((n) => n.id === route)} items={CLUB_NAV} route={route} go={go} off={off} />
+            <button type="button" onClick={() => go('matinee')} aria-current={route === 'matinee' ? 'page' : undefined}
+              className={`pill px-4 py-1.5 text-sm font-semibold transition-colors ${route === 'matinee' ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2'}`}>Daily Matinee</button>
+          </nav>
+          <div className="ml-auto flex items-center gap-3">
+            {(sidebarTop || sidebarBottom) && (
+              <Dropdown label={sidebarTop ? 'Season' : 'About'} active={false} align="right" panel>
+                <div className="flex flex-col gap-4 w-[280px]">{sidebarTop}{sidebarBottom}</div>
+              </Dropdown>
+            )}
+            {profileBtn('pill border border-line bg-panel2 pl-1.5 pr-4 py-1', 30)}
+          </div>
         </div>
-        {profileBtn('rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}
-        {sidebarTop}
-        <nav className="flex flex-col gap-0.5" aria-label="The Studio"><p className="label px-3 mb-1">The Studio</p>{STUDIO_NAV.map(side)}</nav>
-        <nav className="flex flex-col gap-0.5" aria-label="Cinema club"><p className="label px-3 mb-1">Cinema club</p>{CLUB_NAV.map(side)}</nav>
-        <nav className="flex flex-col gap-0.5" aria-label="Games"><p className="label px-3 mb-1">Games</p>{GAMES_NAV.map(side)}</nav>
-        {sidebarBottom && <div className="mt-auto">{sidebarBottom}</div>}
-      </aside>
+      </header>
 
       <div className="min-w-0 flex flex-col">
         <header className="lg:hidden flex items-center justify-between gap-3 px-4 pt-[max(16px,env(safe-area-inset-top))] pb-3 border-b border-line bg-panel awning-top">
           <h1 className="hd text-2xl glow"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
           <div className="flex items-center gap-3">{mobileInfo ?? <p className="label">{route === 'profile' ? 'Profile' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Games' : 'Cinema club'}</p>}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
         </header>
-        <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-4 pb-28 lg:pb-10 max-w-[1200px] w-full mx-auto flex flex-col gap-4">
+        <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-4 pb-28 lg:pb-10 lg:px-8 max-w-[1280px] w-full mx-auto flex flex-col gap-4">
           <section className="screen px-5 py-6 sm:px-9 sm:py-9" aria-label="Page title">
             <p className="eyebrow">{route === 'profile' ? 'You' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Daily Matinee' : 'Cinema club'}</p>
             <h2 className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
