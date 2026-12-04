@@ -28,7 +28,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
       </header>
 
       <main className="px-[max(16px,env(safe-area-inset-left))] sm:px-8 max-w-[1280px] mx-auto flex flex-col gap-5 pb-10">
-        <section className="screen px-6 py-12 sm:px-14 sm:py-20" aria-labelledby="home-h">
+        <section className="screen px-6 py-14 sm:px-14 sm:py-24" aria-labelledby="home-h">
           <p className="eyebrow">Now showing</p>
           <h1 id="home-h" className="hd text-[56px] sm:text-8xl lg:text-[132px] mt-3 max-w-5xl">Run your own <span className="accent-ember">studio.</span> <span className="accent-imax">Big screen</span> <span className="accent-gold">rules.</span></h1>
           <p className="mt-6 max-w-xl text-base sm:text-lg text-cream/85">A fantasy league for movie fans. Draft the year’s releases, chase opening weekends, keep a film diary and play the daily matinee games.</p>

@@ -10,13 +10,13 @@
 }
 html, body { background-color: var(--bg); }
 body {
-  margin: 0; color: var(--ink); font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.43;
+  margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
   background-image: radial-gradient(ellipse 70% 320px at 50% -80px, rgba(242, 177, 52, .13), transparent 70%); background-repeat: no-repeat;
 }
 button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .num { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
-.label { font-family: 'Josefin Sans', system-ui, sans-serif; font-size: 11px; line-height: 14px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 11px; line-height: 14px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
 .card-hover { transition: transform 150ms ease-out, border-color 150ms ease-out; }
@@ -56,26 +56,20 @@ button, select, input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) { *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }
 
 /* Editorial display type: tall condensed caps, tight leading. */
-.font-display { letter-spacing: .01em; }
-.hd { font-family: 'Big Shoulders Display', Impact, 'Arial Narrow', sans-serif; font-weight: 800; text-transform: uppercase; line-height: .92; letter-spacing: .005em; }
-.eyebrow { font-family: 'Josefin Sans', system-ui, sans-serif; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; font-weight: 700; color: var(--gold); }
+.font-display { font-family: 'Instrument Sans', system-ui, sans-serif; }
+.hd { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400 !important; line-height: .95; letter-spacing: -.015em; }
+.hd em { font-style: italic; }
+.eyebrow { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--gold); }
 .eyebrow::before { content: '+ '; }
+.accent-gold, .accent-ember, .accent-imax { font-style: italic; }
 .accent-gold { color: var(--gold); } .accent-ember { color: var(--ember); } .accent-imax { color: var(--imax); }
 
 /* IMAX screen: a rounded giant panel with a bloom of projector light and letterbox bars. */
 .screen {
   position: relative; overflow: hidden; border-radius: 32px; isolation: isolate;
-  background:
-    radial-gradient(ellipse 60% 90% at 50% 0%, rgba(92, 200, 255, .20), transparent 70%),
-    radial-gradient(ellipse 80% 70% at 85% 110%, rgba(255, 122, 61, .25), transparent 70%),
-    linear-gradient(135deg, #5a0f1c 0%, #2b0d12 55%, #14070a 100%);
+  background: linear-gradient(90deg, rgba(8,2,4,.88), rgba(8,2,4,.45) 55%, rgba(8,2,4,.2)), linear-gradient(180deg, rgba(8,2,4,.35), rgba(8,2,4,.1) 40%, rgba(8,2,4,.65)), url('/cinema.jpg') center 38% / cover no-repeat, #0a0204;
   border: 1px solid rgba(246, 235, 214, .12);
   box-shadow: 0 30px 80px -40px rgba(92, 200, 255, .35), inset 0 0 0 1px rgba(0, 0, 0, .4);
-}
-.screen::before { /* velvet curtain folds */
-  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .35;
-  background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .35) 0 18px, rgba(255, 255, 255, .03) 18px 36px, rgba(0, 0, 0, 0) 36px 54px);
-  -webkit-mask-image: linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000); mask-image: linear-gradient(90deg, #000, transparent 35%, transparent 65%, #000);
 }
 .screen::after { /* letterbox rule */
   content: ''; position: absolute; left: 24px; right: 24px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
@@ -86,3 +80,4 @@ button, select, input { font: inherit; color: inherit; }
 .band-cream { background: var(--cream); --panel: #fff8ea; --panel2: #efe2c6; --line: #d9c7a0; --ink: #2a1810; --mute: #7b6650; --gold: #8f5300; color: var(--ink); }
 .pill { border-radius: 9999px; }
 .site-foot { background: #5a0f1c; border-radius: 28px; }
+.band-night { background: linear-gradient(160deg, #0f2a3a, #0b1c26); border-color: rgba(92,200,255,.25) !important; }

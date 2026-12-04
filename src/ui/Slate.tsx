@@ -60,18 +60,17 @@ export function Slate(p: {
   });
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="card p-3 sm:p-4 flex flex-wrap items-baseline justify-between gap-2">
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 lg:grid-cols-2 items-stretch">
+      <div className="band band-cream flex flex-col justify-between gap-3">
         <div>
           <p className="text-sm">{activeSlots().length} active screens score each weekend. Bench films step in when an active film is not in its four-weekend window.{asOf ? ` Status as of the weekend of ${fmtShort(asOf)}.` : ''}</p>
         </div>
         <p className="text-xs text-mute num">{emphasisName} · box office ×{m.bo} · critics ×{m.cr} · audience ×{m.au}</p>
       </div>
 
-      {p.error && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{p.error}</p>}
-
-      <div className="card p-3 sm:p-4 flex flex-col gap-1">
-        <p className="label !text-gold">Taste check</p>
+      <div className="band bg-panel border border-line flex flex-col gap-1">
+        <p className="eyebrow">Taste check</p>
         {tasteCheck ? (
           <>
             <p className="text-sm"><strong>{tasteCheck.fit} of {tasteCheck.total}</strong> films on your slate match the genres you rate highly in your diary.</p>
@@ -79,6 +78,9 @@ export function Slate(p: {
           </>
         ) : <p className="text-sm text-mute">Rate 3 films in your Cinema club diary to see how your slate fits your taste. Genre data in the demo pool is partial, so matches are approximate.</p>}
       </div>
+      </div>
+
+      {p.error && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{p.error}</p>}
 
       {flagged.length > 0 && (
         <div role="alert" className="rounded-lg border border-bad/40 bg-bad/10 p-3 sm:p-4">
@@ -97,8 +99,9 @@ export function Slate(p: {
         </div>
       )}
 
-      <section aria-label="Active slate">
-        <h3 className="eyebrow mb-2">Now showing · {active.length} of 6 screens</h3>
+      <section aria-label="Active slate" className="band band-curtain sm:p-7">
+        <p className="eyebrow">{active.length} of 6 screens</p>
+        <h3 className="hd text-5xl mb-4 mt-1">Now <span className="accent-gold">showing</span></h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {active.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)}>
@@ -113,8 +116,9 @@ export function Slate(p: {
         </ul>
       </section>
 
-      <section aria-label="Bench">
-        <h3 className="eyebrow mb-2">The backlot · bench, in auto-sub order</h3>
+      <section aria-label="Bench" className="band bg-panel/60 border border-line sm:p-7">
+        <p className="eyebrow">Bench, in auto-sub order</p>
+        <h3 className="hd text-5xl mb-4 mt-1">The <span className="accent-imax">backlot</span></h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {bench.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)} benchLabel={`${screenLabel('bench', f.benchOrder)} · bench`}>
@@ -159,14 +163,14 @@ function FilmCard({ f, asOf, mult, x, benchLabel, children }: { f: SlateFilm; as
   const opening = f.weeks.find((w) => w.k === 1);
   const opened = f.weeks.length > 0;
   return (
-    <li className="card card-hover p-3 flex gap-3 min-w-0">
-      <Poster title={f.movie.title} posterPath={f.movie.posterPath} year={f.movie.releaseDate?.slice(0, 4)} className="w-[72px] sm:w-20 self-start" />
+    <li className="card card-hover p-4 flex gap-4 min-w-0">
+      <Poster title={f.movie.title} posterPath={f.movie.posterPath} year={f.movie.releaseDate?.slice(0, 4)} className="w-[84px] sm:w-24 self-start shadow-lg" />
       <div className="min-w-0 flex-1 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <span className="label clamp1">{benchLabel ?? `${screenLabel(f.slot)}${slotLabel(f.slot) === 'Flex' ? ' · Flex' : ''}`}</span>
           <span className={`rounded-[4px] px-1.5 label whitespace-nowrap ${STATUS_CLS[st]}`}>{st === 'IR' ? 'IR · ' + f.movie.releaseStatus.replace(/_/g, ' ') : st}</span>
         </div>
-        <p className="font-display font-semibold text-base leading-tight line-clamp-2">{f.movie.title}</p>
+        <p className="hd text-3xl line-clamp-2">{f.movie.title}</p>
         <p className="flex items-center gap-1.5 text-xs text-mute"><Chip cat={f.category} /><span className="num">{f.movie.releaseDate ? fmtShort(f.movie.releaseDate) : 'TBD'}</span></p>
         {opening ? (
           <p className="flex items-baseline justify-between gap-2"><span className="label">Opening</span><span className="num text-sm"><span className="text-mute">{fmtGross(opening.grossWw)} </span><span className="text-good font-semibold">{delta(opening.points.total)}</span></span></p>

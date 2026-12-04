@@ -19,20 +19,22 @@ const GAMES = [
   { id: 'poster', name: 'Poster Zoom', blurb: 'Name the film from a close-up of its poster. Every miss zooms out.' },
 ] as const;
 type Id = (typeof GAMES)[number]['id'];
+const TONE = ['band-curtain', 'band-cream', 'band-night', 'band-curtain', 'band-night'] as const;
+const ACCENT = ['accent-gold', 'accent-ember', 'accent-imax', 'accent-gold', 'accent-ember'] as const;
 const LEVEL_KEY = 'studiohead.games.level.v1';
 const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho', blackjack: 'blackjack', poster: 'posterzoom', deepcut: 'deepcut' };
 
-function Tile({ g, level, onOpen }: { g: (typeof GAMES)[number]; level: Level; onOpen: () => void }) {
+function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level; onOpen: () => void; i: number }) {
   const { log, ready } = useGameLog(logName(LOG[g.id], level));
   const today = dateKey();
   const done = ready && log[today];
   const st = streak(log, today);
   return (
-    <button type="button" onClick={onOpen} className="card card-hover text-left p-4 flex flex-col gap-1.5">
+    <button type="button" onClick={onOpen} className={`band ${TONE[i]} card-hover text-left flex flex-col gap-2 min-h-[220px] p-6 border border-cream/10`}>
       <span className="flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
         {ready && st.current > 0 && <span className="label">🔥 {st.current}</span>}</span>
-      <span className="hd text-3xl">{g.name}</span>
-      <span className="text-sm text-mute">{g.blurb}</span>
+      <span className={`hd text-5xl mt-auto ${ACCENT[i]}`}>{g.name}</span>
+      <span className="text-sm opacity-80 max-w-sm">{g.blurb}</span>
     </button>
   );
 }
@@ -56,8 +58,8 @@ export function GamesApp({ go }: { go: (r: Route) => void }) {
         <span className="text-xs text-mute">{LEVELS.find((l) => l.id === level)!.blurb} Each level has its own daily puzzle and streak.</span>
       </div>
       {game ? (
-        <div className="flex flex-col gap-3">
-          <div><button type="button" className="text-sm text-mute hover:text-ink" onClick={() => setGame(null)}>← All games</button></div>
+        <div className="band bg-panel/70 border border-line flex flex-col gap-4 sm:p-7">
+          <div><button type="button" className="pill border border-line px-4 py-1.5 text-sm font-semibold text-mute hover:text-ink" onClick={() => setGame(null)}>← All games</button></div>
           {game === 'sixdegrees' && <SixDegrees key={level} level={level} go={go} />}
           {game === 'guesswho' && <GuessWho key={level} level={level} go={go} />}
           {game === 'blackjack' && <Blackjack key={level} level={level} go={go} />}
@@ -65,7 +67,7 @@ export function GamesApp({ go }: { go: (r: Route) => void }) {
           {game === 'poster' && <PosterZoom key={level} level={level} go={go} />}
         </div>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2" aria-label="Games">{GAMES.map((g) => <Tile key={g.id} g={g} level={level} onOpen={() => setGame(g.id)} />)}</div>
+        <div className="grid gap-3 sm:grid-cols-2" aria-label="Games">{GAMES.map((g, i) => <Tile key={g.id} i={i} g={g} level={level} onOpen={() => setGame(g.id)} />)}</div>
       )}
     </Shell>
   );

@@ -26,9 +26,9 @@ Direction: a classic movie studio. Red velvet and marquee gold for the chrome, a
 ## Typography
 | Role | Family | Fallback |
 |---|---|---|
-| Display (titles, headers) | Playfair Display 500/600/700 | Georgia, serif |
-| Deco (reserved for marquee-style labels) | Josefin Sans | system-ui |
-| UI | DM Sans | system-ui, sans-serif |
+| Display (titles, headers) | Instrument Serif 400 (+ italic accents) | Georgia, serif |
+| Deco / labels | Instrument Sans | system-ui |
+| UI | Instrument Sans | system-ui, sans-serif |
 | Numbers (grosses, points, timers) | IBM Plex Mono, tabular figures | ui-monospace |
 
 Fonts load from Google Fonts, so the first load needs internet; fallbacks apply offline.
@@ -58,7 +58,7 @@ Always 2:3 (`aspect-ratio`, `object-fit: cover`). Real TMDB poster when present,
 - Box office is labeled simulated until a licensed feed is connected.
 
 ## IMAX restyle (editorial theatre)
-- Display type: Big Shoulders Display (tall condensed caps, `.hd`), Playfair italic reserved for accents; body DM Sans; labels Josefin Sans.
+- Type: Instrument Serif for headlines (sentence case, italic accent words), Instrument Sans for text and labels, IBM Plex Mono for numbers. Fonts are bundled via @fontsource (no Google Fonts request).
 - Every page opens with a `.screen` hero: rounded 32px panel, velvet-curtain folds, projector bloom (`--imax` blue, `--ember` orange) and a letterbox rule. The last word of the title is accented gold; `.eyebrow` shows "+ SECTION".
 - Shapes: cards 20px, bands 28px, buttons/nav items are pills (`rounded-full`). Tailwind radii are remapped in `tailwind.config.js`.
 - Bands: `.band-curtain`, `.band-cream`; footer `.site-foot` is burgundy with the yellow "S." mark.

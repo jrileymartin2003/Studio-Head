@@ -85,7 +85,7 @@ export function Compare({ entries, watch }: { entries: DiaryEntry[]; watch: Watc
       {friend && cmp && (
         <>
           <section className="card p-4 marquee pt-6 pb-6 flex items-center gap-4">
-            <p className="font-display font-bold text-5xl text-gold glow leading-none num" aria-label={cmp.match === null ? 'No match score yet' : `${cmp.match} percent taste match`}>{cmp.match === null ? '–' : `${cmp.match}%`}</p>
+            <p className="hd text-7xl text-gold glow" aria-label={cmp.match === null ? 'No match score yet' : `${cmp.match} percent taste match`}>{cmp.match === null ? '–' : `${cmp.match}%`}</p>
             <div className="min-w-0"><p className="hd text-2xl">Taste match with {friend.name}</p>
               <p className="text-xs text-mute">{cmp.match === null ? 'Rate more films to get a score.' : `Based on ${cmp.shared.length} shared ${cmp.shared.length === 1 ? 'film' : 'films'} and the genres you each rate highly.`}</p></div>
           </section>
