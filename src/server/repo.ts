@@ -24,6 +24,12 @@ export interface Repo extends ManualInputSource {
   addTeam(leagueId: string, userId: string, name: string): Promise<Team>; // throws ConflictError if the user already has a team
   getTeam(id: string): Promise<Team | null>;
   listTeams(leagueId: string): Promise<Team[]>;
+  renameTeam(teamId: string, name: string): Promise<void>; // throws ConflictError if the name is taken in that league (case-insensitive)
+
+  // accounts
+  ensureProfile(userId: string, displayName: string): Promise<string>; // creates the profile row if the sign-up trigger has not yet; returns the stored display name
+  setDisplayName(userId: string, name: string): Promise<void>;
+  listLeaguesForUser(userId: string): Promise<League[]>; // every league the user has a studio in, newest first
 
   // seasons and calendar
   createSeason(leagueId: string, plan: SeasonPlan, rounds: number): Promise<Season>;

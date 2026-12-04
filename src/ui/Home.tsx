@@ -1,4 +1,5 @@
 'use client';
+import { useAuth } from './Auth';
 import type { Route } from './Shell';
 
 const PILL = 'pill px-5 py-2.5 font-semibold text-sm transition-[filter] hover:brightness-110';
@@ -15,6 +16,7 @@ const STEPS = [
 
 /** Landing page: a full-bleed IMAX screen, then banded sections for each side of the app. */
 export function Home({ go }: { go: (r: Route) => void }) {
+  const auth = useAuth();
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between gap-4 px-[max(16px,env(safe-area-inset-left))] sm:px-8 pt-[max(16px,env(safe-area-inset-top))] pb-3 max-w-[1280px] mx-auto">
@@ -24,7 +26,12 @@ export function Home({ go }: { go: (r: Route) => void }) {
             <button key={r} type="button" onClick={() => go(r)} className="pill px-4 py-1.5 text-mute hover:text-ink hover:bg-panel2">{l}</button>
           ))}
         </nav>
-        <Go to="draft" go={go}>Enter the lobby</Go>
+        <div className="flex items-center gap-2">
+          {auth.configured && auth.ready && (auth.user
+            ? <button type="button" onClick={() => { auth.signOut(); }} className="pill px-4 py-2 text-sm font-semibold text-mute hover:text-ink hover:bg-panel2">Sign out</button>
+            : <button type="button" onClick={() => go('signin')} className="pill px-4 py-2 text-sm font-semibold text-mute hover:text-ink hover:bg-panel2">Sign in</button>)}
+          <Go to="draft" go={go}>Enter the lobby</Go>
+        </div>
       </header>
 
       <main className="px-[max(16px,env(safe-area-inset-left))] sm:px-8 max-w-[1280px] mx-auto flex flex-col gap-5 pb-10">

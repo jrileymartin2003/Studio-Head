@@ -73,6 +73,25 @@ export function createSupabaseRepo(client?: SupabaseClient): Repo {
     async listTeams(leagueId) {
       return (check(await db.from('league_teams').select().eq('league_id', leagueId).order('join_order')) as Row[]).map((r) => camel<Team>(r));
     },
+    async renameTeam(teamId, name) {
+      check(await db.from('league_teams').update({ name }).eq('id', teamId)); // the unique index on (league_id, lower(name)) raises a ConflictError
+    },
+
+    // ---- accounts
+    async ensureProfile(userId, displayName) {
+      const found = check(await db.from('profiles').select('display_name').eq('id', userId).maybeSingle()) as Row | null;
+      if (found) return found.display_name as string;
+      check(await db.from('profiles').upsert({ id: userId, display_name: displayName }, { onConflict: 'id', ignoreDuplicates: true }));
+      return displayName;
+    },
+    async setDisplayName(userId, name) {
+      check(await db.from('profiles').update({ display_name: name }).eq('id', userId));
+    },
+    async listLeaguesForUser(userId) {
+      const ids = (check(await db.from('league_teams').select('league_id').eq('user_id', userId)) as Row[]).map((r) => r.league_id as string);
+      if (!ids.length) return [];
+      return (check(await db.from('leagues').select().in('id', ids).order('created_at', { ascending: false })) as Row[]).map((r) => camel<League>(r));
+    },
 
     // ---- seasons
     async createSeason(leagueId, plan: SeasonPlan, rounds) {

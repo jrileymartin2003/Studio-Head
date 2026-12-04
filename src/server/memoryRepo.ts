@@ -67,6 +67,25 @@ export class MemoryRepo implements Repo {
   async listTeams(leagueId: string) {
     return this.teams.filter((t) => t.leagueId === leagueId).sort((a, b) => a.joinOrder - b.joinOrder);
   }
+  async renameTeam(teamId: string, name: string) {
+    const t = this.teams.find((x) => x.id === teamId);
+    if (!t) return;
+    if (this.teams.some((x) => x.leagueId === t.leagueId && x.id !== t.id && x.name.toLowerCase() === name.toLowerCase())) throw new ConflictError('studio name taken');
+    t.name = name;
+  }
+
+  profiles = new Map<string, string>();
+  async ensureProfile(userId: string, displayName: string) {
+    if (!this.profiles.has(userId)) this.profiles.set(userId, displayName);
+    return this.profiles.get(userId)!;
+  }
+  async setDisplayName(userId: string, name: string) {
+    this.profiles.set(userId, name);
+  }
+  async listLeaguesForUser(userId: string) {
+    const mine = new Set(this.teams.filter((t) => t.userId === userId).map((t) => t.leagueId));
+    return this.leagues.filter((l) => mine.has(l.id)).reverse();
+  }
 
   async createSeason(leagueId: string, plan: SeasonPlan, rounds: number) {
     const s: Season = {

@@ -10,23 +10,18 @@ Next.js 15 (App Router) + Supabase Postgres + Vercel Cron + Tailwind. Domain log
 
 With no `SUPABASE_URL` set, the app runs in **demo mode**: an in-memory league (you plus three bot studios) on the real upcoming-release pool. Draft against the bots, then use "Run Monday job" on the League table tab to score each weekend with simulated box office and reviews, or "Sim to end". On the Matchweek tab, "Demo controls" pretends TMDB delayed one of your films so you can watch it flagged Postponed / IR and swap it to the bench. Data resets when the server restarts. The demo calls the same API routes and jobs production uses; only the storage, the sign-in and the box-office numbers are stubbed.
 
-The look and layout rules are in `DESIGN.md`. `npm test` runs 60 tests. `npm run typecheck` is a strict typecheck. `npm run build` makes a production build.
+The look and layout rules are in `DESIGN.md`. `npm test` runs the test suite. `npm run typecheck` is a strict typecheck. `npm run build` makes a production build.
 
 ## What is not built yet
-- Sign-in. Production routes expect a Supabase access token (`Authorization: Bearer ...`); the UI reads `?league=<id>&token=<jwt>` from the URL until a login screen exists.
 - Live draft updates for other humans (the UI polls every 3 seconds; Supabase Realtime on `draft_picks` would replace that).
 - Notification delivery (rows are written to `notifications`; nothing emails or pushes them).
 - Live box office and reviews (manual CSV/admin inputs only; plug a licensed feed in at `src/lib/providers.ts`).
 - Trailer playback and richer movie detail panels from the earlier prototype.
 
 ## Going live
-1. `npm install`
-2. Create a Supabase project and run `supabase/migrations/0001_schema.sql` (tables, `season_standings()`, RLS).
-3. Environment variables:
-   - `TMDB_READ_TOKEN` TMDB v4 read access token
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` server only, never expose to the browser
-   - `CRON_SECRET` Vercel sends it as `Authorization: Bearer ...` to cron routes
-4. Deploy to Vercel. `vercel.json` registers the crons.
+Step-by-step in **GO-LIVE.md**. In short: create a Supabase project and run migrations `0001` to `0005`, turn on custom SMTP for sign-in emails, set the environment variables from `.env.example` on the host, schedule the cron jobs (`.github/workflows/cron.yml` does it for free), and set `ADMIN_USER_IDS` so only you can enter shared box-office results.
+
+With `SUPABASE_URL` set the shared demo league is gone: visitors sign in (email link, password, or Google), name their studio, create or join leagues by invite link, and the commissioner starts the draft. Without it, everything runs as the demo.
 
 ## Commands
 - `npm run dev` / `npm run build` / `npm start` Next.js

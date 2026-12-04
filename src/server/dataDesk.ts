@@ -3,12 +3,15 @@
 // Imports are all-or-nothing: if any line is wrong nothing is saved and every problem is listed.
 import { dayOfWeek } from '../lib/calendar';
 import { parseBoxOfficeCsv, parseReviewCsv } from '../lib/providers';
+import { isSiteAdmin } from './admin';
 import { HttpError } from './errors';
 import type { Repo } from './repo';
 
 export interface DeskFilm { tmdbId: number; title: string; releaseDate: string | null; projectionMusd: number | null }
 export interface DeskView {
   films: DeskFilm[];
+  /** Weekend results and review scores are shared by every league, so only the site admin can enter them. Projections are per league. */
+  canEnterResults: boolean;
   counts: { boxOfficeRows: number; reviewRows: number; withProjection: number };
   projectionsLocked: boolean; // frozen once the draft starts
   lockedReason: string | null;
@@ -38,7 +41,7 @@ export async function getDeskView(repo: Repo, userId: string, leagueId: string):
   const bo = ids.length ? await repo.listBoxOffice(ids) : [];
   const reviews = ids.length ? await repo.listReviewSnapshots(ids) : [];
   return {
-    films,
+    films, canEnterResults: isSiteAdmin(userId),
     counts: { boxOfficeRows: bo.length, reviewRows: reviews.length, withProjection: films.filter((f) => f.projectionMusd != null).length },
     projectionsLocked: picks.length > 0,
     lockedReason: picks.length > 0 ? 'The draft has started, so projections are frozen. Everyone drafted against the same numbers.' : null,
@@ -82,7 +85,10 @@ export async function importProjections(repo: Repo, userId: string, leagueId: st
 }
 
 /** CSV: tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final. Weekend start must be a Friday. */
+const ADMIN_ONLY = 'weekend results and review scores are shared by every league, so only the site admin can enter them';
+
 export async function importBoxOffice(repo: Repo, userId: string, leagueId: string, csv: string): Promise<ImportResult> {
+  if (!isSiteAdmin(userId)) throw new HttpError(403, ADMIN_ONLY);
   const { movies } = await ctx(repo, userId, leagueId);
   let parsed;
   try { parsed = parseBoxOfficeCsv(csv); } catch (e) { return { saved: 0, problems: [e instanceof Error ? e.message : String(e)] }; }
@@ -103,6 +109,7 @@ export async function importBoxOffice(repo: Repo, userId: string, leagueId: stri
 
 /** CSV: tmdb_id,critics_pct,audience. */
 export async function importReviews(repo: Repo, userId: string, leagueId: string, csv: string): Promise<ImportResult> {
+  if (!isSiteAdmin(userId)) throw new HttpError(403, ADMIN_ONLY);
   const { movies } = await ctx(repo, userId, leagueId);
   let parsed;
   try { parsed = parseReviewCsv(csv); } catch (e) { return { saved: 0, problems: [e instanceof Error ? e.message : String(e)] }; }

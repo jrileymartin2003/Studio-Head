@@ -8,6 +8,7 @@ import { resolveRules } from '../lib/types';
 import { AwardsPoll } from './AwardsPoll';
 import { Ceremony } from './Ceremony';
 import { Commish } from './Commish';
+import { StudioCard } from './StudioCard';
 import { Rules } from './Rules';
 import { StudioReport } from './StudioReport';
 import { SeasonRace } from './SeasonRace';
@@ -49,7 +50,7 @@ export function Hub(p: {
         </div>
       ))}
       {p.tab === 'rules' && <Rules s={p.s} />}
-      {p.tab === 'settings' && <Commish s={p.s} leagueId={p.leagueId} isDemo={p.isDemo} reload={p.reload} restartDraft={p.restartDraft} />}
+      {p.tab === 'settings' && <><StudioCard s={p.s} isDemo={p.isDemo} reload={p.reload} /><Commish s={p.s} leagueId={p.leagueId} isDemo={p.isDemo} reload={p.reload} restartDraft={p.restartDraft} /></>}
     </div>
   );
 }

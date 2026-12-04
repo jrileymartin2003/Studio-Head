@@ -9,6 +9,7 @@ import {
   buildSquad, rosterSize, resolveRules, slotKeys, type Category, type DraftPick, type Fixture, type RosterSlot, type ScoringWeights, type StandingRow,
 } from '../lib/types';
 import { HttpError } from './errors';
+import { checkStudioName, cleanName, STUDIO_NAME_MAX, STUDIO_NAME_MIN } from './lobby';
 import { ConflictError, type Repo } from './repo';
 
 /** A league can be as small as a head-to-head between two friends or as big as ten studios. */
@@ -16,14 +17,18 @@ export const MIN_TEAMS = 2, MAX_TEAMS = 10;
 
 export async function createLeague(repo: Repo, userId: string, body: unknown) {
   const b = (body ?? {}) as Record<string, unknown>;
-  const name = typeof b.name === 'string' ? b.name.trim() : '';
+  const name = cleanName(b.name, 60);
   const maxTeams = Number(b.maxTeams ?? 8);
   const emphasis = b.emphasis ?? 'balanced';
-  if (name.length < 2 || name.length > 60) throw new HttpError(422, 'name must be 2-60 characters');
+  if (name.length < 2) throw new HttpError(422, 'name must be 2-60 characters');
   if (!Number.isInteger(maxTeams) || maxTeams < MIN_TEAMS || maxTeams > MAX_TEAMS) throw new HttpError(422, `maxTeams must be an integer from ${MIN_TEAMS} to ${MAX_TEAMS}`);
   if (!['balanced', 'box_heavy', 'critics_choice'].includes(emphasis as string)) throw new HttpError(422, 'unknown emphasis');
+  // A studio name is optional over the API (the league's name plus "FC" is the fallback), but one that is given must be valid.
+  const given = cleanName(b.teamName, STUDIO_NAME_MAX);
+  if (b.teamName !== undefined && b.teamName !== '' && given.length < STUDIO_NAME_MIN) throw new HttpError(422, `studio name must be ${STUDIO_NAME_MIN}-${STUDIO_NAME_MAX} characters`);
+  const teamName = given || cleanName(`${name} FC`, STUDIO_NAME_MAX);
+  await repo.ensureProfile(userId, 'Studio Head'); // leagues and teams point at the profile row
   const league = await repo.createLeague({ name, ownerId: userId, maxTeams, scoringConfig: { emphasis } });
-  const teamName = typeof b.teamName === 'string' && b.teamName.trim() ? b.teamName.trim().slice(0, 40) : `${name} FC`;
   const team = await repo.addTeam(league.id, userId, teamName);
   return { league, team };
 }
@@ -34,12 +39,13 @@ export async function joinLeague(repo: Repo, userId: string, leagueId: string, b
   const teams = await repo.listTeams(leagueId);
   if (await repo.getActiveSeason(leagueId)) throw new HttpError(409, 'the season has already started');
   if (teams.length >= league.maxTeams) throw new HttpError(409, 'league is full');
-  const name = typeof (body as { teamName?: unknown })?.teamName === 'string' ? (body as { teamName: string }).teamName.trim().slice(0, 40) : '';
-  if (name.length < 2) throw new HttpError(422, 'teamName must be at least 2 characters');
+  if (teams.some((t) => t.userId === userId)) throw new HttpError(409, 'you already have a team in this league');
+  const name = await checkStudioName(repo, leagueId, (body as { teamName?: unknown } | null)?.teamName);
+  await repo.ensureProfile(userId, 'Studio Head');
   try {
     return await repo.addTeam(leagueId, userId, name);
   } catch (e) {
-    if (e instanceof ConflictError) throw new HttpError(409, 'you already have a team in this league');
+    if (e instanceof ConflictError) throw new HttpError(409, 'you already have a team in this league, or that studio name was just taken');
     throw e;
   }
 }

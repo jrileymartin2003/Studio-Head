@@ -215,7 +215,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
 
       <Weights w={weights} set={setWeights} disabled={lockScoring} windowWeekends={scoring.windowWeekends} setWindow={(n) => setScoring({ ...scoring, windowWeekends: n })} reset={() => setWeights(presetWeights(scoring.emphasis))} preset={EMPHASIS.find((e) => e.id === scoring.emphasis)!.name} />
 
-      {cfg.isCommissioner && <ResultsDesk leagueId={leagueId} />}
+      {cfg.isCommissioner && s.season && <ResultsDesk leagueId={leagueId} />}
     </div>
   );
 }

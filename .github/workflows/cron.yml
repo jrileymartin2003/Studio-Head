@@ -1,0 +1,45 @@
+# Runs the site's scheduled jobs by calling its cron URLs. Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   APP_URL      your site, e.g. https://studio-head.onrender.com (no trailing slash)
+#   CRON_SECRET  the same value as the CRON_SECRET environment variable on the host
+# GitHub can start a scheduled run several minutes late, which is fine for these jobs. "Run workflow" in the Actions tab runs any of them now.
+name: Scheduled jobs
+on:
+  schedule:
+    - cron: '0 6 * * *'    # daily: import upcoming films from TMDB
+    - cron: '0 7 * * *'    # daily: release-date watch
+    - cron: '0 14 * * 1'   # Monday: lock in the weekend's scores
+    - cron: '0 14 * * 2'   # Tuesday: second pass for late estimates
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run now
+        type: choice
+        options: [sync-movies, release-watch, monday-lock]
+        default: sync-movies
+
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pick the job
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then JOB="${{ inputs.job }}"
+          elif [ "${{ github.event.schedule }}" = "0 6 * * *" ]; then JOB=sync-movies
+          elif [ "${{ github.event.schedule }}" = "0 7 * * *" ]; then JOB=release-watch
+          else JOB=monday-lock; fi
+          case "$JOB" in
+            sync-movies)   P="/api/cron/sync-movies" ;;
+            release-watch) P="/api/cron/sync-movies?mode=release" ;;
+            monday-lock)   P="/api/cron/monday-lock" ;;
+          esac
+          echo "path=$P" >> "$GITHUB_OUTPUT"
+      - name: Call it
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          test -n "$APP_URL" && test -n "$CRON_SECRET" || { echo "Add the APP_URL and CRON_SECRET repository secrets first."; exit 1; }
+          # A sleeping free-tier host takes about a minute to wake, so allow a long wait and retry once.
+          curl --fail-with-body --silent --show-error --max-time 300 --retry 2 --retry-delay 30 --retry-all-errors \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL${{ steps.pick.outputs.path }}"

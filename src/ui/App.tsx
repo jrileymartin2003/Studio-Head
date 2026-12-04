@@ -11,6 +11,8 @@ import { Slate } from './Slate';
 import { Loading } from './Loading';
 import { Shell } from './Shell';
 import type { Route } from './Shell';
+import { StudioCard } from './StudioCard';
+import { WaitingRoom } from './WaitingRoom';
 import type { RaceView } from '../server/seasonBoard';
 import type { PollView } from '../lib/awards';
 import type { LeagueState, MatchupView, SlateView, StandingsView } from './types';
@@ -19,7 +21,8 @@ type Tab = 'hub' | 'draft' | 'slate' | 'commish';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'something went wrong');
 
-export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
+/** `live` is set for a real (signed-in) league. Without it, the app runs the shared demo league. */
+export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; live?: { leagueId: string; leave: () => void } }) {
   const [leagueId, setLeagueId] = useState<string | null>(null);
   const [isDemo, setIsDemo] = useState(false);
   const [s, setS] = useState<LeagueState | null>(null);
@@ -51,14 +54,25 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
   const loadSlate = useCallback(async (id: string) => { try { setSlate(await api<SlateView>('GET', `/api/leagues/${id}/slate`)); } catch (e) { setError(msg(e)); } }, []);
 
   const bootstrap = useCallback(async () => {
+    if (live) { setIsDemo(false); setLeagueId(live.leagueId); return; }
     const boot = await api<{ leagueId: string; token: string }>('GET', '/api/dev/bootstrap').catch(() => null);
-    if (boot) { setToken(boot.token); setIsDemo(true); setLeagueId(boot.leagueId); return; }
-    const q = new URLSearchParams(window.location.search);
-    if (!q.get('league') || !q.get('token')) { setFatal('Open this page with ?league=<league id>&token=<Supabase access token>. A sign-in screen is not built yet.'); return; }
-    setToken(q.get('token')!); setLeagueId(q.get('league'));
-  }, []);
+    if (!boot) { setFatal('The demo league is not available on this server. Use Sign in from the home page to open your leagues.'); return; }
+    setToken(boot.token); setIsDemo(true); setLeagueId(boot.leagueId);
+  }, [live]);
   useEffect(() => { bootstrap().catch((e) => setFatal(msg(e))); }, [bootstrap]);
   useEffect(() => { if (leagueId) loadState(leagueId).catch((e) => setFatal(msg(e))); }, [leagueId, loadState]);
+  // In a real league waiting to start, watch for new studios joining and for the commissioner opening the draft.
+  const waiting = !!live && !!s && !s.season;
+  const wasWaiting = useRef(false);
+  useEffect(() => { // when the commissioner opens the draft, everyone waiting lands in the greenlight room
+    if (waiting) wasWaiting.current = true;
+    else if (wasWaiting.current && s?.season) { wasWaiting.current = false; go('draft'); }
+  }, [waiting, s?.season, go]);
+  useEffect(() => {
+    if (!waiting || !leagueId) return;
+    const t = setInterval(() => { loadState(leagueId).catch(() => {}); }, 5000);
+    return () => clearInterval(t);
+  }, [waiting, leagueId, loadState]);
 
   const rules = resolveRules(s?.league);
   const PICK_SECS = rules.pickSeconds;
@@ -142,8 +156,18 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
     await loadState(leagueId!); await refreshScores();
   });
 
-  if (fatal) return <main className="max-w-xl mx-auto mt-16 px-4"><div className="card p-6"><h1 className="hd text-4xl">Studio Head</h1><p className="text-mute mt-2">{fatal}</p></div></main>;
-  if (!s || !s.season || !draft) return <Loading label="Loading the league…" />;
+  if (fatal) return <main className="max-w-xl mx-auto mt-16 px-4"><div className="card p-6"><h1 className="hd text-4xl">Studio Head</h1><p className="text-mute mt-2">{fatal}</p>{live && <div className="mt-4"><Btn small onClick={live.leave}>Back to your leagues</Btn></div>}</div></main>;
+  if (!s) return <Loading label="Loading the league…" />;
+  if (!s.season || !draft) {
+    if (!live) return <Loading label="Loading the league…" />;
+    return (
+      <Shell route={tab} go={go} title="The waiting room"
+        sidebarTop={<div className="rounded-md border border-line bg-panel2 px-3 py-2"><p className="label !text-gold">Studio head</p><p className="font-display font-semibold leading-tight clamp1">{s.me?.name ?? 'Your Studio'}</p><p className="text-[11px] text-mute clamp1">{s.league.name}</p></div>}
+        sidebarBottom={<Btn small onClick={live.leave}>All my leagues</Btn>}>
+        <WaitingRoom s={s} leagueId={leagueId!} reload={() => loadState(leagueId!)} />
+      </Shell>
+    );
+  }
 
   const left = paused ? pausedLeft.current : deadline.current - now;
   const secs = Math.max(0, Math.ceil(left / 1000));
@@ -177,9 +201,9 @@ export function App({ route, go }: { route: Tab; go: (r: Route) => void }) {
           <p className="text-xs text-mute mt-1.5 num">{drafted ? `${fmtShort(s.season.startWeekend)} → ${fmtShort(s.matchweeks?.at(-1)?.weekendStart ?? s.season.startWeekend)}` : `${draft.picks.length} of ${draft.total} picks`}</p>
         </div>
       </>}
-      sidebarBottom={isDemo && <div className="flex flex-col gap-2"><p className="label">Demo controls</p>{demoBar}<p className="text-[11px] text-mute">Simulated results. Data resets when the server restarts.</p></div>}
+      sidebarBottom={isDemo ? <div className="flex flex-col gap-2"><p className="label">Demo controls</p>{demoBar}<p className="text-[11px] text-mute">Simulated results. Data resets when the server restarts.</p></div> : live ? <Btn small onClick={live.leave}>All my leagues</Btn> : undefined}
       footer={<footer className="text-xs text-mute leading-relaxed border-t border-line pt-3 max-w-3xl">
-        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 1, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated. This product uses the TMDB API but is not endorsed or certified by TMDB.
+        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}{isDemo ? 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 1, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated.' : 'Release dates come from TMDB and can still move. Box-office and review numbers are entered by your commissioner.'} This product uses the TMDB API but is not endorsed or certified by TMDB.
       </footer>}>
       {isDemo && tab === 'hub' && <div className="lg:hidden">{demoBar}</div>}
       {error && tab !== 'slate' && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{error}</p>}

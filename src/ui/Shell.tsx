@@ -1,9 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './Avatar';
+import { useAuth } from './Auth';
 import { useProfile } from './useProfile';
 
-export type Route = 'home' | 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
+export type Route = 'signin' | 'home' | 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
 export type NavItem = { id: Route; label: string; d: string };
 
 export const STUDIO_NAV: NavItem[] = [
@@ -80,6 +81,10 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
 }) {
   const [menu, setMenu] = useState(false);
   const { profile } = useProfile();
+  const auth = useAuth();
+  const accountBtn = (cls: string) => auth.configured && (auth.ready || !!auth.user) && (auth.user
+    ? <button type="button" onClick={() => { auth.signOut(); }} className={cls}>Sign out</button>
+    : <button type="button" onClick={() => go('signin')} aria-current={route === 'signin' ? 'page' : undefined} className={cls}>Sign in</button>);
   const who = profile ? { name: profile.displayName, sub: `@${profile.username}`, src: profile.photo } : { name: 'Create your profile', sub: 'Username and photo', src: null };
   const profileBtn = (cls: string, size: number) => (
     <button type="button" onClick={() => go('profile')} aria-current={route === 'profile' ? 'page' : undefined} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'}
@@ -116,6 +121,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
                 <div className="flex flex-col gap-4 w-[280px]">{sidebarTop}{sidebarBottom}</div>
               </Dropdown>
             )}
+            {accountBtn('pill px-4 py-1.5 text-sm font-semibold text-ink hover:bg-panel2')}
             {profileBtn('pill border border-line bg-panel2 pl-1.5 pr-4 py-1', 30)}
           </div>
         </div>
@@ -148,6 +154,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
           <div role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()} className="card rounded-b-none w-full max-h-[85vh] overflow-y-auto p-4 pb-[max(16px,env(safe-area-inset-bottom))] animate-rise">
             <div className="flex items-center justify-between"><h3 className="font-display font-semibold text-xl">All sections</h3><button type="button" aria-label="Close" className="text-mute" onClick={() => setMenu(false)}>✕</button></div>
             <div className="mt-3" onClick={() => setMenu(false)}>{profileBtn('w-full rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}</div>
+            {auth.configured && <div className="mt-2" onClick={() => setMenu(false)}>{accountBtn('w-full rounded-full border border-line px-4 py-2.5 text-left font-semibold hover:bg-panel2/60')}</div>}
             {[['The Studio', STUDIO_NAV], ['Cinema club', CLUB_NAV], ['Games', GAMES_NAV]].map(([label, items]) => (
               <div key={label as string} className="mt-3 flex flex-col gap-0.5"><p className="label px-3 mb-1">{label as string}</p>
                 {(items as NavItem[]).map((n) => (

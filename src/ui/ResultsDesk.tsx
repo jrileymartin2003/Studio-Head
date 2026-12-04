@@ -27,6 +27,7 @@ export function ResultsDesk({ leagueId }: { leagueId: string }) {
   const load = useCallback(async () => { try { setDesk(await api<DeskView>('GET', `/api/leagues/${leagueId}/desk`)); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); } }, [leagueId]);
   useEffect(() => { load(); }, [load]);
 
+  const tabs = desk && !desk.canEnterResults ? TABS.filter((x) => x.kind === 'projections') : TABS;
   const t = TABS.find((x) => x.kind === tab)!;
   const frozen = tab === 'projections' && !!desk?.projectionsLocked;
   const template = desk ? `title,tmdb_id,release_date,projection_musd\n${desk.films.map((f) => [csvCell(f.title), f.tmdbId, f.releaseDate ?? '', f.projectionMusd ?? ''].join(',')).join('\n')}` : '';
@@ -47,9 +48,10 @@ export function ResultsDesk({ leagueId }: { leagueId: string }) {
         <p className="text-sm text-mute">Real numbers come from you: no free feed carries projections or weekend grosses. Paste a CSV from a source you are allowed to use. Imports are all-or-nothing, and every bad line is listed. {desk.counts.withProjection} of {desk.films.length} films have a projection; {desk.counts.boxOfficeRows} weekend rows and {desk.counts.reviewRows} review snapshots are on file. New results score at the next Monday run.</p>
       </div>
       <div role="tablist" aria-label="What to import" className="flex flex-wrap gap-1.5">
-        {TABS.map((x) => <button key={x.kind} type="button" role="tab" aria-selected={tab === x.kind} onClick={() => { setTab(x.kind); setRes(null); setErr(null); setText(''); }} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tab === x.kind ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{x.name}</button>)}
+        {tabs.map((x) => <button key={x.kind} type="button" role="tab" aria-selected={tab === x.kind} onClick={() => { setTab(x.kind); setRes(null); setErr(null); setText(''); }} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${tab === x.kind ? 'bg-gold text-[color:var(--on-gold)] border-gold' : 'border-line hover:border-mute'}`}>{x.name}</button>)}
       </div>
       <p className="text-xs text-mute">{t.help}</p>
+      {!desk.canEnterResults && <p className="text-xs text-mute">Weekend results and review scores are entered by the site admin for every league, so you only set projections here.</p>}
       {tab === 'projections' && (
         <div className="flex flex-wrap items-center gap-2"><Btn small onClick={copyTemplate}>{copied ? 'Template copied' : 'Copy a template with every film'}</Btn><span className="text-xs text-mute">Fill in the projection_musd column and paste it back.</span></div>
       )}

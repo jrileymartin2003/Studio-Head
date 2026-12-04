@@ -15,3 +15,18 @@ services:
         sync: false   # you paste the token in the Render dashboard; never commit it
       - key: ANTHROPIC_API_KEY
         sync: false   # optional: personal reasons on Discover picks
+      # Real leagues and sign-in (see GO-LIVE.md). Leave these out to keep running the shared demo league.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false   # secret: server only
+      - key: NEXT_PUBLIC_SUPABASE_URL
+        sync: false   # baked in at build time: set before deploying
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY
+        sync: false
+      - key: NEXT_PUBLIC_AUTH_GOOGLE
+        sync: false   # 1 to show "Continue with Google"
+      - key: ADMIN_USER_IDS
+        sync: false   # your Supabase user id: only you can enter shared box-office results
+      - key: CRON_SECRET
+        sync: false   # any long random string; the scheduled jobs send it
