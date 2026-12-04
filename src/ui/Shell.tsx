@@ -31,6 +31,9 @@ export function Icon({ d }: { d: string }) {
 }
 
 
+const SMALL = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'in', 'on', 'to', 'for', 'at', 'by', '&']);
+const titleCase = (t: string) => t.trim().split(' ').map((w, i) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+
 /** A top-bar dropdown. Opens on click, closes on outside click, Escape or choosing an item. */
 function Dropdown({ label, active, items, route, go, off, align = 'left', panel, children }: {
   label: string; active: boolean; items?: NavItem[]; route?: Route; go?: (r: Route) => void; off?: (r: Route) => boolean; align?: 'left' | 'right'; panel?: boolean; children?: React.ReactNode;
@@ -91,7 +94,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     return () => window.removeEventListener('keydown', onKey);
   }, [menu]);
   const off = (id: Route) => disabled.includes(id);
-  const words = title.trim().split(' ');
+  const words = titleCase(title).split(' ');
   const tail = words.length > 1 ? ` ${words[words.length - 1]}` : '';
   const head = words.length > 1 ? words.slice(0, -1).join(' ') : title;
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
@@ -125,20 +128,10 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
         </header>
         <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-4 pb-28 lg:pb-10 lg:px-8 max-w-[1280px] w-full mx-auto flex flex-col gap-4">
           <section className="screen px-5 py-6 sm:px-9 sm:py-9" aria-label="Page title">
-            <p className="eyebrow">{route === 'profile' ? 'You' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Daily Matinee' : 'Cinema club'}</p>
             <h2 className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
           </section>
           {children}
           {footer}
-          <footer className="site-foot mt-6 px-6 py-7 flex flex-wrap items-center gap-x-10 gap-y-4">
-            <span className="grid place-items-center size-12 rounded-full bg-gold text-[color:var(--on-gold)] font-display font-black text-2xl" aria-hidden="true">S.</span>
-            <div><p className="label !text-cream">Studio Head</p><p className="text-sm text-cream/80">Draft the slate. Log the films. Play the matinee.</p></div>
-            <div className="flex gap-2 flex-wrap ml-auto">
-              <button type="button" className="pill bg-gold text-[color:var(--on-gold)] font-semibold text-sm px-4 py-1.5" onClick={() => go('hub')}>The Studio</button>
-              <button type="button" className="pill border border-cream/40 text-cream font-semibold text-sm px-4 py-1.5" onClick={() => go('diary')}>Cinema club</button>
-              <button type="button" className="pill border border-cream/40 text-cream font-semibold text-sm px-4 py-1.5" onClick={() => go('matinee')}>Matinee</button>
-            </div>
-          </footer>
         </main>
       </div>
 

@@ -8,10 +8,10 @@
   --gold: #f2b134; --on-gold: #2a1503; --curtain: #a31d2d; --imax: #5cc8ff; --ember: #ff7a3d; --cream: #f6ebd6; --up: #4ade80; --down: #ff7a6b;
   color-scheme: dark;
 }
-html, body { background-color: var(--bg); }
+html { background-color: var(--bg); }
+body { background-color: transparent; }
 body {
   margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
-  background-image: radial-gradient(ellipse 70% 320px at 50% -80px, rgba(242, 177, 52, .13), transparent 70%); background-repeat: no-repeat;
 }
 button, select, input { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
@@ -53,7 +53,7 @@ button, select, input { font: inherit; color: inherit; }
 .perf::after { right: -11px; }
 .glow { text-shadow: 0 0 10px rgba(242, 177, 52, .45); }
 
-@media (prefers-reduced-motion: reduce) { *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .screen::before { animation: none !important; } *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }
 
 /* Editorial display type: tall condensed caps, tight leading. */
 .font-display { font-family: 'Instrument Sans', system-ui, sans-serif; }
@@ -66,14 +66,32 @@ button, select, input { font: inherit; color: inherit; }
 
 /* IMAX screen: a rounded giant panel with a bloom of projector light and letterbox bars. */
 .screen {
-  position: relative; overflow: hidden; border-radius: 32px; isolation: isolate;
-  background: linear-gradient(90deg, rgba(8,2,4,.88), rgba(8,2,4,.45) 55%, rgba(8,2,4,.2)), linear-gradient(180deg, rgba(8,2,4,.35), rgba(8,2,4,.1) 40%, rgba(8,2,4,.65)), url('/cinema.jpg') center 38% / cover no-repeat, #0a0204;
+  position: relative; overflow: hidden; border-radius: 32px; isolation: isolate; background: #0a0204;
   border: 1px solid rgba(246, 235, 214, .12);
   box-shadow: 0 30px 80px -40px rgba(92, 200, 255, .35), inset 0 0 0 1px rgba(0, 0, 0, .4);
 }
-.screen::after { /* letterbox rule */
-  content: ''; position: absolute; left: 24px; right: 24px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0;
-  background: linear-gradient(90deg, transparent, var(--imax), transparent); opacity: .8;
+.screen > * { position: relative; z-index: 1; }
+/* A strip of film rolling through the projector, three frames per loop. */
+.screen::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; opacity: .5;
+  --hole: rgba(246, 235, 214, .75);
+  background:
+    repeating-linear-gradient(90deg, var(--hole) 0 16px, transparent 16px 34px) 0 9px / 816px 11px repeat-x,
+    repeating-linear-gradient(90deg, var(--hole) 0 16px, transparent 16px 34px) 0 calc(100% - 9px) / 816px 11px repeat-x,
+    linear-gradient(#070203, #070203) 0 0 / 100% 30px no-repeat,
+    linear-gradient(#070203, #070203) 0 100% / 100% 30px no-repeat,
+    linear-gradient(90deg, #4b2230 0 262px, #070203 262px 272px, #2c4a5e 272px 534px, #070203 534px 544px, #5a3a1c 544px 806px, #070203 806px 816px) 0 0 / 816px 100% repeat-x;
+  animation: film-roll 9s linear infinite, film-flicker 2.4s steps(1) infinite;
+}
+@keyframes film-roll {
+  to { background-position: -816px 9px, -816px calc(100% - 9px), 0 0, 0 100%, -816px 0; }
+}
+@keyframes film-flicker { 0%, 100% { opacity: .5; } 7% { opacity: .42; } 11% { opacity: .55; } 48% { opacity: .46; } 52% { opacity: .52; } 83% { opacity: .44; } }
+.screen::after {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent, var(--imax), transparent) 24px 100% / calc(100% - 48px) 3px no-repeat,
+    linear-gradient(90deg, rgba(8,2,4,.92), rgba(8,2,4,.55) 55%, rgba(8,2,4,.25));
 }
 .band { border-radius: 28px; padding: 20px; }
 .band-curtain { background: linear-gradient(160deg, #6d1423, #3a0f17); }
@@ -108,4 +126,10 @@ button, select, input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .reel-film { animation: none !important; width: 100%; }
   .reel-wheel { animation: none !important; left: calc(100% - var(--reel)); }
+}
+
+/* The cinema, behind everything: house lights down, fixed while the page scrolls. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8,2,4,.35), rgba(8,2,4,.15) 40%, rgba(8,2,4,.55)), url('/cinema.jpg') center 30% / cover no-repeat, #0a0204;
 }

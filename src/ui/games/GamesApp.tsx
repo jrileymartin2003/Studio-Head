@@ -6,6 +6,7 @@ import type { Route } from '../Shell';
 import { LEVELS, isLevel, logName, type Level } from '../../lib/games/level';
 import { Blackjack } from './Blackjack';
 import { DeepCut } from './DeepCut';
+import { GameCover } from './GameCover';
 import { GuessWho } from './GuessWho';
 import { PosterZoom } from './PosterZoom';
 import { SixDegrees } from './SixDegrees';
@@ -30,11 +31,12 @@ function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level
   const done = ready && log[today];
   const st = streak(log, today);
   return (
-    <button type="button" onClick={onOpen} className={`band ${TONE[i]} card-hover text-left flex flex-col gap-2 min-h-[220px] p-6 border border-cream/10`}>
-      <span className="flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
+    <button type="button" onClick={onOpen} className={`band ${TONE[i]} card-hover relative overflow-hidden text-left flex flex-col gap-2 min-h-[260px] p-6 border border-cream/10`}>
+      <GameCover id={g.id} />
+      <span className="relative flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
         {ready && st.current > 0 && <span className="label">🔥 {st.current}</span>}</span>
-      <span className={`hd text-5xl mt-auto ${ACCENT[i]}`}>{g.name}</span>
-      <span className="text-sm opacity-80 max-w-sm">{g.blurb}</span>
+      <span className={`hd text-4xl xl:text-5xl mt-auto relative max-w-[56%] ${ACCENT[i]}`}>{g.name}</span>
+      <span className="text-sm opacity-80 max-w-[54%] relative">{g.blurb}</span>
     </button>
   );
 }
