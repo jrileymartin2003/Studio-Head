@@ -32,7 +32,7 @@ function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level
   const done = ready && log[today];
   const st = streak(log, today);
   return (
-    <button type="button" onClick={onOpen} className={`group band ${TONE[i]} ${lit ? 'lit' : ''} card-hover relative overflow-hidden text-left flex flex-col gap-2 min-h-[260px] p-6 border border-cream/10`}>
+    <button type="button" onClick={onOpen} className={`group band ${TONE[i]} ${lit ? 'lit' : ''} card-hover relative overflow-hidden text-left flex flex-col gap-2 min-h-[260px] p-6 border border-white/10`}>
       <GameCover id={g.id} onPosters={setLit} />
       <span className="relative flex items-center justify-between gap-2"><span className={`label ${done ? '!text-good' : '!text-gold'}`}>{done ? (done.won ? 'Played today ✓' : 'Played today') : 'Today’s reel is ready'}</span>
         {ready && st.current > 0 && <span className="label">🔥 {st.current}</span>}</span>

@@ -127,37 +127,38 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
   useEffect(() => { curRef.current?.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }, [p.pickNo]);
   const low = p.secs <= 10;
   return (
-    <section className={`card marquee overflow-hidden py-3 ${p.myTurn ? '!border-gold' : ''}`} aria-live="polite" aria-label="Draft pick marquee">
-      <div className="flex flex-col lg:flex-row">
-        <div className="p-3 sm:p-4 lg:w-[300px] shrink-0 border-b lg:border-b-0 lg:border-r border-line flex flex-col gap-2">
-          <p className="label">{draft.complete ? 'Draft complete' : `Round ${Math.floor(p.pickNo / season.draftOrder.length) + 1} of ${season.rounds} · Pick ${p.pickNo + 1} of ${draft.total}`}</p>
-          <p className="hd text-4xl leading-tight">{draft.complete ? 'Rosters are set' : p.paused ? 'Practice draft paused' : p.myTurn ? 'You’re on the clock' : `${p.teamName(draft.onTheClock!)} is picking`}</p>
-          {!draft.complete ? (
-            <>
-              <div>
-                <div className="flex justify-between items-baseline"><span className="label">Pick timer</span><span className={`num text-lg font-semibold ${low ? 'text-bad' : ''}`}>{p.paused ? 'Paused' : fmtClock(p.secs)}</span></div>
-                <div className="h-1.5 rounded bg-white/10 mt-1 overflow-hidden"><div className={`h-full transition-[width] duration-200 ease-linear ${low ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${p.pct}%` }} /></div>
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                {p.canPause && <Btn small kind={p.paused ? 'gold' : undefined} onClick={p.togglePause}>{p.paused ? 'Resume draft' : 'Pause draft'}</Btn>}
-                <Btn small onClick={p.autoPickMe} disabled={!p.myTurn || p.busy || p.paused}>Auto-pick for me</Btn>
-                <Btn small onClick={p.draftRest} disabled={p.busy || p.paused}>Auto-draft the rest</Btn>
-              </div>
-            </>
-          ) : <div><Btn kind="gold" small onClick={p.goHub}>Go to the hub</Btn></div>}
-        </div>
-        <ol className="scroll-x flex gap-2 p-3 sm:p-4 flex-1 min-w-0 items-stretch">
+    <section className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] items-stretch" aria-live="polite" aria-label="Draft pick marquee">
+      <div className={`island-card p-5 flex flex-col gap-3 ${p.myTurn ? 'ring-1 ring-[#d9ab70]/60' : ''}`}>
+        <p className="label">{draft.complete ? 'Draft complete' : `Round ${Math.floor(p.pickNo / season.draftOrder.length) + 1} of ${season.rounds} · Pick ${p.pickNo + 1} of ${draft.total}`}</p>
+        <p className="hd text-4xl leading-tight">{draft.complete ? 'Rosters are set' : p.paused ? 'Practice draft paused' : p.myTurn ? 'You’re on the clock' : `${p.teamName(draft.onTheClock!)} is picking`}</p>
+        {!draft.complete ? (
+          <>
+            <div className="mt-auto">
+              <div className="flex justify-between items-baseline"><span className="label">Pick timer</span><span className={`num text-2xl font-medium ${low ? 'text-bad' : ''}`}>{p.paused ? 'Paused' : fmtClock(p.secs)}</span></div>
+              <div className="h-1 rounded-full bg-white/10 mt-2 overflow-hidden"><div className={`h-full rounded-full transition-[width] duration-200 ease-linear ${low ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${p.pct}%` }} /></div>
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              {p.canPause && <Btn small kind={p.paused ? 'gold' : undefined} onClick={p.togglePause}>{p.paused ? 'Resume draft' : 'Pause draft'}</Btn>}
+              <Btn small onClick={p.autoPickMe} disabled={!p.myTurn || p.busy || p.paused}>Auto-pick for me</Btn>
+              <Btn small onClick={p.draftRest} disabled={p.busy || p.paused}>Auto-draft the rest</Btn>
+            </div>
+          </>
+        ) : <div className="mt-auto"><Btn kind="gold" small onClick={p.goHub}>Go to the hub</Btn></div>}
+      </div>
+      <div className="island-card min-w-0 p-3 sm:p-4 flex flex-col gap-2">
+        <p className="label px-1">Draft order</p>
+        <ol className="scroll-x flex gap-3 min-w-0 items-start pb-1">
           {items.map((ix) => {
             const teamId = teamForPick(ix + 1, season.draftOrder, resolveRules(s.league).snake);
             const done = ix < p.pickNo;
             const cur = ix === p.pickNo && !draft.complete;
             const movie = done ? p.poolById.get(draft.picks[ix].movieId)?.movie ?? null : null;
             return (
-              <li key={ix} ref={cur ? curRef : undefined} className={`animate-rise shrink-0 w-[148px] rounded-md border p-2 flex flex-col gap-1.5 ${cur ? 'border-gold bg-gold/[.07]' : 'border-line bg-panel2/50'} ${done ? '' : 'opacity-80'}`}>
-                <p className="flex justify-between label"><span className="num">#{ix + 1}</span><span className={`clamp1 ml-2 ${teamId === s.me?.id ? '!text-gold' : ''}`}>{p.teamName(teamId)}</span></p>
-                {movie ? (
-                  <div className="flex items-center gap-2"><Poster title={movie.title} posterPath={movie.posterPath} className="w-7" /><span className="font-display font-semibold text-[13px] leading-tight line-clamp-3">{movie.title}</span></div>
-                ) : <p className={`text-xs ${cur ? 'text-gold font-semibold' : 'text-mute'}`}>{cur ? 'On the clock' : 'Up next'}</p>}
+              <li key={ix} ref={cur ? curRef : undefined} className={`animate-rise shrink-0 w-[104px] flex flex-col gap-1.5 ${done || cur ? '' : 'opacity-60'}`}>
+                {movie ? <Poster title={movie.title} posterPath={movie.posterPath} year={movie.releaseDate?.slice(0, 4)} className="w-full !rounded-xl shadow-[0_14px_30px_-12px_rgba(0,0,0,.9)]" />
+                  : <div className={`w-full aspect-[2/3] rounded-xl grid place-items-center text-center px-2 text-xs ${cur ? 'bg-[#d9ab70]/10 ring-1 ring-[#d9ab70]/70 text-gold font-semibold' : 'bg-white/[.04] border border-dashed border-white/10 text-mute'}`}>{cur ? 'On the clock' : 'Up next'}</div>}
+                <p className="text-[11px] leading-tight"><span className="num text-mute">#{ix + 1}</span> <span className={`font-semibold ${teamId === s.me?.id ? 'text-gold' : 'text-ink'}`}>{p.teamName(teamId)}</span></p>
+                {movie && <p className="text-[11px] text-mute leading-tight line-clamp-2 -mt-1">{movie.title}</p>}
               </li>
             );
           })}
@@ -237,7 +238,7 @@ function FullBoard({ s, poolById, snake }: { s: LeagueState; poolById: Map<strin
                 const ix = r * n + (snake && r % 2 ? n - 1 - c : c);
                 const m = draft.picks[ix] ? poolById.get(draft.picks[ix].movieId)?.movie : null;
                 const cur = ix === draft.picks.length && !draft.complete;
-                return <td key={c} className={`rounded px-2 py-1.5 align-top h-11 ${cur ? 'border border-gold bg-gold/10' : m ? (season.draftOrder[c] === s.me?.id ? 'bg-gold/10' : 'bg-panel2') : 'bg-white/[.03]'}`}><span className="num text-mute">{ix + 1}</span> {m && <span className="font-medium">{m.title}</span>}</td>;
+                return <td key={c} className={`rounded px-2 py-1.5 align-top h-11 ${cur ? 'border border-gold bg-gold/10' : m ? (season.draftOrder[c] === s.me?.id ? 'bg-gold/10' : 'bg-panel2') : 'bg-white/[.03]'}`}><span className="flex items-start gap-2">{m && <Poster title={m.title} posterPath={m.posterPath} className="w-7" />}<span className="min-w-0"><span className="num text-mute block">{ix + 1}</span>{m && <span className="font-medium line-clamp-2">{m.title}</span>}</span></span></td>;
               })}
             </tr>
           ))}

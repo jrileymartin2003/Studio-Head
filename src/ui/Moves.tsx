@@ -1,4 +1,5 @@
 'use client';
+import { Poster } from './Atoms';
 import { useCallback, useEffect, useState } from 'react';
 import type { MovesView } from '../server/moves';
 import { api, ApiError } from './api';
@@ -72,7 +73,7 @@ export function Moves({ leagueId, onChange }: { leagueId: string; onChange: () =
         {v.listed.length === 0 && <p className="text-sm text-mute">Nothing listed. Films appear here when a manager late-drops them.</p>}
         {v.listed.map((l) => (
           <div key={l.movieId} className="rounded-lg border border-line bg-panel2 p-3 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-center">
-            <div className="min-w-0"><p className="font-medium clamp1">{l.title} <span className="label">· {l.category}</span></p><p className="text-xs text-mute">Dropped by {l.dropper}. Claims resolve at Monday’s scoring run. If several studios claim it, the one with the fewest points gets it.</p></div>
+            <div className="min-w-0 flex items-start gap-3"><Poster title={l.title} posterPath={l.posterPath} year={l.releaseDate?.slice(0, 4)} className="w-10" /><div className="min-w-0"><p className="font-medium clamp1">{l.title} <span className="label">· {l.category}</span></p><p className="text-xs text-mute">Dropped by {l.dropper}. Claims resolve at Monday’s scoring run. If several studios claim it, the one with the fewest points gets it.</p></div></div>
             {l.myClaim ? <span className="label !text-gold">Your claim is in</span> : (
               <div className="flex flex-wrap gap-2">
                 <select aria-label={`Film to give up for ${l.title}`} className={`${input} sm:w-56`} value={give[l.movieId] ?? ''} onChange={(e) => setGive({ ...give, [l.movieId]: e.target.value })}>

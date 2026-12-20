@@ -1,12 +1,28 @@
 'use client';
 import { useAuth } from './Auth';
 import type { Route } from './Shell';
+import { useEffect, useState } from 'react';
 import { Poster } from './Atoms';
+
+const HERO = [['Dune: Part Three', '2026'], ['Avengers: Doomsday', '2026'], ['Werwulf', '2026']] as const;
+/** Real poster art for the hero collage, looked up through the app's TMDB route. Falls back to generated art. */
+function useHeroPosters() {
+  const [paths, setPaths] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    let live = true;
+    HERO.forEach(([t, y]) => {
+      fetch(`/api/games/poster?title=${encodeURIComponent(t)}&year=${y}`).then((r) => (r.ok ? r.json() : null))
+        .then((j) => { if (live && j?.posterPath) setPaths((p) => ({ ...p, [t]: j.posterPath })); }).catch(() => {});
+    });
+    return () => { live = false; };
+  }, []);
+  return paths;
+}
 
 const PILL = 'pill px-5 py-2.5 font-semibold text-sm transition-[filter] hover:brightness-110';
 const Go = ({ to, go, kind = 'gold', children }: { to: Route; go: (r: Route) => void; kind?: 'gold' | 'ember' | 'ghost'; children: React.ReactNode }) => (
   <button type="button" onClick={() => go(to)}
-    className={`${PILL} ${kind === 'gold' ? 'bg-gold text-[color:var(--on-gold)]' : kind === 'ember' ? 'bg-ember text-[#2a0f03]' : 'border border-current'}`}>{children}</button>
+    className={`${PILL} ${kind === 'gold' ? 'bg-gold text-[color:var(--on-gold)]' : kind === 'ember' ? 'bg-ember text-[#1a1208]' : 'border border-current'}`}>{children}</button>
 );
 
 const STEPS = [
@@ -18,6 +34,7 @@ const STEPS = [
 /** Landing page: a full-bleed IMAX screen, then banded sections for each side of the app. */
 export function Home({ go }: { go: (r: Route) => void }) {
   const auth = useAuth();
+  const pp = useHeroPosters();
   return (
     <div className="min-h-screen">
       <header className="sticky top-[max(10px,env(safe-area-inset-top))] z-30 px-3 sm:px-8 pt-[max(10px,env(safe-area-inset-top))] max-w-[1280px] mx-auto grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -47,9 +64,9 @@ export function Home({ go }: { go: (r: Route) => void }) {
             </div>
           </div>
           <div className="relative h-[340px] sm:h-[420px] hidden sm:block" aria-hidden="true">
-            <div className="absolute left-[4%] top-[14%] w-[34%] -rotate-[8deg] float-b drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Werwulf" year="2026" className="w-full rounded-xl" /></div>
-            <div className="absolute right-[2%] top-[6%] w-[34%] rotate-[7deg] float-c drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Avengers: Doomsday" year="2026" className="w-full rounded-xl" /></div>
-            <div className="absolute left-[30%] top-[2%] w-[40%] float-a drop-shadow-[0_40px_50px_rgba(0,0,0,.8)]"><Poster title="Dune: Part Three" year="2026" className="w-full rounded-xl ring-1 ring-white/15" /></div>
+            <div className="absolute left-[4%] top-[14%] w-[34%] -rotate-[8deg] float-b drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Werwulf" year="2026" posterPath={pp.Werwulf} className="w-full rounded-xl" /></div>
+            <div className="absolute right-[2%] top-[6%] w-[34%] rotate-[7deg] float-c drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Avengers: Doomsday" year="2026" posterPath={pp['Avengers: Doomsday']} className="w-full rounded-xl" /></div>
+            <div className="absolute left-[30%] top-[2%] w-[40%] float-a drop-shadow-[0_40px_50px_rgba(0,0,0,.8)]"><Poster title="Dune: Part Three" year="2026" posterPath={pp['Dune: Part Three']} className="w-full rounded-xl ring-1 ring-white/15" /></div>
             <div className="absolute left-0 bottom-[10%] island !rounded-2xl px-4 py-3 float-c">
               <p className="text-[11px] text-mute">Your pick · round 1</p>
               <p className="font-semibold text-sm">Dune: Part Three</p>
@@ -66,7 +83,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
           <h2 id="how-h" className="hd text-5xl sm:text-7xl mt-2">Three reels. <span className="accent-gold">One champion.</span></h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map(([n, t, d]) => (
-              <li key={n} className="rounded-xl bg-black/25 border border-cream/15 p-5">
+              <li key={n} className="rounded-xl bg-black/25 border border-white/10 p-5">
                 <span className="hd text-5xl accent-ember">{n}</span>
                 <h3 className="hd text-3xl mt-2">{t}</h3>
                 <p className="text-sm text-cream/80 mt-2">{d}</p>
@@ -78,11 +95,11 @@ export function Home({ go }: { go: (r: Route) => void }) {
         <div className="grid gap-5 lg:grid-cols-2">
           <section className="band band-cream px-6 py-10 sm:px-10" aria-labelledby="club-h">
             <p className="eyebrow">Cinema club</p>
-            <h2 id="club-h" className="hd text-5xl sm:text-6xl mt-2">Every film you’ve <span className="accent-ember !text-[#c2410c]">seen.</span></h2>
+            <h2 id="club-h" className="hd text-5xl sm:text-6xl mt-2">Every film you’ve <span className="accent-ember !text-[#8a5a1f]">seen.</span></h2>
             <p className="mt-4 text-sm max-w-md">Log a diary, keep a watchlist and a Top 10, get discovery picks, see your year in film and compare tastes with friends.</p>
-            <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className={`${PILL} bg-[#0b1517] text-cream`}>Open your diary</button><button type="button" onClick={() => go('discover')} className={`${PILL} border border-[#0b1517]`}>Discover</button></div>
+            <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className={`${PILL} bg-[#17141a] text-cream`}>Open your diary</button><button type="button" onClick={() => go('discover')} className={`${PILL} border border-[#17141a]`}>Discover</button></div>
           </section>
-          <section className="band px-6 py-10 sm:px-10 bg-[#0b1c26] border border-imax/30" aria-labelledby="play-h">
+          <section className="band px-6 py-10 sm:px-10 band-night border" aria-labelledby="play-h">
             <p className="eyebrow !text-imax">Daily Matinee</p>
             <h2 id="play-h" className="hd text-5xl sm:text-6xl mt-2">Five games. <span className="accent-imax">New every day.</span></h2>
             <p className="mt-4 text-sm max-w-md text-cream/80">Six Degrees, Guess Who, Box Office Blackjack, Deep Cut and Poster Zoom, each on Easy, Medium and Cinephile.</p>
@@ -90,11 +107,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
           </section>
         </div>
 
-        <footer className="site-foot px-6 sm:px-10 py-8 flex flex-wrap items-center gap-x-10 gap-y-4">
-          <span className="grid place-items-center size-14 rounded-full bg-gold text-[color:var(--on-gold)] hd text-3xl" aria-hidden="true">S.</span>
-          <div><p className="hd text-3xl">Studio Head</p><p className="text-sm text-cream/80">Draft the slate. Log the films. Play the matinee.</p></div>
-          <p className="text-xs text-cream/70 sm:ml-auto max-w-sm">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-        </footer>
+        <p className="text-xs text-mute text-center py-6">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
       </main>
     </div>
   );

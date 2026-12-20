@@ -15,7 +15,7 @@ export function Poster({ title, posterPath, year, className = 'w-8' }: { title: 
   const h = hue(title);
   return (
     <div className={`shrink-0 relative overflow-hidden rounded-[4px] aspect-[2/3] [container-type:inline-size] ${className}`} aria-hidden="true"
-      style={url ? undefined : { background: `linear-gradient(165deg, hsl(${h} 38% 26%) 0%, hsl(${(h + 40) % 360} 42% 11%) 100%)` }}>
+      style={url ? undefined : { background: `linear-gradient(165deg, hsl(${h} 16% 24%) 0%, hsl(${(h + 40) % 360} 14% 9%) 100%)` }}>
       {url ? <img src={url} alt="" className="absolute inset-0 w-full h-full object-cover" /> : (
         <>
           <div className="absolute inset-[5%] rounded-[2px] border border-white/10" />

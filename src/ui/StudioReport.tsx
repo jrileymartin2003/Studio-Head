@@ -1,4 +1,5 @@
 'use client';
+import { Poster } from './Atoms';
 import { useMemo, useState } from 'react';
 import type { AwardOptions } from '../lib/awards';
 import { buildReport, type StudioStats } from '../lib/report';
@@ -36,7 +37,9 @@ function Card({ s, meId }: { s: StudioStats; meId: string | null }) {
                 <span className="num w-12 text-right">{f1(g.points)}</span></li>
             ))}</ul>
           </div>
-          <p className="text-xs text-mute">{s.best && <>Best: {s.best.title} ({f1(s.best.points)}). </>}{s.worst && <>Worst: {s.worst.title} ({f1(s.worst.points)}).</>}</p>
+          <div className="flex flex-wrap gap-4">{([['Best', s.best], ['Worst', s.worst]] as const).map(([k, b]) => b && (
+            <div key={k} className="flex items-center gap-2.5 min-w-0"><Poster title={b.title} posterPath={b.posterPath} className="w-9" /><div className="min-w-0"><p className="label">{k}</p><p className="text-sm font-medium clamp1">{b.title}</p><p className="text-xs text-mute num">{f1(b.points)} pts</p></div></div>
+          ))}</div>
         </>
       )}
     </div>

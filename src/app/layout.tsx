@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: 'Studio Head', description: 'Draft up
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <head><meta name="theme-color" content="#040a0c" /></head>
+      <head><meta name="theme-color" content="#0b0a0c" /></head>
       <body>{children}</body>
     </html>
   );

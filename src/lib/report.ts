@@ -16,8 +16,8 @@ export interface StudioStats {
   talentRate: number | null; // share of scored films at Beat or better
   tiers: Record<TierKey, number>;
   genres: Array<{ category: string; points: number }>;
-  best: { title: string; points: number } | null;
-  worst: { title: string; points: number } | null;
+  best: { title: string; points: number; posterPath?: string | null } | null;
+  worst: { title: string; points: number; posterPath?: string | null } | null;
   spread: number;
   consistency: Consistency | null;
   draftDelta: number | null; // points above or below what the same draft rounds earn league-wide
@@ -61,8 +61,8 @@ export function buildReport(race: RaceView, opts: AwardOptions = DEFAULT_AWARD_O
       talentRate: films.length ? films.filter((f) => f.score!.tier && ['beat', 'smash', 'breakout'].includes(f.score!.tier.key)).length / films.length : null,
       tiers,
       genres: [...genre].map(([category, points]) => ({ category, points: r1(points) })).sort((a, b) => b.points - a.points),
-      best: sorted[0] ? { title: sorted[0].title, points: sorted[0].score!.total } : null,
-      worst: sorted.length > 1 ? { title: sorted[sorted.length - 1].title, points: sorted[sorted.length - 1].score!.total } : null,
+      best: sorted[0] ? { title: sorted[0].title, points: sorted[0].score!.total, posterPath: sorted[0].posterPath ?? null } : null,
+      worst: sorted.length > 1 ? { title: sorted[sorted.length - 1].title, points: sorted[sorted.length - 1].score!.total, posterPath: sorted[sorted.length - 1].posterPath ?? null } : null,
       spread: r1(spread),
       consistency: films.length >= 3 ? (spread < 25 ? 'Steady' : spread < 45 ? 'Streaky' : 'Boom or bust') : null,
       draftDelta: films.length ? r1(delta) : null,

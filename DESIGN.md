@@ -1,18 +1,18 @@
 # Studio Head: design tokens
 
-## Current direction (Dec 2026): blockbuster colour grade
-Replaces the red-velvet / IMAX look below. Token *names* are unchanged so every screen picks it up.
-- **Colour:** teal-black night `--bg #040a0c`, panels `#0b1619` / `#102125`, line `#1d3237`, ink `#eaf2f0`, mute `#93abad`.
-  `--gold` is now the ember key light `#ff8a3d` (primary action, your team, points); `--imax` is the teal flare `#3fd6cb`; `--ember` `#ffb36b`; `--curtain` `#ff5b32`.
-- **Type:** Archivo Variable for everything. Titles (`.hd`) set at width 125%, weight 800, like an opening credit; `<em>` is ember, not italic. IBM Plex Mono for numbers.
-- **Screens (`.screen`):** letterboxed frame with an anamorphic lens-flare streak that drifts slowly, a warm ember spill bottom-right and soft grain. No film strip, no curtain photo.
-- **Light surfaces:** `.ticket` and `.band-cream` are a cool "silver screen" (`#e9efed`) with a teal-to-ember top line, replacing cream paper and awning stripes.
-- **Edges:** `.awning-top` and `.marquee` are hairlines of projector light (teal to ember).
-- **Shape:** cards 14px, bands 18px, screens 20px; buttons stay pills.
-- **Motion:** custom ease-out `cubic-bezier(.23,1,.32,1)`; every button scales to .97 on press; card lift only on real hover devices; new picks rise with a short blur. All off under reduced motion.
-- **Islands:** navigation floats. Desktop: three glass pills (logo, sections, account) detached from the edges (`.island`); dropdowns are glass cards (`.island-card`) that pop in. Phone: a floating top pill and a floating bottom tab island; the active tab is an ember-tinted pill (`.nav-on`).
-- **Floating:** cards carry layered shadows; the home hero has a drifting collage of tilted posters and glass stat chips (`.float-a/b/c`, off under reduced motion).
-- **Background:** CSS only: teal projector haze from the top, ember spill below, vignette and grain. `public/cinema.jpg` is no longer used.
+## Current direction (Dec 2026): late-night screening, floating glass islands
+Token *names* are unchanged from the first design so every screen picks it up.
+- **Colour:** warm near-black `--bg #0b0a0c`, smoked panels `#161518` / `#1e1d21`, line `#2b292e`, ivory ink `#f2ede6`, mute `#a49e96`.
+  `--gold` is a muted tungsten `#d9ab70` (primary action, your team, points); `--imax` a cool moonlight `#a9b8c9`; `--ember` soft amber `#e3b08a`; up/down `#8fcaa3` / `#e3887a`. No neon, no glows.
+- **Type:** Archivo Variable for everything. Titles (`.hd`) at normal width, weight 600, tight tracking (-0.035em). IBM Plex Mono for numbers.
+- **Islands:** navigation floats. Desktop: three smoked-glass pills (logo, sections, account), `.island`; dropdowns are glass cards (`.island-card`) that pop in. Phone: a floating top pill and a floating bottom tab island. Active item: an ivory-tinted pill (`.nav-on`).
+- **Cards:** `.card` is smoked glass (blur 16px, hairline white border, radius 22px, layered shadow).
+- **Screens (`.screen`):** a dark room lit by one warm lamp to the right, a cool spill opposite, vignette and fine grain; the lamp drifts very slowly.
+- **Greenlight Room:** the pick panel is two floating glass cards: "on the clock" with the timer, and the draft order as a strip of poster tiles.
+- **Posters:** shown wherever a film appears (draft grid, draft order strip, full draft board, slate, season race, claim list, studio report best/worst, home hero via `/api/games/poster`). Guessing games stay poster-free on purpose. Generated fallback art is desaturated to fit the palette.
+- **Light surfaces:** `.ticket` (matchup) and `.band-cream` are ivory programme cards under a warm lamp.
+- **Home:** no footer card; the TMDB attribution stays as a plain line.
+- **Motion:** custom ease-out `cubic-bezier(.23,1,.32,1)`; buttons scale to .97 on press; card lift only on real hover devices; dropdowns pop with a short blur; hero posters drift. All off under reduced motion.
 
 ---
 

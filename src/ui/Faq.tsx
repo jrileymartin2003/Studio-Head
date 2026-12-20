@@ -59,7 +59,7 @@ export function Faq() {
         </div>
       )}
       <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Help and frequently asked questions" onClick={() => setOpen((o) => !o)}
-        className="grid place-items-center size-14 rounded-full bg-gold text-[color:var(--on-gold)] shadow-[0_10px_30px_-6px_rgba(0,0,0,.7),0_0_0_4px_rgba(242,177,52,.18)] hover:scale-105 transition-transform">
+        className="grid place-items-center size-14 rounded-full bg-gold text-[color:var(--on-gold)] shadow-[0_10px_30px_-6px_rgba(0,0,0,.7),0_0_0_4px_rgba(217,171,112,.18)] hover:scale-105 transition-transform">
         <svg viewBox="0 0 40 40" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 16h30v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V16z" /><path d="M5 16l-1.5-7 28-4 1.5 7M11 11l4 5M19 10l4 6M27 8.5l4 6" />
           <path d="M17 24.5a3.2 3.2 0 1 1 4.6 2.9c-1 .6-1.6 1.2-1.6 2.3" /><circle cx="20" cy="32.4" r=".6" fill="currentColor" />
