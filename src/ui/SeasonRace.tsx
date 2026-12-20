@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import type { RaceFilm, RaceView } from '../server/seasonBoard';
 import { Poster } from './Atoms';
+import { CountUp } from './motion/CountUp';
 import { f1, fmtGross } from './format';
 
 const MODE: Record<string, string> = { balanced: 'Balanced', box_heavy: 'Box-office heavy', critics_choice: 'Critics heavy' };
@@ -49,7 +50,7 @@ export function SeasonRace({ v, meId }: { v: RaceView | null; meId: string | nul
                   <span className="font-semibold clamp1">{t.teamName}{t.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
                   {t.best && <span className="block text-xs text-mute clamp1">Best film: {t.best}{t.bonus > 0 && ` · includes ${f1(t.bonus)} award bonus`}</span>}
                 </span>
-                <span className="num text-2xl font-semibold text-gold glow">{f1(t.total)}</span>
+                <CountUp value={t.total} format={f1} className="num text-2xl font-semibold text-gold glow" />
                 <span aria-hidden="true" className="text-mute">{isOpen ? '▾' : '▸'}</span>
               </button>
               {isOpen && <ul className="px-3 pb-2">{t.films.map((f) => <Film key={f.movieId} f={f} />)}</ul>}

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Avatar } from './Avatar';
 import { useAuth } from './Auth';
 import { useProfile } from './useProfile';
+import { RevealScope, useSplitReveal } from './motion/Reveal';
 
 export type Route = 'signin' | 'home' | 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
 export type NavItem = { id: Route; label: string; d: string };
@@ -62,7 +63,7 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
       </button>
       {open && (
         <div className={`absolute top-full pt-3 z-40 animate-pop ${align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}>
-        <div className={`island-card ${panel ? 'p-4' : 'p-2 min-w-[230px]'}`}>
+        <div data-lenis-prevent className={`island-card ${panel ? 'p-4' : 'p-2 min-w-[230px]'}`}>
           {panel ? children : (items ?? []).map((n) => (
             <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
               className={`w-full flex items-center gap-3 rounded-full px-4 py-2 text-left text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'nav-on' : 'text-ink hover:bg-white/[.06]'}`}><Icon d={n.d} />{n.label}</button>
@@ -104,6 +105,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
   const head = words.length > 1 ? words.slice(0, -1).join(' ') : title;
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
   const inBar = bar.some((n) => n.id === route);
+  const titleRef = useSplitReveal<HTMLHeadingElement>(title);
   return (
     <div className="min-h-screen">
       <header className="hidden lg:block sticky top-3 z-30 px-8 pt-3" aria-label="Primary">
@@ -134,13 +136,13 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
           <h1 className="hd text-xl glow whitespace-nowrap"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
           <div className="flex items-center gap-3">{mobileInfo ?? <p className="label">{route === 'profile' ? 'Profile' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Games' : 'Cinema club'}</p>}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
         </header>
-        <main className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-5 lg:pt-8 pb-32 lg:pb-12 lg:px-8 max-w-[1280px] w-full mx-auto flex flex-col gap-4">
+        <RevealScope as="main" className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-5 lg:pt-8 pb-32 lg:pb-12 lg:px-8 max-w-[1280px] w-full mx-auto flex flex-col gap-4">
           <section className="screen px-5 py-6 sm:px-9 sm:py-9" aria-label="Page title">
-            <h2 className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
+            <h2 key={title} ref={titleRef} className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
           </section>
           {children}
           {footer}
-        </main>
+        </RevealScope>
       </div>
 
       <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] island !rounded-[26px] grid gap-1 p-1.5" aria-label="Views">
@@ -153,7 +155,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
 
       {menu && (
         <div className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end pb-[env(safe-area-inset-bottom)]" onClick={() => setMenu(false)}>
-          <div role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()} className="island-card m-3 w-full max-h-[85vh] overflow-y-auto p-4 animate-rise">
+          <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()} className="island-card m-3 w-full max-h-[85vh] overflow-y-auto p-4 animate-rise">
             <div className="flex items-center justify-between"><h3 className="font-display font-semibold text-xl">All sections</h3><button type="button" aria-label="Close" className="text-mute" onClick={() => setMenu(false)}>✕</button></div>
             <div className="mt-3" onClick={() => setMenu(false)}>{profileBtn('w-full rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}</div>
             {auth.configured && <div className="mt-2" onClick={() => setMenu(false)}>{accountBtn('w-full rounded-full border border-line px-4 py-2.5 text-left font-semibold hover:bg-panel2/60')}</div>}

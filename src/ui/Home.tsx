@@ -1,8 +1,30 @@
 'use client';
 import { useAuth } from './Auth';
 import type { Route } from './Shell';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Poster } from './Atoms';
+import Magnet from './bits/Magnet';
+import SplitText from './bits/SplitText';
+import SpotlightCard from './bits/SpotlightCard';
+import { CountUp } from './motion/CountUp';
+import { gsap, reduced, useGSAP } from './motion/gsap';
+import { RevealScope, useSplitReveal } from './motion/Reveal';
+
+/** Scroll choreography for the hero: posters drift at different depths and the copy eases back as you scroll past. */
+function useHeroScroll() {
+  const ref = useRef<HTMLElement>(null);
+  useGSAP(() => {
+    if (reduced()) return;
+    const st = { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 };
+    gsap.utils.toArray<HTMLElement>('[data-depth]').forEach((el) => {
+      gsap.to(el, { yPercent: -Number(el.dataset.depth) * 60, ease: 'none', scrollTrigger: st });
+    });
+    gsap.to('[data-hero-copy]', { y: 60, autoAlpha: 0.25, ease: 'none', scrollTrigger: st });
+    gsap.from('[data-hero-in]', { autoAlpha: 0, y: 40, scale: 0.94, duration: 1.3, ease: 'expo.out', stagger: 0.12, delay: 0.25 });
+  }, { scope: ref });
+  return ref;
+}
+
 
 const HERO = [['Dune: Part Three', '2026'], ['Avengers: Doomsday', '2026'], ['Werwulf', '2026']] as const;
 /** Real poster art for the hero collage, looked up through the app's TMDB route. Falls back to generated art. */
@@ -35,6 +57,9 @@ const STEPS = [
 export function Home({ go }: { go: (r: Route) => void }) {
   const auth = useAuth();
   const pp = useHeroPosters();
+  const hero = useHeroScroll();
+  const heroH = useSplitReveal<HTMLHeadingElement>('home', { delay: 0.15, stagger: 0.07 });
+  const howH = useSplitReveal<HTMLHeadingElement>('how');
   return (
     <div className="min-h-screen">
       <header className="sticky top-[max(10px,env(safe-area-inset-top))] z-30 px-3 sm:px-8 pt-[max(10px,env(safe-area-inset-top))] max-w-[1280px] mx-auto grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -52,41 +77,44 @@ export function Home({ go }: { go: (r: Route) => void }) {
         </div>
       </header>
 
-      <main className="px-[max(16px,env(safe-area-inset-left))] sm:px-8 pt-6 max-w-[1280px] mx-auto flex flex-col gap-6 pb-10">
-        <section className="screen px-6 py-12 sm:px-14 sm:py-20 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] items-center" aria-labelledby="home-h">
-          <div>
+      <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-8 pt-6 max-w-[1280px] mx-auto flex flex-col gap-6 pb-10">
+        <section ref={hero} className="screen px-6 py-12 sm:px-14 sm:py-20 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] items-center" aria-labelledby="home-h">
+          <div data-hero-copy>
             <p className="eyebrow">Now showing</p>
-            <h1 id="home-h" className="hd text-[52px] sm:text-7xl lg:text-[78px] mt-3">Run your own <span className="accent-ember">studio.</span> <span className="accent-imax">Big screen</span> <span className="accent-gold">rules.</span></h1>
-            <p className="mt-6 max-w-xl text-base sm:text-lg text-cream/85">A fantasy league for movie fans. Draft the year’s releases, chase opening weekends, keep a film diary and play the daily matinee games.</p>
+            <h1 ref={heroH} id="home-h" className="hd text-[52px] sm:text-7xl lg:text-[78px] mt-3">Run your own <span className="accent-ember">studio.</span> <span className="accent-imax">Big screen</span> <span className="accent-gold">rules.</span></h1>
+            <SplitText tag="p" text="A fantasy league for movie fans. Draft the year’s releases, chase opening weekends, keep a film diary and play the daily matinee games." splitType="words" effect="blur" delay={18} duration={0.9} trigger="load" textAlign="left" className="mt-6 max-w-xl text-base sm:text-lg text-cream/85" />
             <div className="mt-8 flex flex-wrap gap-3">
-              <Go to="draft" go={go}>Start drafting</Go>
+              <Magnet magnetStrength={4} maxOffset={10}><Go to="draft" go={go}>Start drafting</Go></Magnet>
               <Go to="matinee" go={go} kind="ghost">Play today’s matinee</Go>
             </div>
           </div>
           <div className="relative h-[340px] sm:h-[420px] hidden sm:block" aria-hidden="true">
-            <div className="absolute left-[4%] top-[14%] w-[34%] -rotate-[8deg] float-b drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Werwulf" year="2026" posterPath={pp.Werwulf} className="w-full rounded-xl" /></div>
-            <div className="absolute right-[2%] top-[6%] w-[34%] rotate-[7deg] float-c drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Avengers: Doomsday" year="2026" posterPath={pp['Avengers: Doomsday']} className="w-full rounded-xl" /></div>
-            <div className="absolute left-[30%] top-[2%] w-[40%] float-a drop-shadow-[0_40px_50px_rgba(0,0,0,.8)]"><Poster title="Dune: Part Three" year="2026" posterPath={pp['Dune: Part Three']} className="w-full rounded-xl ring-1 ring-white/15" /></div>
-            <div className="absolute left-0 bottom-[10%] island !rounded-2xl px-4 py-3 float-c">
+            <div data-hero-in data-depth="0.5" className="absolute left-[4%] top-[14%] w-[34%] -rotate-[8deg]"><div className="float-b drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Werwulf" year="2026" posterPath={pp.Werwulf} className="w-full rounded-xl" /></div></div>
+            <div data-hero-in data-depth="0.8" className="absolute right-[2%] top-[6%] w-[34%] rotate-[7deg]"><div className="float-c drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Avengers: Doomsday" year="2026" posterPath={pp['Avengers: Doomsday']} className="w-full rounded-xl" /></div></div>
+            <div data-hero-in data-depth="0.25" className="absolute left-[30%] top-[2%] w-[40%]"><div className="float-a drop-shadow-[0_40px_50px_rgba(0,0,0,.8)]"><Poster title="Dune: Part Three" year="2026" posterPath={pp['Dune: Part Three']} className="w-full rounded-xl ring-1 ring-white/15" /></div></div>
+            <div data-hero-in data-depth="1.1" className="absolute left-0 bottom-[10%] island !rounded-2xl px-4 py-3">
               <p className="text-[11px] text-mute">Your pick · round 1</p>
               <p className="font-semibold text-sm">Dune: Part Three</p>
             </div>
-            <div className="absolute right-0 bottom-[2%] island !rounded-2xl px-4 py-3 float-b">
+            <div data-hero-in data-depth="1.4" className="absolute right-0 bottom-[2%] island !rounded-2xl px-4 py-3">
               <p className="text-[11px] text-mute">Matchweek 3</p>
-              <p className="font-semibold text-sm"><span className="text-[color:var(--up)]">Win · +3</span> <span className="num text-mute">48.6–41.2</span></p>
+              <p className="font-semibold text-sm"><span className="text-[color:var(--up)]">Win · +3</span> <span className="num text-mute"><CountUp value={48.6} format={(n) => n.toFixed(1)} />–<CountUp value={41.2} format={(n) => n.toFixed(1)} /></span></p>
             </div>
           </div>
         </section>
 
         <section className="band band-curtain px-6 py-10 sm:px-12 sm:py-14" aria-labelledby="how-h">
           <p className="eyebrow">How it works</p>
-          <h2 id="how-h" className="hd text-5xl sm:text-7xl mt-2">Three reels. <span className="accent-gold">One champion.</span></h2>
+          <h2 ref={howH} id="how-h" className="hd text-5xl sm:text-7xl mt-2">Three reels. <span className="accent-gold">One champion.</span></h2>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {STEPS.map(([n, t, d]) => (
-              <li key={n} className="rounded-xl bg-black/25 border border-white/10 p-5">
-                <span className="hd text-5xl accent-ember">{n}</span>
-                <h3 className="hd text-3xl mt-2">{t}</h3>
-                <p className="text-sm text-cream/80 mt-2">{d}</p>
+              <li key={n} data-reveal>
+                <SpotlightCard spotlightColor="#d9ab70" intensity={0.12} borderGlow={0.45} spotlightSize={260} className="h-full rounded-xl border border-white/10 p-5"
+                  style={{ '--spotlight-card-surface': 'rgba(0,0,0,.25)', '--spotlight-card-shadow': 'none' } as React.CSSProperties}>
+                  <span className="hd text-5xl accent-ember">{n}</span>
+                  <h3 className="hd text-3xl mt-2">{t}</h3>
+                  <p className="text-sm text-cream/80 mt-2">{d}</p>
+                </SpotlightCard>
               </li>
             ))}
           </ol>
@@ -108,7 +136,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
         </div>
 
         <p className="text-xs text-mute text-center py-6">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
-      </main>
+      </RevealScope>
     </div>
   );
 }

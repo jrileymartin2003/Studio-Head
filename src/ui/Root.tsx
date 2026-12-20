@@ -13,6 +13,7 @@ const GamesApp = dynamic(() => import('./games/GamesApp').then((m) => m.GamesApp
 import { Loading } from './Loading';
 import { Faq } from './Faq';
 import { Home } from './Home';
+import { SmoothScroll, scrollToTop } from './motion/SmoothScroll';
 import { ProfileApp } from './profile/ProfileApp';
 import type { Route } from './Shell';
 
@@ -27,7 +28,7 @@ const fromHash = (): Loc => {
 
 /** One app, one sidebar: The Studio (fantasy league) and Cinema club. The URL hash keeps your place on refresh. */
 export function Root() {
-  return <AuthProvider><Routes /><Faq /></AuthProvider>;
+  return <SmoothScroll><AuthProvider><Routes /><Faq /></AuthProvider></SmoothScroll>;
 }
 
 function SignInPage({ go }: { go: (r: Route) => void }) {
@@ -47,7 +48,7 @@ function Routes() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const go = useCallback((r: Route) => { window.location.hash = r; window.scrollTo(0, 0); }, []);
+  const go = useCallback((r: Route) => { window.location.hash = r; scrollToTop(); }, []);
   if (!loc) return null;
   const { route, payload, join } = loc;
   if (route === 'home') return <Home go={go} />;
