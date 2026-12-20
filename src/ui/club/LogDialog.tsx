@@ -23,7 +23,7 @@ export function LogDialog({ movie, existing, onSave, onRemove, onClose }: { movi
   }, [onClose]);
   const sub = [movie.year, movie.director, movie.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · ');
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={`Log ${movie.title}`} onClick={(e) => e.stopPropagation()} className="card w-full sm:max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-5 rounded-b-none sm:rounded-b-lg animate-rise">
         <div className="flex gap-3">
           <Poster title={movie.title} posterPath={movie.posterPath} year={movie.year} className="w-20" />

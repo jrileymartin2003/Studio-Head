@@ -14,10 +14,9 @@
     "films": "node --import tsx scripts/fetch-film-data.ts"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
-    "@fontsource/ibm-plex-mono": "^5.3.0",
-    "@fontsource/instrument-sans": "^5.3.0",
-    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@gsap/react": "^2.1.2",
     "@supabase/supabase-js": "^2.120.0",
     "gsap": "^3.15.1",

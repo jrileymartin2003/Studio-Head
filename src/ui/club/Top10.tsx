@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { TOP_N } from '../../lib/club';
 import type { ClubMovie, DiaryEntry } from '../../lib/club';
-import { Btn, Poster } from '../Atoms';
+import { Btn, Poster, XMark } from '../Atoms';
 import { StarText } from './Stars';
 import { ShareDialog } from './ShareDialog';
 import type { Top10Api } from './useTop10';
@@ -31,7 +31,7 @@ export function Top10({ top, entries }: { top: Top10Api; entries: DiaryEntry[] }
                 <div className="flex items-center gap-1 shrink-0">
                   <button type="button" aria-label={`Move ${m.title} up`} disabled={i === 0} onClick={() => top.move(i, -1)} className="size-8 rounded-md border border-line text-mute hover:text-ink hover:border-mute disabled:opacity-30 disabled:cursor-not-allowed">▲</button>
                   <button type="button" aria-label={`Move ${m.title} down`} disabled={i === top.items.length - 1} onClick={() => top.move(i, 1)} className="size-8 rounded-md border border-line text-mute hover:text-ink hover:border-mute disabled:opacity-30 disabled:cursor-not-allowed">▼</button>
-                  <button type="button" aria-label={`Remove ${m.title}`} onClick={() => top.remove(i)} className="size-8 rounded-md border border-line text-mute hover:text-bad hover:border-bad">✕</button>
+                  <button type="button" aria-label={`Remove ${m.title}`} onClick={() => top.remove(i)} className="size-8 rounded-md border border-line text-mute hover:text-bad hover:border-bad"><XMark /></button>
                 </div>
               </>
             ) : (
@@ -89,11 +89,11 @@ function Picker({ top, entries, initialRank, onClose }: { top: Top10Api; entries
   const pick = (m: ClubMovie) => { top.add(m, rank); onClose(); };
   const list: ClubMovie[] = tab === 'diary' ? fromDiary : found.filter((m) => !onList.has(m.key));
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Add to your Top 10" onClick={(e) => e.stopPropagation()} className="card w-full sm:max-w-lg max-h-[88vh] flex flex-col p-4 sm:p-5 rounded-b-none sm:rounded-b-lg animate-rise">
         <div className="flex items-center justify-between gap-3">
           <h3 className="hd text-3xl">Add to your Top 10</h3>
-          <button type="button" aria-label="Close" onClick={onClose} className="text-mute hover:text-ink">✕</button>
+          <button type="button" aria-label="Close" onClick={onClose} className="text-mute hover:text-ink"><XMark /></button>
         </div>
         <label className="mt-3 flex items-center gap-2 text-sm"><span className="label">Place at rank</span>
           <select value={rank} onChange={(e) => setRank(Number(e.target.value))} className="rounded-md border border-line bg-panel2 px-2 py-1 num">

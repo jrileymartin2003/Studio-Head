@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { PollRow, PollView, Rating } from '../lib/awards';
 
 const RATING: Record<Rating, string> = {
-  Called: 'bg-gold/25 text-gold', Safe: 'bg-good/20 text-good', Likely: 'bg-good/10 text-good', Lean: 'bg-white/10 text-fg', 'Toss-up': 'bg-bad/15 text-bad',
+  Called: 'bg-gold/25 text-gold', Safe: 'bg-good/20 text-good', Likely: 'bg-good/10 text-good', Lean: 'bg-ink/10 text-fg', 'Toss-up': 'bg-bad/15 text-bad',
 };
 const move = (m: number | null) => (m == null || m === 0 ? null : <span className={m > 0 ? 'text-good' : 'text-bad'}>{m > 0 ? '▲' : '▼'}{Math.abs(m)}</span>);
 
@@ -11,13 +11,13 @@ function Row({ r, meId }: { r: PollRow; meId: string | null }) {
   const [open, setOpen] = useState(false);
   const lead = r.contenders[0];
   return (
-    <li className="rounded-lg border border-line bg-panel2">
+    <li className="border-b border-line">
       <button type="button" className="w-full flex items-center gap-3 px-3 py-2.5 text-left" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className="flex-1 min-w-0">
           <span className="block font-semibold clamp1">{r.name}</span>
           <span className="block text-xs text-mute clamp1">{lead.nominee.label}{r.kind === 'film' && <> · {lead.nominee.ownerId === meId ? 'yours' : lead.nominee.ownerName}</>}{lead.nominee.ownerId === meId && r.kind === 'manager' && ' · you'}</span>
         </span>
-        <span className="num text-lg font-semibold text-gold">{lead.probability}%</span>
+        <span className="num text-lg font-semibold">{lead.probability}%</span>
         <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${RATING[r.rating]}`}>{r.rating}</span>
       </button>
       {r.alert && <p className="px-3 pb-2 text-xs text-gold" role="status">{r.alert}</p>}
@@ -52,7 +52,7 @@ export function AwardsPoll({ v, meId }: { v: PollView | null; meId: string | nul
       {groups.map(([title, list]) => list.length > 0 && (
         <div key={title} className="mb-3 last:mb-0">
           <p className="label mb-1.5">{title}</p>
-          <ul className="grid gap-2">{list.map((r) => <Row key={r.id} r={r} meId={meId} />)}</ul>
+          <ul className="border-t border-ink">{list.map((r) => <Row key={r.id} r={r} meId={meId} />)}</ul>
         </div>
       ))}
     </section>

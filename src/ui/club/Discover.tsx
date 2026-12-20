@@ -81,7 +81,7 @@ export function Discover({ entries, ready, watch, openLog, goDiary }: { entries:
                 <p className="text-xs text-mute num">{[r.year, r.director, r.studio].filter(Boolean).join(' · ')}</p>
                 {r.cast && r.cast.length > 0 && <p className="text-xs text-mute clamp1">With {r.cast.slice(0, 3).join(', ')}</p>}
               </div>
-              {r.genres.length > 0 && <p className="flex flex-wrap gap-1">{r.genres.slice(0, 3).map((g) => <span key={g} className="rounded-[4px] bg-white/5 px-1.5 label">{g}</span>)}</p>}
+              {r.genres.length > 0 && <p className="flex flex-wrap gap-1">{r.genres.slice(0, 3).map((g) => <span key={g} className="rounded-[4px] bg-ink/5 px-1.5 label">{g}</span>)}</p>}
               <p className="text-sm leading-snug">{r.why}</p>
               <div className="mt-auto pt-1 flex flex-wrap items-center gap-2">
                 <Btn small kind="gold" onClick={() => openLog(r)}>Seen it? Log</Btn>

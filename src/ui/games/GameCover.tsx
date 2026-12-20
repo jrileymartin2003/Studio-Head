@@ -76,7 +76,7 @@ export function GameCover({ id, onPosters }: { id: string; onPosters?: (has: boo
         <>
           <div className="absolute inset-0 flex animate-rise">
             {posters.map((u, i) => (
-              <div key={i} className="flex-1 min-w-0 h-full bg-black/40 border-l border-black/50 first:border-l-0 overflow-hidden">
+              <div key={i} className="flex-1 min-w-0 h-full bg-ink/50 border-l border-black/50 first:border-l-0 overflow-hidden">
                 {u && <img src={u} alt="" loading="lazy" className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105" />}
               </div>
             ))}

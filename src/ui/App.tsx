@@ -197,7 +197,7 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
         </div>
         <div>
           <p className="label mb-1.5">Season 1 · {drafted ? `week ${Math.min(played + 1, total)} of ${total}` : 'casting'}</p>
-          <div className="h-1.5 rounded bg-white/10 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${drafted ? (played / total) * 100 : (draft.picks.length / draft.total) * 100}%` }} /></div>
+          <div className="h-1.5 rounded bg-ink/10 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-300" style={{ width: `${drafted ? (played / total) * 100 : (draft.picks.length / draft.total) * 100}%` }} /></div>
           <p className="text-xs text-mute mt-1.5 num">{drafted ? `${fmtShort(s.season.startWeekend)} → ${fmtShort(s.matchweeks?.at(-1)?.weekendStart ?? s.season.startWeekend)}` : `${draft.picks.length} of ${draft.total} picks`}</p>
         </div>
       </>}

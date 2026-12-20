@@ -57,22 +57,21 @@ export function ServicePicker({ services, region, toggle, setRegion, only, setOn
 }) {
   return (
     <section className="band band-curtain sm:p-7" aria-label="Your streaming services">
-      <p className="eyebrow">Ways to view</p>
-      <h3 className="hd text-4xl sm:text-5xl mt-1">Where do you <span className="accent-gold">watch?</span></h3>
-      <p className="text-sm text-cream/80 mt-2 max-w-2xl">Pick the services you have. Films on your watchlist that stream on them get a Watch button. Streaming services don’t let other sites sign in to your account, so that button opens the film’s watch page, where one click takes you to the service.</p>
+      <h3 className="hd text-4xl sm:text-5xl">Where do you <span className="accent-gold">watch?</span></h3>
+      <p className="text-sm text-ink/80 mt-2 max-w-2xl">Pick the services you have. Films on your watchlist that stream on them get a Watch button. Streaming services don’t let other sites sign in to your account, so that button opens the film’s watch page, where one click takes you to the service.</p>
       <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Streaming services you have">
         {SERVICES.map((s) => {
           const on = services.includes(s.key);
           return <button key={s.key} type="button" aria-pressed={on} onClick={() => toggle(s.key)}
-            className={`pill border px-4 py-1.5 text-sm font-semibold transition-colors ${on ? 'bg-gold border-gold text-[color:var(--on-gold)]' : 'border-white/15 text-cream hover:border-cream'}`}>{on ? '✓ ' : ''}{s.label}</button>;
+            className={`pill border px-4 py-1.5 text-sm font-semibold transition-colors ${on ? 'bg-gold border-gold text-[color:var(--on-gold)]' : 'border-ink/15 text-ink hover:border-cream'}`}>{on ? '✓ ' : ''}{s.label}</button>;
         })}
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-        <label className="flex items-center gap-2"><span className="label !text-cream/70">Region</span>
-          <select value={region} onChange={(e) => setRegion(e.target.value)} className="pill border border-white/15 bg-black/30 px-3 py-1 text-sm">
+        <label className="flex items-center gap-2"><span className="label !text-ink/70">Region</span>
+          <select value={region} onChange={(e) => setRegion(e.target.value)} className="pill border border-ink/15 bg-ink/50 px-3 py-1 text-sm">
             {REGIONS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
           </select></label>
-        <label className={`flex items-center gap-2 ${services.length ? '' : 'opacity-50'}`}><input type="checkbox" disabled={!services.length} checked={only && services.length > 0} onChange={(e) => setOnly(e.target.checked)} className="accent-[#d9ab70]" /><span>Only show films I can stream now</span></label>
+        <label className={`flex items-center gap-2 ${services.length ? '' : 'opacity-50'}`}><input type="checkbox" disabled={!services.length} checked={only && services.length > 0} onChange={(e) => setOnly(e.target.checked)} className="accent-gold" /><span>Only show films I can stream now</span></label>
       </div>
     </section>
   );

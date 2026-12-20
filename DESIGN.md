@@ -1,83 +1,57 @@
-# Studio Head: design tokens
+# Studio Head: design system
 
-## Current direction (Dec 2026): late-night screening, floating glass islands
-Token *names* are unchanged from the first design so every screen picks it up.
-- **Colour:** warm near-black `--bg #0b0a0c`, smoked panels `#161518` / `#1e1d21`, line `#2b292e`, ivory ink `#f2ede6`, mute `#a49e96`.
-  `--gold` is a muted tungsten `#d9ab70` (primary action, your team, points); `--imax` a cool moonlight `#a9b8c9`; `--ember` soft amber `#e3b08a`; up/down `#8fcaa3` / `#e3887a`. No neon, no glows.
-- **Type:** Archivo Variable for everything. Titles (`.hd`) at normal width, weight 600, tight tracking (-0.035em). IBM Plex Mono for numbers.
-- **Islands:** navigation floats. Desktop: three smoked-glass pills (logo, sections, account), `.island`; dropdowns are glass cards (`.island-card`) that pop in. Phone: a floating top pill and a floating bottom tab island. Active item: an ivory-tinted pill (`.nav-on`).
-- **Cards:** `.card` is smoked glass (blur 16px, hairline white border, radius 22px, layered shadow).
-- **Screens (`.screen`):** a dark room lit by one warm lamp to the right, a cool spill opposite, vignette and fine grain; the lamp drifts very slowly.
-- **Greenlight Room:** the pick panel is two floating glass cards: "on the clock" with the timer, and the draft order as a strip of poster tiles.
-- **Posters:** shown wherever a film appears (draft grid, draft order strip, full draft board, slate, season race, claim list, studio report best/worst, home hero via `/api/games/poster`). Guessing games stay poster-free on purpose. Generated fallback art is desaturated to fit the palette.
-- **Light surfaces:** `.ticket` (matchup) and `.band-cream` are ivory programme cards under a warm lamp.
-- **Home:** no footer card; the TMDB attribution stays as a plain line.
-- **Motion:** custom ease-out `cubic-bezier(.23,1,.32,1)`; buttons scale to .97 on press; card lift only on real hover devices; dropdowns pop with a short blur; hero posters drift. All off under reduced motion.
+## Direction (Dec 2026): The Issue
+Studio Head is set like a film magazine you play. Each screen is a spread in the current issue: huge set type, posters as the photography, captions and hairline rules doing the organising. It replaces the earlier dark "cinema lobby" looks (red velvet, then late-night glass), which are retired.
 
----
+Token *names* are unchanged from the first design, so every screen picks the system up through CSS variables in `src/app/globals.css`. Tailwind colours resolve through `color-mix`, so opacity modifiers (`bg-ink/10`, `bg-gold/[.06]`) work on every token.
 
-## Previous direction (kept for reference)
+## Colour
+Restrained-to-committed: uncoated stock, true black ink, and one ultramarine that owns whole fields.
 
-Direction: a classic movie studio. Red velvet and marquee gold for the chrome, a cream paper ticket stub for the matchup, awning stripes on headers. You are the studio head; the screens are your screens. Posters carry their own color.
-
-## Navigation
-- **One sidebar, no home page.** Two labelled groups: The Studio (Box office, Greenlight room, My slate) and Cinema club (Diary, Watchlist, Top 10, Discover, Year in film, Compare). The URL hash (`#hub`, `#draft`, `#slate`, `#diary`, ...) keeps your place.
-- **Phone:** bottom bar shows the current side's main tabs plus Menu, which opens a sheet listing every section.
-- **Desktop (1024px and up): fixed left sidebar, 232px.** Awning stripe on top, "Studio Head / Est. 2026" wordmark, a nameplate (studio head / team / league), season progress, three destinations (Box office, Greenlight room, My slate), demo controls at the bottom.
-
-## Color
 | Token | Value | Use |
 |---|---|---|
-| `bg` | `#170A0D` | page canvas (backstage dark) |
-| `panel` | `#2B1217` | velvet cards, sidebar |
-| `panel2` | `#371A20` | inputs, hover rows |
-| `line` | `#4D2B32` | borders and dividers |
-| `ink` | `#F6EBD6` | primary text (warm cream) |
-| `mute` | `#C2A78F` | secondary text, labels |
-| `gold` | `#F2B134` | marquee bulbs, ranks, points, primary action |
-| `on-gold` | `#2A1503` | text on gold buttons |
-| `curtain` | `#A31D2D` | awning stripes, accents |
-| `up` / `down` | `#4ADE80` / `#FF7A6B` | gains/wins vs losses/IR (only ever good or bad) |
+| `--bg` | `#f4f4f1` | page stock (neutral white, not cream) |
+| `--panel` | `#ffffff` | inserts (`.card`), dropdown sheets |
+| `--panel2` | `#ebebe6` | inputs, quiet fills |
+| `--line` | `#d4d3cc` | hairline rules and insert edges |
+| `--ink` | `#0e0e0d` | text, heavy rules, ink buttons |
+| `--mute` | `#5f5e58` | captions, secondary text (5.9:1 on stock) |
+| `--gold` | `#2433ff` | **ultramarine accent**: primary action, your team, active marks, the cover field |
+| `--on-gold` | `#ffffff` | text on ultramarine |
+| `--up` / `--down` | `#0b7a3e` / `#d12a10` | wins/gains vs losses/IR only |
 
-**Ticket scope (`.ticket`)** swaps tokens to paper: panel `#F3E7CE`, panel2 `#EADCBC`, line `#CDB88F`, ink `#2A1810`, mute `#7B6650`, gold `#8F5300`, up `#15803D`, down `#B42318`. Used for the weekly matchup only.
+Rules: figures are printed in ink, not accent. Headlines are one colour (the old two-tone last word is retired: `.hd .accent-*` inherits). Ultramarine marks *you* and *what to do next*.
 
-## Typography
-| Role | Family | Fallback |
-|---|---|---|
-| Display (titles, headers) | Instrument Serif 400 (+ italic accents) | Georgia, serif |
-| Deco / labels | Instrument Sans | system-ui |
-| UI | Instrument Sans | system-ui, sans-serif |
-| Numbers (grosses, points, timers) | IBM Plex Mono, tabular figures | ui-monospace |
+## Surfaces
+- **Stock:** the page. No glows, gradients, grain or glass.
+- **Insert (`.card`, `.band-cream`):** white, 1px hairline edge, square corners, no shadow.
+- **Black spread (`.band-curtain`, `.spread`):** `#0e0e0d` with tokens re-scoped (ink becomes stock, accent becomes white). Used for "Now showing" on the slate, the Cinema club feature, game covers, the phone contents sheet.
+- **Cover field (`.field`, `.ticket`, `.band-night`):** ultramarine with white type. The home cover, matchups, game covers.
+- **Rules:** `.screen` (page head) ends on a 3px ink rule; `.awning-top` / `.marquee` give an insert a 1px ink top edge; lists are ruled tables (`border-t border-ink` on the list, `border-b border-line` per row), never boxes inside boxes.
+- **Corners:** square everywhere (Tailwind radii are 0). Only `rounded-full` remains for pills: buttons, chips, avatars.
 
-Fonts load from Google Fonts, so the first load needs internet; fallbacks apply offline.
+## Type
+- **Display:** Bricolage Grotesque (variable; `opsz` 96, width 88%, weight 700, tracking -0.03em, leading .94). Class `.hd`. Page heads `clamp(48px, 7.4vw, 112px)`; the home nameplate fills the measure at ~19.6vw.
+- **Standfirst:** `.standfirst`, Bricolage at text optical size, 19-22px, for the one-paragraph intro under a big headline.
+- **Section heading:** `.eyebrow` is now a small headline (Bricolage 22px bold), used for headings inside inserts. No kickers above headlines.
+- **Text:** Geist Variable, 15px/1.5.
+- **Figures:** Geist Mono, tabular (`.num`), for scores, money, timers and dates only.
+- **Captions:** `.label`, Geist 11px uppercase, tracked .05em, mute.
 
-## Studio motifs
-- **Awning** (`.awning-top`): red and cream stripe along the top edge of the sidebar, ticket and standings card.
-- **Marquee** (`.marquee`): rows of gold bulbs above and below the draft ticker; they twinkle (2.4s, disabled under reduced motion).
-- **Ticket stub** (`.ticket` + `.perf`): cream card, dashed perforation with notch circles, "Admit one · № 0004" header.
-- **Screens, not slots.** Active slots are "Screen 1" to "Screen N", one per genre plus Flex (set by the commissioner). Bench is "Backlot 1"... Genre chips: gold action, orange comedy, teal drama, purple horror/thriller, blue sci-fi/fantasy.
-- **Concession-stand motif.** Reserved for the "Casting needs" and standings flavor copy; no concession numbers affect scoring.
-- **"Theatre numbers" means screen numbers and ticket numbers only.** No real theater counts or concession revenue are shown, because none are in the data.
+## Navigation
+- **Desktop masthead:** sticky stock bar with a hairline under it. Wordmark left; The Studio and Cinema club as text dropdowns plus Daily Matinee in the middle; Season/About, sign in and the profile on the right. Active section = 2px underline. Dropdowns are white sheets with an ink edge listing destinations in the display face.
+- **Page head:** a folio line (section, today's date) on a hairline, then the page title at display size on the heavy rule.
+- **Phone:** slim masthead (wordmark, status, avatar); a bottom bar with an ultramarine tick over the active item and a Contents button that opens a full-screen black contents sheet set in display type.
 
-## Spacing and shape
-4px base. Cards pad 16 (12 on phone), radius 8; buttons and inputs 6; chips and poster corners 4. Side gutter 16 minimum.
-
-## Posters
-Always 2:3 (`aspect-ratio`, `object-fit: cover`). Real TMDB poster when present, otherwise generated typographic art with a title-derived hue. Sizes: 32 dense rows, 56 to 72 cards, 120 draft grid, 200 detail sheet.
+## Components
+- **Buttons:** pills. Primary = ultramarine fill (hover: ink). Secondary = ink outline at 30% (hover: full ink). On the cover field, primary is a white pill with ultramarine text.
+- **Chips:** genre = hairline box caption; IR = red fill with white text.
+- **Posters:** shown wherever a film appears; square corners, no shadow. Missing art is a flat colour plate with the title in the display face. Posters arrive with a bottom-up clip-path wipe (`.poster-in`).
+- **Icons:** one stroke set (1.6-1.8px, round caps). No emoji or glyph icons; close/remove uses `XMark`.
 
 ## Motion
-150ms ease-out for hover and focus; new picks rise in over 200ms; pick timer bar turns `down` under 10s. Everything respects `prefers-reduced-motion`.
-
-## Where this spec bends to the game rules
-- Snake draft with eight picks per studio, so no budgets; "Casting needs" tracks required categories.
-- Gold on a movie means projected opening weekend.
-- Promotion and relegation zones are styling only.
-- Critics % and audience % are used instead of any named review site.
-- Box office is labeled simulated until a licensed feed is connected.
-
-## IMAX restyle (editorial theatre)
-- Type: Instrument Serif for headlines (sentence case, italic accent words), Instrument Sans for text and labels, IBM Plex Mono for numbers. Fonts are bundled via @fontsource (no Google Fonts request).
-- Every page opens with a `.screen` hero: rounded 32px panel, velvet-curtain folds, projector bloom (`--imax` blue, `--ember` orange) and a letterbox rule. The last word of the title is accented gold; `.eyebrow` shows "+ SECTION".
-- Shapes: cards 20px, bands 28px, buttons/nav items are pills (`rounded-full`). Tailwind radii are remapped in `tailwind.config.js`.
-- Bands: `.band-curtain`, `.band-cream`; footer `.site-foot` is burgundy with the yellow "S." mark.
-- New tokens: `--imax`, `--ember`, `--cream`.
+One grammar, ease `cubic-bezier(.16,1,.3,1)`:
+- **Page turn:** route changes run through the View Transitions API: the old spread lifts and blurs out, the new one rises in; the masthead holds still.
+- **Headlines** rise word by word out of a mask (`useSplitReveal`). Inserts lift in as they scroll into view (`RevealScope`).
+- **Home cover:** the nameplate rises in and tightens as you scroll; the poster strip wipes in and slides sideways with scroll; the Cinema club spread carries a running ticker of titles.
+- Lenis smooth scroll on pointer devices. Everything is off under `prefers-reduced-motion`.

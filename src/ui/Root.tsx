@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AuthProvider } from './Auth';
 import { ClubApp } from './club/ClubApp';
 import type { ClubRoute } from './club/ClubApp';
@@ -35,7 +36,7 @@ function SignInPage({ go }: { go: (r: Route) => void }) {
   const auth = useAuth();
   return (
     <Shell route="hub" go={go} title="Sign in">
-      {auth.user ? <div className="card p-6 max-w-md"><p>You’re signed in as <b>{auth.user.email ?? 'your account'}</b>.</p><button type="button" className="pill bg-gold text-[color:var(--on-gold)] px-5 py-2 font-semibold text-sm mt-4" onClick={() => go('hub')}>Open The Studio</button></div> : <SignIn next="hub" />}
+      {auth.user ? <div className="card p-6 max-w-md"><p>You’re signed in as <b>{auth.user.email ?? 'your account'}</b>.</p><button type="button" className="pill bg-ink text-bg px-5 py-2.5 font-medium text-sm mt-4" onClick={() => go('hub')}>Open The Studio</button></div> : <SignIn next="hub" />}
     </Shell>
   );
 }
@@ -48,7 +49,13 @@ function Routes() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  const go = useCallback((r: Route) => { window.location.hash = r; scrollToTop(); }, []);
+  // Route changes turn the page: a View Transition when the browser has one, an instant swap otherwise.
+  const go = useCallback((r: Route) => {
+    const turn = () => { window.location.hash = r; setLoc(fromHash()); scrollToTop(); };
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) doc.startViewTransition(() => flushSync(turn));
+    else turn();
+  }, []);
   if (!loc) return null;
   const { route, payload, join } = loc;
   if (route === 'home') return <Home go={go} />;

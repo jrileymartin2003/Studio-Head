@@ -14,7 +14,7 @@ import { Result } from './Result';
 import { Extras } from './Spotlight';
 import { useGameLog } from './useGameLog';
 
-const TONE = { right: 'bg-[#2f6f3a]/55 border-[#6fbf6f]', close: 'bg-[#a8801f]/45 border-[#e0b441]', wrong: 'bg-panel2 border-line' } as const;
+const TONE = { right: 'bg-good/15 border-good', close: 'bg-[#f5c84c]/35 border-[#a87a00]', wrong: 'bg-panel2 border-line' } as const;
 const WORD = { right: 'Right', close: 'Close', wrong: 'Wrong' } as const;
 
 export function GuessWho({ go, level = 'medium' }: { go: (r: Route) => void; level?: Level }) {

@@ -55,8 +55,7 @@ export function SignIn({ next, note }: { next?: string; note?: string }) {
   return (
     <div className="card p-6 sm:p-8 max-w-md w-full mx-auto flex flex-col gap-4">
       <div>
-        <p className="eyebrow">Studio pass</p>
-        <h2 className="hd text-4xl mt-1">Sign in to <span className="accent-gold">play</span></h2>
+        <h2 className="hd text-4xl">Sign in to <span className="accent-gold">play</span></h2>
         <p className="text-sm text-mute mt-2">{note ?? 'An account saves your studios and lets friends join your league. The games, Cinema club and your profile work without one.'}</p>
       </div>
       {googleEnabled && (

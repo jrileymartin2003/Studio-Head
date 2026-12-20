@@ -5,7 +5,7 @@ import { studioToClub, tasteHint } from '../lib/clubExtras';
 import { genreNeeds, requiredGenres, teamForPick } from '../lib/draft';
 import { assignDefaultLineup } from '../lib/lineup';
 import { CATEGORIES, resolveRules, rosterSize, type Category, type Movie } from '../lib/types';
-import { Btn, Chip, directorOf, IrBadge, leadOf, Poster } from './Atoms';
+import { Btn, Chip, directorOf, IrBadge, leadOf, Poster, XMark } from './Atoms';
 import { useDiary } from './club/useDiary';
 import { useWatchlist } from './club/useWatchlist';
 import { fmtClock, fmtDate, fmtM, screenLabel, slotLabel } from './format';
@@ -94,7 +94,7 @@ export function Draft(p: Props) {
                 <div className="p-2.5 flex flex-col gap-1.5 flex-1">
                   <button type="button" onClick={() => setSheet(x.movieId)} className="text-left font-display font-semibold text-[15px] leading-tight hover:text-gold clamp1">{x.movie!.title}</button>
                   <p className="text-xs text-mute clamp1"><span className="num">{x.movie!.releaseDate ? fmtDate(x.movie!.releaseDate) : 'TBD'}</span> · {x.movie!.studio}</p>
-                  <p className="flex items-baseline justify-between"><span className="label">Proj. opening</span><span className="num font-semibold text-gold">{fmtM(x.projOpeningWw)}</span></p>
+                  <p className="flex items-baseline justify-between"><span className="label">Proj. opening</span><span className="num font-semibold">{fmtM(x.projOpeningWw)}</span></p>
                   <div className="mt-auto pt-1"><Btn kind="gold" full small disabled={!myTurn || p.busy || p.paused} onClick={() => doPick(x.movieId)}>{p.paused ? 'Paused' : myTurn ? 'Draft' : 'Not your pick'}</Btn></div>
                 </div>
               </li>
@@ -128,14 +128,14 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
   const low = p.secs <= 10;
   return (
     <section className="grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)] items-stretch" aria-live="polite" aria-label="Draft pick marquee">
-      <div className={`island-card p-5 flex flex-col gap-3 ${p.myTurn ? 'ring-1 ring-[#d9ab70]/60' : ''}`}>
+      <div className={`island-card p-5 flex flex-col gap-3 ${p.myTurn ? 'ring-1 ring-gold/60' : ''}`}>
         <p className="label">{draft.complete ? 'Draft complete' : `Round ${Math.floor(p.pickNo / season.draftOrder.length) + 1} of ${season.rounds} · Pick ${p.pickNo + 1} of ${draft.total}`}</p>
         <p className="hd text-4xl leading-tight">{draft.complete ? 'Rosters are set' : p.paused ? 'Practice draft paused' : p.myTurn ? 'You’re on the clock' : `${p.teamName(draft.onTheClock!)} is picking`}</p>
         {!draft.complete ? (
           <>
             <div className="mt-auto">
               <div className="flex justify-between items-baseline"><span className="label">Pick timer</span><span className={`num text-2xl font-medium ${low ? 'text-bad' : ''}`}>{p.paused ? 'Paused' : fmtClock(p.secs)}</span></div>
-              <div className="h-1 rounded-full bg-white/10 mt-2 overflow-hidden"><div className={`h-full rounded-full transition-[width] duration-200 ease-linear ${low ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${p.pct}%` }} /></div>
+              <div className="h-1 rounded-full bg-ink/10 mt-2 overflow-hidden"><div className={`h-full rounded-full transition-[width] duration-200 ease-linear ${low ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${p.pct}%` }} /></div>
             </div>
             <div className="flex gap-2 flex-wrap">
               {p.canPause && <Btn small kind={p.paused ? 'gold' : undefined} onClick={p.togglePause}>{p.paused ? 'Resume draft' : 'Pause draft'}</Btn>}
@@ -155,8 +155,8 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
             const movie = done ? p.poolById.get(draft.picks[ix].movieId)?.movie ?? null : null;
             return (
               <li key={ix} ref={cur ? curRef : undefined} className={`animate-rise shrink-0 w-[104px] flex flex-col gap-1.5 ${done || cur ? '' : 'opacity-60'}`}>
-                {movie ? <Poster title={movie.title} posterPath={movie.posterPath} year={movie.releaseDate?.slice(0, 4)} className="w-full !rounded-xl shadow-[0_14px_30px_-12px_rgba(0,0,0,.9)]" />
-                  : <div className={`w-full aspect-[2/3] rounded-xl grid place-items-center text-center px-2 text-xs ${cur ? 'bg-[#d9ab70]/10 ring-1 ring-[#d9ab70]/70 text-gold font-semibold' : 'bg-white/[.04] border border-dashed border-white/10 text-mute'}`}>{cur ? 'On the clock' : 'Up next'}</div>}
+                {movie ? <Poster title={movie.title} posterPath={movie.posterPath} year={movie.releaseDate?.slice(0, 4)} className="w-full " />
+                  : <div className={`w-full aspect-[2/3] rounded-xl grid place-items-center text-center px-2 text-xs ${cur ? 'bg-gold/10 ring-1 ring-gold/70 text-gold font-semibold' : 'bg-ink/[.04] border border-dashed border-ink/15 text-mute'}`}>{cur ? 'On the clock' : 'Up next'}</div>}
                 <p className="text-[11px] leading-tight"><span className="num text-mute">#{ix + 1}</span> <span className={`font-semibold ${teamId === s.me?.id ? 'text-gold' : 'text-ink'}`}>{p.teamName(teamId)}</span></p>
                 {movie && <p className="text-[11px] text-mute leading-tight line-clamp-2 -mt-1">{movie.title}</p>}
               </li>
@@ -200,11 +200,11 @@ function Rail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry
         <h2 className="hd text-3xl whitespace-nowrap">Your screens</h2>
         <span className="num text-sm text-mute whitespace-nowrap"><span className="text-gold font-semibold">{myPicks.length}</span> / {ROSTER_SIZE}</span>
       </div>
-      <div className="h-1.5 rounded bg-white/10 mt-2 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-200" style={{ width: `${(myPicks.length / ROSTER_SIZE) * 100}%` }} /></div>
+      <div className="h-1.5 rounded bg-ink/10 mt-2 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-200" style={{ width: `${(myPicks.length / ROSTER_SIZE) * 100}%` }} /></div>
       <p className="label mt-3 mb-1.5">Genre needs · {left} pick{left === 1 ? '' : 's'} left</p>
       <p className="flex flex-wrap gap-1.5">
         {needChips.map((c) => (
-          <span key={c.key} className={`rounded-[4px] px-1.5 py-0.5 label ${c.done ? 'bg-good/15 !text-good' : 'bg-white/5'}`}>{c.done ? '✓ ' : ''}{c.name}</span>
+          <span key={c.key} className={`rounded-[4px] px-1.5 py-0.5 label ${c.done ? 'bg-good/15 !text-good' : 'bg-ink/5'}`}>{c.done ? '✓ ' : ''}{c.name}</span>
         ))}
       </p>
       <ul className="flex flex-col gap-1.5 mt-3">
@@ -238,7 +238,7 @@ function FullBoard({ s, poolById, snake }: { s: LeagueState; poolById: Map<strin
                 const ix = r * n + (snake && r % 2 ? n - 1 - c : c);
                 const m = draft.picks[ix] ? poolById.get(draft.picks[ix].movieId)?.movie : null;
                 const cur = ix === draft.picks.length && !draft.complete;
-                return <td key={c} className={`rounded px-2 py-1.5 align-top h-11 ${cur ? 'border border-gold bg-gold/10' : m ? (season.draftOrder[c] === s.me?.id ? 'bg-gold/10' : 'bg-panel2') : 'bg-white/[.03]'}`}><span className="flex items-start gap-2">{m && <Poster title={m.title} posterPath={m.posterPath} className="w-7" />}<span className="min-w-0"><span className="num text-mute block">{ix + 1}</span>{m && <span className="font-medium line-clamp-2">{m.title}</span>}</span></span></td>;
+                return <td key={c} className={`rounded px-2 py-1.5 align-top h-11 ${cur ? 'border border-gold bg-gold/10' : m ? (season.draftOrder[c] === s.me?.id ? 'bg-gold/10' : 'bg-panel2') : 'bg-ink/[.03]'}`}><span className="flex items-start gap-2">{m && <Poster title={m.title} posterPath={m.posterPath} className="w-7" />}<span className="min-w-0"><span className="num text-mute block">{ix + 1}</span>{m && <span className="font-medium line-clamp-2">{m.title}</span>}</span></span></td>;
               })}
             </tr>
           ))}
@@ -261,16 +261,16 @@ function Sheet({ entry, hint, watching, onWatch, isDemo, myTurn, busy, onClose, 
   ];
   const more = m.cast.filter((c) => c.character !== 'Director').slice(1, 5).map((c) => c.name);
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={m.title} onClick={(e) => e.stopPropagation()} className="card w-full sm:max-w-2xl max-h-[92vh] overflow-y-auto p-4 sm:p-5 rounded-b-none sm:rounded-b-lg animate-rise">
         <div className="flex gap-4">
           <Poster title={m.title} posterPath={m.posterPath} year={m.releaseDate?.slice(0, 4)} className="w-28 sm:w-[200px]" />
           <div className="min-w-0 flex-1 flex flex-col gap-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0"><div className="flex gap-1.5 flex-wrap mb-1"><Chip cat={entry.category} /><IrBadge movie={m} /></div><h2 className="hd text-4xl leading-tight">{m.title}</h2></div>
-              <button type="button" autoFocus onClick={onClose} aria-label="Close details" className="size-8 shrink-0 grid place-items-center rounded-md border border-line hover:border-mute">✕</button>
+              <button type="button" autoFocus onClick={onClose} aria-label="Close details" className="size-8 shrink-0 grid place-items-center rounded-md border border-line hover:border-mute"><XMark /></button>
             </div>
-            <p className="flex items-baseline gap-2"><span className="label">Proj. opening</span><span className="num text-xl font-semibold text-gold">{fmtM(entry.projOpeningWw)}</span><span className="text-xs text-mute">demo estimate</span></p>
+            <p className="flex items-baseline gap-2"><span className="label">Proj. opening</span><span className="num text-xl font-semibold">{fmtM(entry.projOpeningWw)}</span><span className="text-xs text-mute">demo estimate</span></p>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
               {facts.map(([k, v]) => <div key={k} className="min-w-0"><dt className="label">{k}</dt><dd className="font-medium break-words">{v}</dd></div>)}
             </dl>

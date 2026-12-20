@@ -9,7 +9,7 @@ export function Avatar({ name, src, size = 40, className = '' }: { name: string;
   }
   const h = hueOf(name);
   return (
-    <span aria-hidden="true" style={{ ...style, background: `linear-gradient(145deg, hsl(${h} 40% 30%), hsl(${(h + 40) % 360} 44% 14%))` }}
-      className={`rounded-full border border-line grid place-items-center font-display font-semibold text-ink/90 shrink-0 ${className}`}>{initials(name)}</span>
+    <span aria-hidden="true" style={{ ...style, background: `hsl(${h} 38% 84%)`, color: '#0e0e0d' }}
+      className={`rounded-full grid place-items-center font-display font-bold shrink-0 ${className}`}>{initials(name)}</span>
   );
 }

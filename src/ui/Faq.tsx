@@ -36,9 +36,8 @@ export function Faq() {
       onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
       {open && (
         <div role="dialog" aria-label="Frequently asked questions" className="absolute bottom-full right-0 pb-3 w-[min(360px,calc(100vw-32px))] animate-rise">
-          <div className="card shadow-2xl p-4 max-h-[min(70vh,560px)] overflow-y-auto">
-            <p className="eyebrow">Need a hand?</p>
-            <h2 className="hd text-3xl mt-1">Questions <span className="accent-gold">&amp; answers</span></h2>
+          <div className="island-card drop p-5 max-h-[min(70vh,560px)] overflow-y-auto">
+                        <h2 className="hd text-3xl mt-1">Questions &amp; answers</h2>
             <div className="mt-3 flex flex-col divide-y divide-line border-y border-line">
               {FAQS.map(([q, a]) => (
                 <details key={q} className="group py-2.5">
@@ -51,15 +50,15 @@ export function Faq() {
             </div>
             <p className="label mt-4 mb-2">Still stuck? Get in touch</p>
             <div className="flex flex-wrap gap-2">
-              {mail && <a href={mail} className="pill bg-gold text-[color:var(--on-gold)] font-semibold text-sm px-4 py-1.5">Email us</a>}
-              <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Question: ')}`} target="_blank" rel="noopener noreferrer" className={`pill font-semibold text-sm px-4 py-1.5 ${mail ? 'border border-line hover:border-mute' : 'bg-gold text-[color:var(--on-gold)]'}`}>Ask a question ↗</a>
-              <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Bug: ')}`} target="_blank" rel="noopener noreferrer" className="pill border border-line font-semibold text-sm px-4 py-1.5 hover:border-mute">Report a problem ↗</a>
+              {mail && <a href={mail} className="pill bg-gold text-[color:var(--on-gold)] font-medium text-sm px-4 py-1.5">Email us</a>}
+              <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Question: ')}`} target="_blank" rel="noopener noreferrer" className={`pill font-medium text-sm px-4 py-1.5 ${mail ? 'border border-line hover:border-mute' : 'bg-gold text-[color:var(--on-gold)]'}`}>Ask a question ↗</a>
+              <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Bug: ')}`} target="_blank" rel="noopener noreferrer" className="pill border border-line font-medium text-sm px-4 py-1.5 hover:border-mute">Report a problem ↗</a>
             </div>
           </div>
         </div>
       )}
       <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Help and frequently asked questions" onClick={() => setOpen((o) => !o)}
-        className="grid place-items-center size-14 rounded-full bg-gold text-[color:var(--on-gold)] shadow-[0_10px_30px_-6px_rgba(0,0,0,.7),0_0_0_4px_rgba(217,171,112,.18)] hover:scale-105 transition-transform">
+        className="grid place-items-center size-12 lg:size-14 rounded-full bg-ink text-bg shadow-[0_12px_24px_-12px_rgba(14,14,13,.6)] hover:bg-gold transition-colors">
         <svg viewBox="0 0 40 40" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 16h30v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V16z" /><path d="M5 16l-1.5-7 28-4 1.5 7M11 11l4 5M19 10l4 6M27 8.5l4 6" />
           <path d="M17 24.5a3.2 3.2 0 1 1 4.6 2.9c-1 .6-1.6 1.2-1.6 2.3" /><circle cx="20" cy="32.4" r=".6" fill="currentColor" />

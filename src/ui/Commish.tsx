@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GENRE_GROUPS, buildSquad, rosterSize, type Category, type EmphasisKey, type LeagueRules, type ScoringConfig } from '../lib/types';
 import { api, ApiError } from './api';
-import { Btn } from './Atoms';
+import { Btn, XMark } from './Atoms';
 import { presetWeights } from '../lib/season';
 import type { ScoringWeights } from '../lib/types';
 import { ResultsDesk } from './ResultsDesk';
@@ -149,7 +149,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
                 <option value="">Flex (any film)</option>
               </select>
               <button type="button" aria-label={`Remove screen ${i + 1}`} disabled={lockRules || groups.length <= 3} onClick={() => setSquad(groups.filter((_, j) => j !== i))}
-                className="size-8 grid place-items-center rounded-md border border-line text-mute hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed">✕</button>
+                className="size-8 grid place-items-center rounded-md border border-line text-mute hover:text-ink disabled:opacity-30 disabled:cursor-not-allowed"><XMark /></button>
             </li>
           ))}
         </ol>

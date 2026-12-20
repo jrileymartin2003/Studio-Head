@@ -53,7 +53,7 @@ function Table({ level, seed, today, onPractice, onDaily, go }: { level: Level; 
               <button type="button" disabled={reveal || (!on && picked.length >= MAX_PICK)} onClick={() => toggle(e.id)} aria-pressed={on} className="min-w-0 flex-1 text-left disabled:cursor-default">
                 <span className="block font-semibold leading-tight">{e.title}</span><span className="block text-xs text-mute num">{e.year} · {e.studio}</span>
               </button>
-              {reveal && <span className="num font-semibold text-gold shrink-0">{fmtGross(e.gross)}</span>}
+              {reveal && <span className="num font-semibold shrink-0">{fmtGross(e.gross)}</span>}
             </li>
           );
         })}

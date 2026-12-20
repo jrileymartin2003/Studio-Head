@@ -7,7 +7,7 @@ import { f1, fmtGross } from './format';
 
 const MODE: Record<string, string> = { balanced: 'Balanced', box_heavy: 'Box-office heavy', critics_choice: 'Critics heavy' };
 const TIER_CLS: Record<string, string> = {
-  bust: 'bg-bad/20 text-bad', miss: 'bg-bad/10 text-bad', on_target: 'bg-white/10 text-mute', beat: 'bg-good/15 text-good', smash: 'bg-good/25 text-good', breakout: 'bg-gold/25 text-gold',
+  bust: 'bg-bad/20 text-bad', miss: 'bg-bad/10 text-bad', on_target: 'bg-ink/10 text-mute', beat: 'bg-good/15 text-good', smash: 'bg-good/25 text-good', breakout: 'bg-gold/25 text-gold',
 };
 const sign = (n: number) => (n > 0 ? `+${f1(n)}` : f1(n));
 
@@ -24,7 +24,7 @@ function Film({ f }: { f: RaceFilm }) {
         {s && <p className="text-[11px] text-mute num mt-0.5">{f1(s.base)} base{s.weekendBonus ? ` · +${s.weekendBonus} #1 weekend` : ''}{s.critics ? ` · ${sign(s.critics)} critics` : ''}{s.audience ? ` · ${sign(s.audience)} audience` : ''}</p>}
       </div>
       {s?.tier && <span className={`px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap ${TIER_CLS[s.tier.key]}`} title={`${Math.round((s.ratio ?? 0) * 100)}% of projection`}>{s.tier.label} {sign(s.tierPoints)}</span>}
-      <span className="num text-lg font-semibold text-gold w-14 text-right">{s ? f1(s.total) : '—'}</span>
+      <span className="num text-lg font-semibold w-14 text-right">{s ? f1(s.total) : '—'}</span>
     </li>
   );
 }
@@ -39,21 +39,21 @@ export function SeasonRace({ v, meId }: { v: RaceView | null; meId: string | nul
         <p className="text-xs text-mute">{MODE[v?.mode ?? 'balanced']} · {v?.weekendsScored ? `${v.weekendsScored} weekend${v.weekendsScored === 1 ? '' : 's'} scored` : 'No weekends scored yet'}</p>
       </div>
       <p className="text-sm text-mute mb-3">Every film is judged against its own projection, so a small film that beats its bar can outscore a giant that misses. One total per studio.</p>
-      <ol className="grid gap-2">
+      <ol className="border-t border-ink">
         {teams.map((t) => {
           const isOpen = open === t.teamId;
           return (
-            <li key={t.teamId} className={`rounded-lg border border-line ${t.teamId === meId ? 'bg-gold/[.06]' : 'bg-panel2'}`}>
-              <button type="button" className="w-full flex items-center gap-3 px-3 py-3 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.teamId)}>
-                <span className="num font-semibold text-gold w-6">{t.rank}</span>
+            <li key={t.teamId} className={`border-b border-line ${t.teamId === meId ? 'bg-gold/[.06]' : ''}`}>
+              <button type="button" className="group w-full flex items-center gap-4 px-2 py-4 text-left" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : t.teamId)}>
+                <span className="hd text-[44px] w-10 shrink-0">{t.rank}</span>
                 <span className="flex-1 min-w-0">
-                  <span className="font-semibold clamp1">{t.teamName}{t.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
+                  <span className="block font-display font-bold text-[22px] tracking-[-.02em] leading-tight clamp1 group-hover:text-gold transition-colors">{t.teamName}{t.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
                   {t.best && <span className="block text-xs text-mute clamp1">Best film: {t.best}{t.bonus > 0 && ` · includes ${f1(t.bonus)} award bonus`}</span>}
                 </span>
-                <CountUp value={t.total} format={f1} className="num text-2xl font-semibold text-gold glow" />
-                <span aria-hidden="true" className="text-mute">{isOpen ? '▾' : '▸'}</span>
+                <CountUp value={t.total} format={f1} className="num text-3xl font-medium" />
+                <svg viewBox="0 0 12 12" className={`size-3.5 text-mute transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
               </button>
-              {isOpen && <ul className="px-3 pb-2">{t.films.map((f) => <Film key={f.movieId} f={f} />)}</ul>}
+              {isOpen && <ul className="pl-16 pr-2 pb-3">{t.films.map((f) => <Film key={f.movieId} f={f} />)}</ul>}
             </li>
           );
         })}

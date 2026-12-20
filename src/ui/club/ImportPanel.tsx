@@ -64,7 +64,7 @@ export function ImportPanel({ diary, watch }: { diary: Diary; watch: WatchApi })
                   {r.movie ? <><span className="font-semibold">{r.movie.title}</span> <span className="text-mute num">{r.movie.year}</span></> : <span className="text-mute">No match for “{r.row.title}”</span>}
                   {r.row.title.toLowerCase() !== r.movie?.title.toLowerCase() && r.movie && <span className="block text-[11px] text-mute clamp1">from “{r.row.title}”{r.row.year ? ` (${r.row.year})` : ''}</span>}
                 </span>
-                {r.row.rating ? <span className="text-gold text-xs num">{r.row.rating}★</span> : null}
+                {r.row.rating ? <span className=" text-xs num">{r.row.rating}★</span> : null}
               </li>
             ))}
           </ul>

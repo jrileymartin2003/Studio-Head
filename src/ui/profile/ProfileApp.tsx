@@ -91,14 +91,14 @@ function ProfileCard({ s, photo, actions }: { s: SharedProfile; photo: string | 
         <Avatar name={s.n} src={photo ?? s.ph ?? null} size={96} />
         <div className="min-w-0 flex-1">
           <h3 className="hd text-4xl leading-tight break-words">{s.n}</h3>
-          <p className="num text-sm text-gold">@{s.u}</p>
+          <p className="num text-sm">@{s.u}</p>
           {s.b && <p className="text-sm mt-2 whitespace-pre-line break-words">{s.b}</p>}
         </div>
         {actions}
       </div>
       <dl className="grid grid-cols-3 gap-3 border-t border-line pt-3">
-        <div><dt className="label">Films logged</dt><dd className="num text-xl font-semibold text-gold">{s.films}</dd></div>
-        <div><dt className="label">Avg rating</dt><dd className="num text-xl font-semibold text-gold">{s.avg === null ? '–' : `${s.avg.toFixed(1)}★`}</dd></div>
+        <div><dt className="label">Films logged</dt><dd className="num text-xl font-semibold">{s.films}</dd></div>
+        <div><dt className="label">Avg rating</dt><dd className="num text-xl font-semibold">{s.avg === null ? '–' : `${s.avg.toFixed(1)}★`}</dd></div>
         <div className="min-w-0"><dt className="label">Loves</dt><dd className="text-sm font-semibold clamp1">{s.genres.join(', ') || '–'}</dd></div>
       </dl>
       <div>
@@ -106,7 +106,7 @@ function ProfileCard({ s, photo, actions }: { s: SharedProfile; photo: string | 
         {s.top.length === 0 ? <p className="text-sm text-mute">No Top 10 yet.</p> : (
           <ol className="grid gap-x-6 sm:grid-cols-2">
             {s.top.map((m, i) => (
-              <li key={m.t + i} className="flex items-baseline gap-2 py-1 border-b border-line/60 text-sm min-w-0"><span className={`num w-5 text-right shrink-0 ${i < 3 ? 'text-gold font-semibold' : 'text-mute'}`}>{i + 1}</span><span className="font-display font-semibold clamp1">{m.t}</span>{m.y && <span className="num text-xs text-mute shrink-0">{m.y}</span>}</li>
+              <li key={m.t + i} className="flex items-baseline gap-2 py-1 border-b border-line/60 text-sm min-w-0"><span className={`num w-5 text-right shrink-0 ${i < 3 ? ' font-semibold' : 'text-mute'}`}>{i + 1}</span><span className="font-display font-semibold clamp1">{m.t}</span>{m.y && <span className="num text-xs text-mute shrink-0">{m.y}</span>}</li>
             ))}
           </ol>
         )}
@@ -178,7 +178,7 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: ReturnType<typeof
         <textarea value={bio} onChange={(e) => setBio(e.target.value.slice(0, BIO_MAX))} rows={3} placeholder="Favorite genres, a film you defend to the death…" className="rounded-md border border-line bg-panel2 px-3 py-1.5 focus:border-gold outline-none resize-y" />
         <span className="text-xs text-mute num self-end">{bio.length} / {BIO_MAX}</span></label>
       {saveErr && <p role="alert" className="text-sm text-bad">{saveErr}</p>}
-      <div className="flex gap-2"><button type="submit" className="rounded-md px-3 py-1.5 font-semibold text-sm border bg-gold text-[color:var(--on-gold)] border-gold hover:brightness-110">{initial ? 'Save changes' : 'Create profile'}</button>{onCancel && <Btn onClick={onCancel}>Cancel</Btn>}</div>
+      <div className="flex gap-2"><button type="submit" className="rounded-full px-3 py-1.5 font-semibold text-sm border bg-gold text-[color:var(--on-gold)] border-gold hover:brightness-110">{initial ? 'Save changes' : 'Create profile'}</button>{onCancel && <Btn onClick={onCancel}>Cancel</Btn>}</div>
     </form>
   );
 }

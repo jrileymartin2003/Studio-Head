@@ -26,7 +26,7 @@ export const GAMES_NAV: NavItem[] = [
 ];
 // 'commish' is no longer in the menu (settings live on the league page), but old links to it still land on the studio side.
 export const isStudio = (r: Route) => r === 'commish' || STUDIO_NAV.some((n) => n.id === r);
-const MENU_D = 'M4 7h16M4 12h16M4 17h16';
+const MENU_D = 'M4 7h16M4 12h16M4 17h10';
 
 export function Icon({ d }: { d: string }) {
   return <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -36,14 +36,22 @@ export function Icon({ d }: { d: string }) {
 const SMALL = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'in', 'on', 'to', 'for', 'at', 'by', '&']);
 const titleCase = (t: string) => t.trim().split(' ').map((w, i) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 
-/** A top-bar dropdown. Opens on click, closes on outside click, Escape or choosing an item. */
+const sectionOf = (r: Route) => (r === 'profile' ? 'Profile' : isStudio(r) ? 'The Studio' : r === 'matinee' ? 'Daily Matinee' : 'Cinema club');
+const today = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+/** The wordmark: set in the display face, tight. One mark everywhere (masthead, home cover, mobile bar). */
+export function Wordmark({ className = '' }: { className?: string }) {
+  return <span className={`hd whitespace-nowrap ${className}`}>Studio Head</span>;
+}
+
+/** A masthead dropdown: a sheet of links under a text label. Opens on hover (mouse) or click/tap, closes on outside click, Escape or choosing an item. */
 function Dropdown({ label, active, items, route, go, off, align = 'left', panel, children }: {
   label: string; active: boolean; items?: NavItem[]; route?: Route; go?: (r: Route) => void; off?: (r: Route) => boolean; align?: 'left' | 'right'; panel?: boolean; children?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hover = (on: boolean) => { // mouse only; touch keeps click-to-toggle
+  const hover = (on: boolean) => {
     if (timer.current) clearTimeout(timer.current);
     if (on) setOpen(true); else timer.current = setTimeout(() => setOpen(false), 160);
   };
@@ -58,24 +66,27 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
   return (
     <div ref={ref} className="relative" onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
       <button type="button" aria-haspopup="true" aria-expanded={open} onClick={(e) => { const mouse = (e.nativeEvent as PointerEvent).pointerType === 'mouse'; setOpen((o) => (mouse ? true : !o)); }}
-        className={`pill px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink/85 hover:text-ink hover:bg-white/[.06]'} ${open && !active ? 'bg-white/[.06]' : ''}`}>
-        {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
+        className={`px-3 py-2 text-[15px] font-medium inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink hover:text-gold'}`}>
+        {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
       </button>
       {open && (
-        <div className={`absolute top-full pt-3 z-40 animate-pop ${align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'}`}>
-        <div data-lenis-prevent className={`island-card ${panel ? 'p-4' : 'p-2 min-w-[230px]'}`}>
-          {panel ? children : (items ?? []).map((n) => (
-            <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 rounded-full px-4 py-2 text-left text-sm font-semibold disabled:opacity-35 disabled:cursor-not-allowed ${route === n.id ? 'nav-on' : 'text-ink hover:bg-white/[.06]'}`}><Icon d={n.d} />{n.label}</button>
-          ))}
-        </div>
+        <div className={`absolute top-full pt-2 z-40 animate-pop ${align === 'right' ? 'right-0' : 'left-0'}`}>
+          <div data-lenis-prevent className={`island-card drop ${panel ? 'p-5' : 'py-2 min-w-[260px]'}`}>
+            {panel ? children : (items ?? []).map((n) => (
+              <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
+                className={`group w-full flex items-center gap-3 px-5 py-2.5 text-left font-display text-[22px] tracking-[-.02em] font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition-colors ${route === n.id ? 'text-gold' : 'text-ink hover:text-gold'}`}>
+                <span className="transition-transform duration-300 group-hover:translate-x-1">{n.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-/** One top bar for the whole app: The Studio (fantasy league) and Cinema club. On phones: a bottom bar for the current side plus a Menu sheet with everything. */
+/** The magazine around every screen: a running masthead, the page headline on a heavy rule, then the article.
+ *  Phones get a slim masthead, a bottom bar for the current section and a full-page contents sheet. */
 export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop, sidebarBottom, footer, children }: {
   route: Route; go: (r: Route) => void; disabled?: Route[]; title: string; mobileInfo?: React.ReactNode;
   sidebarTop?: React.ReactNode; sidebarBottom?: React.ReactNode; footer?: React.ReactNode; children: React.ReactNode;
@@ -87,86 +98,97 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     ? <button type="button" onClick={() => { auth.signOut(); }} className={cls}>Sign out</button>
     : <button type="button" onClick={() => go('signin')} aria-current={route === 'signin' ? 'page' : undefined} className={cls}>Sign in</button>);
   const who = profile ? { name: profile.displayName, sub: `@${profile.username}`, src: profile.photo } : { name: 'Create your profile', sub: 'Username and photo', src: null };
-  const profileBtn = (cls: string, size: number) => (
-    <button type="button" onClick={() => go('profile')} aria-current={route === 'profile' ? 'page' : undefined} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'}
-      className={`flex items-center gap-2.5 text-left transition-colors ${cls} ${route === 'profile' ? 'border-gold' : 'hover:border-mute'}`}>
-      <Avatar name={who.name} src={who.src} size={size} /><span className="min-w-0"><span className="block font-semibold text-sm leading-tight clamp1">{who.name}</span><span className="block text-[11px] text-mute clamp1">{who.sub}</span></span>
-    </button>
-  );
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
   }, [menu]);
   const off = (id: Route) => disabled.includes(id);
-  const words = titleCase(title).split(' ');
-  const tail = words.length > 1 ? ` ${words[words.length - 1]}` : '';
-  const head = words.length > 1 ? words.slice(0, -1).join(' ') : title;
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
   const inBar = bar.some((n) => n.id === route);
+  const heading = titleCase(title);
   const titleRef = useSplitReveal<HTMLHeadingElement>(title);
   return (
     <div className="min-h-screen">
-      <header className="hidden lg:block sticky top-3 z-30 px-8 pt-3" aria-label="Primary">
-        <div className="max-w-[1216px] mx-auto grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <div className="island h-14 px-5 flex items-center justify-self-start">
-            <h1 className="hd text-2xl glow shrink-0"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="accent-gold">Head</span></button></h1>
-          </div>
-          <nav className="island h-14 px-2 flex items-center gap-1" aria-label="Sections">
+      <header style={{ viewTransitionName: 'masthead' }} className="hidden lg:block sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line" aria-label="Primary">
+        <div className="max-w-[1360px] mx-auto px-8 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-6">
+          <h1 className="justify-self-start"><button type="button" onClick={() => go('home')} aria-label="Studio Head home" className="hover:text-gold transition-colors"><Wordmark className="text-[30px]" /></button></h1>
+          <nav className="flex items-center gap-1" aria-label="Sections">
             <Dropdown label="The Studio" active={isStudio(route)} items={STUDIO_NAV} route={route} go={go} off={off} />
             <Dropdown label="Cinema club" active={CLUB_NAV.some((n) => n.id === route)} items={CLUB_NAV} route={route} go={go} off={off} />
             <button type="button" onClick={() => go('matinee')} aria-current={route === 'matinee' ? 'page' : undefined}
-              className={`pill px-4 py-2 text-sm font-semibold transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink/85 hover:text-ink hover:bg-white/[.06]'}`}>Daily Matinee</button>
+              className={`px-3 py-2 text-[15px] font-medium transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink hover:text-gold'}`}>Daily Matinee</button>
           </nav>
-          <div className="island h-14 pl-2 pr-2 flex items-center gap-1 justify-self-end">
+          <div className="flex items-center gap-1 justify-self-end">
             {(sidebarTop || sidebarBottom) && (
               <Dropdown label={sidebarTop ? 'Season' : 'About'} active={false} align="right" panel>
-                <div className="flex flex-col gap-4 w-[280px]">{sidebarTop}{sidebarBottom}</div>
+                <div className="flex flex-col gap-4 w-[300px]">{sidebarTop}{sidebarBottom}</div>
               </Dropdown>
             )}
-            {accountBtn('pill px-4 py-2 text-sm font-semibold text-ink/85 hover:text-ink hover:bg-white/[.06]')}
-            {profileBtn('pill pl-1 pr-4 py-1 hover:bg-white/[.06]', 34)}
+            {accountBtn('px-3 py-2 text-[15px] font-medium text-ink hover:text-gold transition-colors')}
+            <button type="button" onClick={() => go('profile')} aria-current={route === 'profile' ? 'page' : undefined} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'}
+              className="ml-2 flex items-center gap-2.5 pl-1 pr-1 py-1 group">
+              <span className="text-right hidden xl:block"><span className="block text-sm font-medium leading-tight clamp1 group-hover:text-gold transition-colors">{who.name}</span><span className="block text-[11px] text-mute clamp1">{who.sub}</span></span>
+              <Avatar name={who.name} src={who.src} size={36} />
+            </button>
           </div>
         </div>
       </header>
 
-      <div className="min-w-0 flex flex-col">
-        <header className="lg:hidden sticky z-30 top-[max(10px,env(safe-area-inset-top))] mx-3 mt-[max(10px,env(safe-area-inset-top))] island h-14 pl-5 pr-2 flex items-center justify-between gap-3">
-          <h1 className="hd text-xl glow whitespace-nowrap"><button type="button" onClick={() => go('home')} aria-label="Studio Head home">Studio <span className="text-gold">Head</span></button></h1>
-          <div className="flex items-center gap-3">{mobileInfo ?? <p className="label">{route === 'profile' ? 'Profile' : isStudio(route) ? 'The Studio' : route === 'matinee' ? 'Games' : 'Cinema club'}</p>}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
-        </header>
-        <RevealScope as="main" className="flex-1 px-[max(16px,env(safe-area-inset-left))] sm:px-6 py-5 lg:pt-8 pb-32 lg:pb-12 lg:px-8 max-w-[1280px] w-full mx-auto flex flex-col gap-4">
-          <section className="screen px-5 py-6 sm:px-9 sm:py-9" aria-label="Page title">
-            <h2 key={title} ref={titleRef} className="hd text-[40px] sm:text-5xl lg:text-6xl mt-2 max-w-4xl">{head}<span className="accent-gold">{tail}</span></h2>
-          </section>
-          {children}
-          {footer}
-        </RevealScope>
-      </div>
+      <header style={{ viewTransitionName: 'masthead' }} className="lg:hidden sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
+        <div className="h-14 px-4 flex items-center justify-between gap-3">
+          <h1><button type="button" onClick={() => go('home')} aria-label="Studio Head home"><Wordmark className="text-[24px]" /></button></h1>
+          <div className="flex items-center gap-3">{mobileInfo}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
+        </div>
+      </header>
 
-      <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] island !rounded-[26px] grid gap-1 p-1.5" aria-label="Views">
+      <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-6 lg:px-8 pt-6 lg:pt-10 pb-32 lg:pb-16 max-w-[1360px] w-full mx-auto flex flex-col gap-5">
+        <section className="screen pb-4 sm:pb-5 mb-2" aria-label="Page title">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px] border-b border-line pb-2 mb-4 sm:mb-6">
+            <span className="font-semibold">{sectionOf(route)}</span>
+            <span className="text-mute">{today()}</span>
+          </p>
+          <h2 key={title} ref={titleRef} className="hd text-[clamp(48px,7.4vw,112px)]">{heading}</h2>
+        </section>
+        {children}
+        {footer}
+      </RevealScope>
+
+      <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-0 bottom-0 bg-bg/95 backdrop-blur-md border-t border-ink grid pb-[env(safe-area-inset-bottom)]" aria-label="Views">
         {bar.map((n) => (
           <button key={n.id} onClick={() => go(n.id)} aria-current={route === n.id ? 'page' : undefined} disabled={off(n.id)}
-            className={`flex flex-col items-center gap-0.5 py-2 rounded-[20px] text-[11px] font-semibold transition-colors disabled:opacity-35 ${route === n.id ? 'nav-on' : 'text-mute'}`}><Icon d={n.d} /><span className="clamp1 max-w-full px-1">{n.label}</span></button>
+            className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors disabled:opacity-35 ${route === n.id ? 'text-ink' : 'text-mute'}`}>
+            {route === n.id && <span className="absolute top-0 inset-x-3 h-[3px] bg-gold" aria-hidden="true" />}
+            <Icon d={n.d} /><span className="clamp1 max-w-full px-1">{n.label}</span>
+          </button>
         ))}
-        <button onClick={() => setMenu(true)} aria-haspopup="dialog" className={`flex flex-col items-center gap-0.5 py-2 rounded-[20px] text-[11px] font-semibold ${inBar ? 'text-mute' : 'nav-on'}`}><Icon d={MENU_D} />Menu</button>
+        <button onClick={() => setMenu(true)} aria-haspopup="dialog" className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium ${inBar ? 'text-mute' : 'text-ink'}`}>
+          {!inBar && <span className="absolute top-0 inset-x-3 h-[3px] bg-gold" aria-hidden="true" />}<Icon d={MENU_D} />Contents
+        </button>
       </nav>
 
       {menu && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-end pb-[env(safe-area-inset-bottom)]" onClick={() => setMenu(false)}>
-          <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" onClick={(e) => e.stopPropagation()} className="island-card m-3 w-full max-h-[85vh] overflow-y-auto p-4 animate-rise">
-            <div className="flex items-center justify-between"><h3 className="font-display font-semibold text-xl">All sections</h3><button type="button" aria-label="Close" className="text-mute" onClick={() => setMenu(false)}>✕</button></div>
-            <div className="mt-3" onClick={() => setMenu(false)}>{profileBtn('w-full rounded-md border border-line bg-panel2 px-2.5 py-2', 36)}</div>
-            {auth.configured && <div className="mt-2" onClick={() => setMenu(false)}>{accountBtn('w-full rounded-full border border-line px-4 py-2.5 text-left font-semibold hover:bg-panel2/60')}</div>}
-            {[['The Studio', STUDIO_NAV], ['Cinema club', CLUB_NAV], ['Games', GAMES_NAV]].map(([label, items]) => (
-              <div key={label as string} className="mt-3 flex flex-col gap-0.5"><p className="label px-3 mb-1">{label as string}</p>
+        <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" className="lg:hidden fixed inset-0 z-50 band-curtain overflow-y-auto animate-rise pt-[env(safe-area-inset-top)] pb-[max(24px,env(safe-area-inset-bottom))]">
+          <div className="h-14 px-4 flex items-center justify-between border-b border-line">
+            <Wordmark className="text-[24px]" />
+            <button type="button" aria-label="Close" className="size-10 grid place-items-center -mr-2" onClick={() => setMenu(false)}><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          </div>
+          <div className="px-4">
+            {[['The Studio', STUDIO_NAV], ['Cinema club', CLUB_NAV], ['Daily Matinee', GAMES_NAV]].map(([label, items]) => (
+              <div key={label as string} className="mt-7">
+                <p className="text-[13px] text-mute border-b border-line pb-2 mb-1">{label as string}</p>
                 {(items as NavItem[]).map((n) => (
                   <button key={n.id} disabled={off(n.id)} onClick={() => { setMenu(false); go(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-                    className={`flex items-center gap-3 rounded-full px-4 py-2.5 text-left font-semibold disabled:opacity-35 ${route === n.id ? 'bg-panel2 text-gold' : 'text-ink hover:bg-panel2/60'}`}><Icon d={n.d} />{n.label}</button>
+                    className={`block w-full text-left hd text-[40px] py-1.5 disabled:opacity-35 ${route === n.id ? 'text-gold' : 'text-ink'}`}>{n.label}</button>
                 ))}
               </div>
             ))}
+            <div className="mt-9 border-t border-line pt-4 flex items-center justify-between gap-3">
+              <button type="button" onClick={() => { setMenu(false); go('profile'); }} className="flex items-center gap-3 text-left min-w-0"><Avatar name={who.name} src={who.src} size={40} /><span className="min-w-0"><span className="block font-medium clamp1">{who.name}</span><span className="block text-xs text-mute clamp1">{who.sub}</span></span></button>
+              {accountBtn('shrink-0 pill border border-ink px-4 py-2 text-sm font-medium')}
+            </div>
           </div>
         </div>
       )}

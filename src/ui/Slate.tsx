@@ -21,7 +21,7 @@ function statusOf(f: SlateFilm, asOf: string | null): Status {
   const k = weekendIndex(f.movie.releaseDate, asOf);
   return k < 1 ? 'Upcoming' : k > 4 ? 'Wrapped' : 'In theaters';
 }
-const STATUS_CLS: Record<Status, string> = { Upcoming: 'bg-white/10 !text-ink', 'In theaters': 'bg-good/15 !text-good', Wrapped: 'bg-white/5', IR: 'bg-bad/15 !text-bad' };
+const STATUS_CLS: Record<Status, string> = { Upcoming: 'bg-ink/10 !text-ink', 'In theaters': 'bg-good/15 !text-good', Wrapped: 'bg-ink/5', IR: 'bg-bad/15 !text-bad' };
 
 export function Slate(p: {
   s: LeagueState; slate: SlateView | null; isDemo: boolean; busy: boolean; error: string | null;
@@ -100,8 +100,7 @@ export function Slate(p: {
       )}
 
       <section aria-label="Active slate" className="band band-curtain sm:p-7">
-        <p className="eyebrow">{active.length} of 6 screens</p>
-        <h3 className="hd text-5xl mb-4 mt-1">Now <span className="accent-gold">showing</span></h3>
+        <h3 className="hd text-5xl mb-4 flex items-baseline justify-between gap-4">Now showing<span className="num text-base font-normal tracking-normal text-mute">{active.length} of 6 screens</span></h3>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {active.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)}>
@@ -117,8 +116,8 @@ export function Slate(p: {
       </section>
 
       <section aria-label="Bench" className="band bg-panel/60 border border-line sm:p-7">
-        <p className="eyebrow">Bench, in auto-sub order</p>
-        <h3 className="hd text-5xl mb-4 mt-1">The <span className="accent-imax">backlot</span></h3>
+        <h3 className="hd text-5xl">The backlot</h3>
+        <p className="text-sm text-mute mt-2 mb-4">Bench, in auto-sub order</p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {bench.map((f) => (
             <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)} benchLabel={`${screenLabel('bench', f.benchOrder)} · bench`}>
@@ -175,11 +174,11 @@ function FilmCard({ f, asOf, mult, x, benchLabel, children }: { f: SlateFilm; as
         {opening ? (
           <p className="flex items-baseline justify-between gap-2"><span className="label">Opening</span><span className="num text-sm"><span className="text-mute">{fmtGross(opening.grossWw)} </span><span className="text-good font-semibold">{delta(opening.points.total)}</span></span></p>
         ) : (
-          <p className="flex items-baseline justify-between gap-2"><span className="label">Proj. opening</span><span className="num text-sm font-semibold text-gold">{fmtM(f.projOpeningWw)}</span></p>
+          <p className="flex items-baseline justify-between gap-2"><span className="label">Proj. opening</span><span className="num text-sm font-semibold">{fmtM(f.projOpeningWw)}</span></p>
         )}
         <p className="flex flex-wrap gap-1.5">
-          {opened && f.criticsPct !== null ? <span className="num rounded-[4px] bg-white/5 px-1.5 py-0.5 text-[11px]">Critics {f.criticsPct}% <span className="text-mute">×{mult.cr}</span></span> : <span className="text-[11px] text-mute">Reviews after opening</span>}
-          {opened && f.audiencePct !== null && <span className="num rounded-[4px] bg-white/5 px-1.5 py-0.5 text-[11px]">Audience {f.audiencePct}% <span className="text-mute">×{mult.au}</span></span>}
+          {opened && f.criticsPct !== null ? <span className="num rounded-[4px] bg-ink/5 px-1.5 py-0.5 text-[11px]">Critics {f.criticsPct}% <span className="text-mute">×{mult.cr}</span></span> : <span className="text-[11px] text-mute">Reviews after opening</span>}
+          {opened && f.audiencePct !== null && <span className="num rounded-[4px] bg-ink/5 px-1.5 py-0.5 text-[11px]">Audience {f.audiencePct}% <span className="text-mute">×{mult.au}</span></span>}
         </p>
         {opened && <p className="flex items-baseline justify-between"><span className="label">Season points</span><span className="num text-sm font-semibold">{f.totalPoints.toFixed(1)}</span></p>}
         <div className="flex flex-wrap items-center gap-1.5">

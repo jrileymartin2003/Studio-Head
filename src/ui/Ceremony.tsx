@@ -44,7 +44,7 @@ export function Ceremony({ race, opts, meId }: { race: RaceView | null; opts: Aw
         {awards.map((a) => shown.has(a.id)
           ? <Trophy key={a.id} a={a} final={!!final} meId={meId} />
           : (
-            <button key={a.id} type="button" onClick={() => toggle(a.id)} className="rounded-lg border border-line bg-panel2 p-4 text-center hover:border-gold/60" aria-label={`Open the ${a.name} envelope`}>
+            <button key={a.id} type="button" onClick={() => toggle(a.id)} className="border border-line bg-bg p-5 text-center hover:border-ink transition-colors" aria-label={`Open the ${a.name} envelope`}>
               <p className="label">{a.kind === 'film' ? 'Film award' : 'Studio award'}</p>
               <p className="hd text-2xl mt-1">{a.name}</p>
               <p className="text-xs text-mute mt-1">{a.blurb}</p>

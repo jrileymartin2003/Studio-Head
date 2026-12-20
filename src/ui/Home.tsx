@@ -1,38 +1,31 @@
 'use client';
 import { useAuth } from './Auth';
 import type { Route } from './Shell';
+import { Wordmark } from './Shell';
 import { useEffect, useRef, useState } from 'react';
 import { Poster } from './Atoms';
 import Magnet from './bits/Magnet';
-import SplitText from './bits/SplitText';
-import SpotlightCard from './bits/SpotlightCard';
-import { CountUp } from './motion/CountUp';
 import { gsap, reduced, useGSAP } from './motion/gsap';
 import { RevealScope, useSplitReveal } from './motion/Reveal';
 
-/** Scroll choreography for the hero: posters drift at different depths and the copy eases back as you scroll past. */
-function useHeroScroll() {
-  const ref = useRef<HTMLElement>(null);
-  useGSAP(() => {
-    if (reduced()) return;
-    const st = { trigger: ref.current, start: 'top top', end: 'bottom top', scrub: 0.6 };
-    gsap.utils.toArray<HTMLElement>('[data-depth]').forEach((el) => {
-      gsap.to(el, { yPercent: -Number(el.dataset.depth) * 60, ease: 'none', scrollTrigger: st });
-    });
-    gsap.to('[data-hero-copy]', { y: 60, autoAlpha: 0.25, ease: 'none', scrollTrigger: st });
-    gsap.from('[data-hero-in]', { autoAlpha: 0, y: 40, scale: 0.94, duration: 1.3, ease: 'expo.out', stagger: 0.12, delay: 0.25 });
-  }, { scope: ref });
-  return ref;
-}
+/** This season's cover films, with caption facts from the demo release pool (Wikipedia, as of Dec 2026). */
+const COVER = [
+  ['Werwulf', 'Robert Eggers', 'Dec 25', '2026'],
+  ['Dune: Part Three', 'Denis Villeneuve', 'Dec 18', '2026'],
+  ['Behemoth!', 'Tony Gilroy', 'Dec 4', '2026'],
+  ['Avengers: Doomsday', 'Anthony and Joe Russo', 'Dec 18', '2026'],
+  ['Artificial', 'Luca Guadagnino', 'Dec 25', '2026'],
+  ['The Debut', 'Jesse Eisenberg', 'Dec 11', '2026'],
+  ['Jumanji: Open World', 'Jake Kasdan', 'Dec 25', '2026'],
+  ['The Gallerist', 'Cathy Yan', 'Dec 4', '2026'],
+] as const;
 
-
-const HERO = [['Dune: Part Three', '2026'], ['Avengers: Doomsday', '2026'], ['Werwulf', '2026']] as const;
-/** Real poster art for the hero collage, looked up through the app's TMDB route. Falls back to generated art. */
-function useHeroPosters() {
+/** Real poster art through the app's TMDB route. Missing art falls back to the generated title poster. */
+function useCoverPosters() {
   const [paths, setPaths] = useState<Record<string, string | null>>({});
   useEffect(() => {
     let live = true;
-    HERO.forEach(([t, y]) => {
+    COVER.forEach(([t, , , y]) => {
       fetch(`/api/games/poster?title=${encodeURIComponent(t)}&year=${y}`).then((r) => (r.ok ? r.json() : null))
         .then((j) => { if (live && j?.posterPath) setPaths((p) => ({ ...p, [t]: j.posterPath })); }).catch(() => {});
     });
@@ -41,101 +34,149 @@ function useHeroPosters() {
   return paths;
 }
 
-const PILL = 'pill px-5 py-2.5 font-semibold text-sm transition-[filter] hover:brightness-110';
-const Go = ({ to, go, kind = 'gold', children }: { to: Route; go: (r: Route) => void; kind?: 'gold' | 'ember' | 'ghost'; children: React.ReactNode }) => (
-  <button type="button" onClick={() => go(to)}
-    className={`${PILL} ${kind === 'gold' ? 'bg-gold text-[color:var(--on-gold)]' : kind === 'ember' ? 'bg-ember text-[#1a1208]' : 'border border-current'}`}>{children}</button>
-);
+/** The cover moves: the poster strip slides sideways as you scroll, the nameplate tightens, the headline lifts. */
+function useCoverScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  useGSAP(() => {
+    if (reduced()) return;
+    gsap.from('[data-plate] > span', { yPercent: 100, duration: 1.4, ease: 'expo.out', delay: 0.05 });
+    gsap.from('[data-strip] > *', { clipPath: 'inset(100% 0 0 0)', duration: 1.3, ease: 'expo.out', stagger: 0.06, delay: 0.35 });
+    gsap.to('[data-strip]', { xPercent: -22, ease: 'none', scrollTrigger: { trigger: '[data-cover]', start: 'top 80%', end: 'bottom top', scrub: 0.8 } });
+    gsap.to('[data-plate] > span', { letterSpacing: '-0.055em', ease: 'none', scrollTrigger: { trigger: '[data-plate]', start: 'top top', end: 'bottom top', scrub: 0.6 } });
+  }, { scope: ref });
+  return ref;
+}
 
 const STEPS = [
-  ['01', 'Draft the slate', 'Snake-draft upcoming films with your league, 2 to 10 players. Every release in the year is fair game.'],
-  ['02', 'Opening weekends score', 'Box office, critics and audience scores turn into points. Your commissioner can tune every weight.'],
-  ['03', 'Win the season', 'Weekly head-to-heads, a season race, and an awards night to crown the Studio Head.'],
+  ['Draft the slate', 'Snake-draft upcoming films with your league, 2 to 10 players. Every release in the year is fair game.'],
+  ['Opening weekends score', 'Box office, critics and audience scores turn into points. Your commissioner can tune every weight.'],
+  ['Win the season', 'Weekly head-to-heads, a season race, and an awards night to crown the Studio Head.'],
 ] as const;
+const GAMES = ['Six Degrees', 'Guess Who', 'Box Office Blackjack', 'Deep Cut', 'Poster Zoom'];
 
-/** Landing page: a full-bleed IMAX screen, then banded sections for each side of the app. */
+const Primary = ({ onClick, children, invert }: { onClick: () => void; children: React.ReactNode; invert?: boolean }) => (
+  <button type="button" onClick={onClick}
+    className={`press pill px-6 py-3 text-[15px] font-medium transition-colors ${invert ? 'bg-white text-[#2433ff] hover:bg-ink hover:text-white' : 'bg-ink text-bg hover:bg-gold'}`}>{children}</button>
+);
+const Secondary = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
+  <button type="button" onClick={onClick} className="press pill px-6 py-3 text-[15px] font-medium border border-current hover:bg-ink hover:text-bg hover:border-ink transition-colors">{children}</button>
+);
+
+/** The landing page is the cover of the current issue: nameplate, cover story over this season's films, then the contents. */
 export function Home({ go }: { go: (r: Route) => void }) {
   const auth = useAuth();
-  const pp = useHeroPosters();
-  const hero = useHeroScroll();
-  const heroH = useSplitReveal<HTMLHeadingElement>('home', { delay: 0.15, stagger: 0.07 });
-  const howH = useSplitReveal<HTMLHeadingElement>('how');
+  const pp = useCoverPosters();
+  const page = useCoverScroll();
+  const coverH = useSplitReveal<HTMLHeadingElement>('home', { delay: 0.3, stagger: 0.07 });
+  const date = new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const strip = [...COVER, ...COVER.slice(0, 3)];
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-[max(10px,env(safe-area-inset-top))] z-30 px-3 sm:px-8 pt-[max(10px,env(safe-area-inset-top))] max-w-[1280px] mx-auto grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <div className="island h-14 px-4 sm:px-5 flex items-center justify-self-start"><span className="hd text-xl sm:text-2xl glow whitespace-nowrap">Studio <span className="accent-gold">Head</span></span></div>
-        <nav className="island h-14 px-2 hidden md:flex items-center gap-1 text-sm font-semibold" aria-label="Sections">
-          {([['hub', 'The Studio'], ['diary', 'Cinema club'], ['matinee', 'Daily Matinee']] as [Route, string][]).map(([r, l]) => (
-            <button key={r} type="button" onClick={() => go(r)} className="pill px-4 py-2 text-ink/85 hover:text-ink hover:bg-white/[.06] transition-colors">{l}</button>
-          ))}
-        </nav>
-        <div className="island h-14 px-2 flex items-center gap-1 justify-self-end">
-          {auth.configured && auth.ready && (auth.user
-            ? <button type="button" onClick={() => { auth.signOut(); }} className="pill px-4 py-2 text-sm font-semibold text-ink/85 hover:text-ink hover:bg-white/[.06]">Sign out</button>
-            : <button type="button" onClick={() => go('signin')} className="pill px-4 py-2 text-sm font-semibold text-ink/85 hover:text-ink hover:bg-white/[.06]">Sign in</button>)}
-          <Go to="draft" go={go}>Enter the lobby</Go>
+    <div ref={page} className="min-h-screen overflow-x-clip">
+      <header style={{ viewTransitionName: 'masthead' }} className="sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
+          <span className="text-[13px] font-medium hidden sm:block">The {date} issue</span>
+          <Wordmark className="text-[22px] sm:hidden" />
+          <nav className="hidden md:flex items-center gap-1 text-[15px] font-medium" aria-label="Sections">
+            {([['hub', 'The Studio'], ['diary', 'Cinema club'], ['matinee', 'Daily Matinee']] as [Route, string][]).map(([r, l]) => (
+              <button key={r} type="button" onClick={() => go(r)} className="px-3 py-2 hover:text-gold transition-colors">{l}</button>
+            ))}
+          </nav>
+          <div className="flex items-center gap-1">
+            {auth.configured && auth.ready && (auth.user
+              ? <button type="button" onClick={() => { auth.signOut(); }} className="px-3 py-2 text-[15px] font-medium hover:text-gold">Sign out</button>
+              : <button type="button" onClick={() => go('signin')} className="px-3 py-2 text-[15px] font-medium hover:text-gold">Sign in</button>)}
+            <button type="button" onClick={() => go('draft')} className="press pill bg-ink text-bg px-4 py-2 text-sm font-medium hover:bg-gold transition-colors">Enter the lobby</button>
+          </div>
         </div>
       </header>
 
-      <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-8 pt-6 max-w-[1280px] mx-auto flex flex-col gap-6 pb-10">
-        <section ref={hero} className="screen px-6 py-12 sm:px-14 sm:py-20 grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,.85fr)] items-center" aria-labelledby="home-h">
-          <div data-hero-copy>
-            <p className="eyebrow">Now showing</p>
-            <h1 ref={heroH} id="home-h" className="hd text-[52px] sm:text-7xl lg:text-[78px] mt-3">Run your own <span className="accent-ember">studio.</span> <span className="accent-imax">Big screen</span> <span className="accent-gold">rules.</span></h1>
-            <SplitText tag="p" text="A fantasy league for movie fans. Draft the year’s releases, chase opening weekends, keep a film diary and play the daily matinee games." splitType="words" effect="blur" delay={18} duration={0.9} trigger="load" textAlign="left" className="mt-6 max-w-xl text-base sm:text-lg text-cream/85" />
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Magnet magnetStrength={4} maxOffset={10}><Go to="draft" go={go}>Start drafting</Go></Magnet>
-              <Go to="matinee" go={go} kind="ghost">Play today’s matinee</Go>
+      <RevealScope as="main" className="pb-16">
+        <h1 data-plate className="hidden sm:block overflow-hidden max-w-[1360px] mx-auto px-8 pt-6" aria-label="Studio Head">
+          <span className="hd block text-[clamp(80px,19.6vw,290px)] leading-[.8] tracking-[-.04em] whitespace-nowrap" aria-hidden="true">Studio Head</span>
+        </h1>
+
+        <section data-cover className="field mt-4 sm:mt-6 overflow-hidden" aria-labelledby="home-h">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-8 sm:pt-12 pb-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-end">
+            <h2 ref={coverH} id="home-h" className="hd text-[clamp(56px,9.4vw,150px)]">Run your own studio.</h2>
+            <div className="flex flex-col gap-6 lg:pb-3">
+              <p className="standfirst text-[19px] sm:text-[22px]">A fantasy league for movie fans. Draft the year’s releases, chase opening weekends, keep a film diary and play the daily matinee.</p>
+              <div className="flex flex-wrap gap-3">
+                <Magnet magnetStrength={4} maxOffset={8}><Primary invert onClick={() => go('draft')}>Start drafting</Primary></Magnet>
+                <Secondary onClick={() => go('matinee')}>Play today’s matinee</Secondary>
+              </div>
             </div>
           </div>
-          <div className="relative h-[340px] sm:h-[420px] hidden sm:block" aria-hidden="true">
-            <div data-hero-in data-depth="0.5" className="absolute left-[4%] top-[14%] w-[34%] -rotate-[8deg]"><div className="float-b drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Werwulf" year="2026" posterPath={pp.Werwulf} className="w-full rounded-xl" /></div></div>
-            <div data-hero-in data-depth="0.8" className="absolute right-[2%] top-[6%] w-[34%] rotate-[7deg]"><div className="float-c drop-shadow-[0_30px_40px_rgba(0,0,0,.7)]"><Poster title="Avengers: Doomsday" year="2026" posterPath={pp['Avengers: Doomsday']} className="w-full rounded-xl" /></div></div>
-            <div data-hero-in data-depth="0.25" className="absolute left-[30%] top-[2%] w-[40%]"><div className="float-a drop-shadow-[0_40px_50px_rgba(0,0,0,.8)]"><Poster title="Dune: Part Three" year="2026" posterPath={pp['Dune: Part Three']} className="w-full rounded-xl ring-1 ring-white/15" /></div></div>
-            <div data-hero-in data-depth="1.1" className="absolute left-0 bottom-[10%] island !rounded-2xl px-4 py-3">
-              <p className="text-[11px] text-mute">Your pick · round 1</p>
-              <p className="font-semibold text-sm">Dune: Part Three</p>
+          <div className="pb-8 sm:pb-12 pl-4 sm:pl-8" aria-label="Films on this season’s slate">
+            <ul data-strip className="flex gap-3 sm:gap-5 w-max">
+              {strip.map(([t, dir, d, y], i) => (
+                <li key={`${t}-${i}`} className="w-[150px] sm:w-[230px] shrink-0" aria-hidden={i >= COVER.length || undefined}>
+                  <Poster title={t} year={y} posterPath={pp[t]} className="w-full" />
+                  <p className="mt-2 text-[13px] leading-snug"><span className="font-semibold">{t}</span><br /><span className="text-mute">{dir} · {d}</span></p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-16 sm:pt-24" aria-labelledby="how-h">
+          <div className="border-t-[3px] border-ink pt-4 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <h2 id="how-h" className="hd text-[clamp(44px,6vw,88px)]">How a season runs</h2>
+            <ol className="grid gap-x-6 gap-y-8 sm:grid-cols-3">
+              {STEPS.map(([t, d], i) => (
+                <li key={t} data-reveal className="border-t border-line pt-3">
+                  <span className="num text-sm text-mute">{i + 1} of 3</span>
+                  <h3 className="hd text-[32px] mt-3">{t}</h3>
+                  <p className="text-[15px] text-mute mt-3 max-w-[34ch]">{d}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="spread mt-16 sm:mt-24 overflow-hidden" aria-labelledby="club-h">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-14 sm:py-20 grid gap-10 lg:grid-cols-2 lg:items-end">
+            <h2 id="club-h" className="hd text-[clamp(52px,8vw,128px)]">Every film you’ve seen.</h2>
+            <div>
+              <p className="standfirst text-[19px] sm:text-[22px] max-w-[30ch]">The Cinema club keeps your diary, watchlist and Top 10, finds what to watch next and shows your year in film.</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <button type="button" onClick={() => go('diary')} className="press pill bg-white text-[#0e0e0d] px-6 py-3 text-[15px] font-medium hover:bg-gold hover:text-white transition-colors">Open your diary</button>
+                <button type="button" onClick={() => go('discover')} className="press pill border border-white/60 px-6 py-3 text-[15px] font-medium hover:border-white transition-colors">Discover</button>
+              </div>
             </div>
-            <div data-hero-in data-depth="1.4" className="absolute right-0 bottom-[2%] island !rounded-2xl px-4 py-3">
-              <p className="text-[11px] text-mute">Matchweek 3</p>
-              <p className="font-semibold text-sm"><span className="text-[color:var(--up)]">Win · +3</span> <span className="num text-mute"><CountUp value={48.6} format={(n) => n.toFixed(1)} />–<CountUp value={41.2} format={(n) => n.toFixed(1)} /></span></p>
+          </div>
+          <div className="border-t border-line py-4 overflow-hidden" aria-hidden="true">
+            <div className="ticker">
+              {[0, 1].map((k) => (
+                <p key={k} className="hd text-[34px] sm:text-[44px] whitespace-nowrap pr-10 text-mute">{COVER.map(([t]) => t).join('  ·  ')}  ·  </p>
+              ))}
             </div>
           </div>
         </section>
 
-        <section className="band band-curtain px-6 py-10 sm:px-12 sm:py-14" aria-labelledby="how-h">
-          <p className="eyebrow">How it works</p>
-          <h2 ref={howH} id="how-h" className="hd text-5xl sm:text-7xl mt-2">Three reels. <span className="accent-gold">One champion.</span></h2>
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map(([n, t, d]) => (
-              <li key={n} data-reveal>
-                <SpotlightCard spotlightColor="#d9ab70" intensity={0.12} borderGlow={0.45} spotlightSize={260} className="h-full rounded-xl border border-white/10 p-5"
-                  style={{ '--spotlight-card-surface': 'rgba(0,0,0,.25)', '--spotlight-card-shadow': 'none' } as React.CSSProperties}>
-                  <span className="hd text-5xl accent-ember">{n}</span>
-                  <h3 className="hd text-3xl mt-2">{t}</h3>
-                  <p className="text-sm text-cream/80 mt-2">{d}</p>
-                </SpotlightCard>
-              </li>
-            ))}
-          </ol>
+        <section className="max-w-[1360px] mx-auto px-4 sm:px-8 pt-16 sm:pt-24" aria-labelledby="play-h">
+          <div className="border-t-[3px] border-ink pt-4 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div>
+              <h2 id="play-h" className="hd text-[clamp(44px,6vw,88px)]">The Daily Matinee</h2>
+              <p className="standfirst text-[19px] mt-5 max-w-[30ch]">Five film games, new every day, each on Easy, Medium and Cinephile.</p>
+              <div className="mt-7"><Primary onClick={() => go('matinee')}>Play now</Primary></div>
+            </div>
+            <ul className="border-t border-line">
+              {GAMES.map((g) => (
+                <li key={g} data-reveal className="border-b border-line">
+                  <button type="button" onClick={() => go('matinee')} className="group w-full flex items-center justify-between gap-4 py-3 text-left">
+                    <span className="hd text-[clamp(32px,4.4vw,60px)] transition-[color,transform] duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:text-gold group-hover:translate-x-2">{g}</span>
+                    <svg viewBox="0 0 24 24" className="size-7 shrink-0 transition-transform duration-500 group-hover:translate-x-1 group-hover:text-gold" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
 
-        <div className="grid gap-5 lg:grid-cols-2">
-          <section className="band band-cream px-6 py-10 sm:px-10" aria-labelledby="club-h">
-            <p className="eyebrow">Cinema club</p>
-            <h2 id="club-h" className="hd text-5xl sm:text-6xl mt-2">Every film you’ve <span className="accent-ember !text-[#8a5a1f]">seen.</span></h2>
-            <p className="mt-4 text-sm max-w-md">Log a diary, keep a watchlist and a Top 10, get discovery picks, see your year in film and compare tastes with friends.</p>
-            <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className={`${PILL} bg-[#17141a] text-cream`}>Open your diary</button><button type="button" onClick={() => go('discover')} className={`${PILL} border border-[#17141a]`}>Discover</button></div>
-          </section>
-          <section className="band px-6 py-10 sm:px-10 band-night border" aria-labelledby="play-h">
-            <p className="eyebrow !text-imax">Daily Matinee</p>
-            <h2 id="play-h" className="hd text-5xl sm:text-6xl mt-2">Five games. <span className="accent-imax">New every day.</span></h2>
-            <p className="mt-4 text-sm max-w-md text-cream/80">Six Degrees, Guess Who, Box Office Blackjack, Deep Cut and Poster Zoom, each on Easy, Medium and Cinephile.</p>
-            <div className="mt-6 flex flex-wrap gap-3"><Go to="matinee" go={go} kind="ember">Play now</Go></div>
-          </section>
-        </div>
-
-        <p className="text-xs text-mute text-center py-6">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        <footer className="max-w-[1360px] mx-auto px-4 sm:px-8 mt-20"><div className="border-t border-line pt-5 flex flex-wrap items-baseline justify-between gap-4">
+          <Wordmark className="text-[28px]" />
+          <p className="text-xs text-mute max-w-[60ch]">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+        </div></footer>
       </RevealScope>
     </div>
   );

@@ -1,19 +1,21 @@
 /** @type {import('tailwindcss').Config} */
+const tok = (v) => `color-mix(in srgb, var(--${v}) calc(<alpha-value> * 100%), transparent)`;
 module.exports = {
   content: ['./src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      borderRadius: { sm: '6px', DEFAULT: '10px', md: '12px', lg: '14px', xl: '18px', '2xl': '20px' },
-      colors: { bg: 'var(--bg)', panel: 'var(--panel)', panel2: 'var(--panel2)', line: 'var(--line)', ink: 'var(--ink)', mute: 'var(--mute)', gold: 'var(--gold)', curtain: 'var(--curtain)', imax: 'var(--imax)', ember: 'var(--ember)', cream: 'var(--cream)', good: 'var(--up)', bad: 'var(--down)' },
+      // Printed matter is square. Only pills (buttons, avatars) stay round, via rounded-full.
+      borderRadius: { sm: '0', DEFAULT: '0', md: '0', lg: '0', xl: '0', '2xl': '0', '3xl': '0' },
+      colors: { bg: tok('bg'), panel: tok('panel'), panel2: tok('panel2'), line: tok('line'), ink: tok('ink'), mute: tok('mute'), gold: tok('gold'), curtain: tok('curtain'), imax: tok('imax'), ember: tok('ember'), cream: tok('cream'), good: tok('up'), bad: tok('down') },
       fontFamily: {
-        display: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
-        serif: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
-        deco: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
-        sans: ['"Archivo Variable"', 'system-ui', 'sans-serif'],
-        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        serif: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        deco: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+        sans: ['"Geist Variable"', 'system-ui', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
-      keyframes: { pop: { from: { opacity: '0', transform: 'scale(.96) translateY(-4px)', filter: 'blur(4px)' }, to: { opacity: '1', transform: 'none', filter: 'none' } }, rise: { from: { opacity: '0', transform: 'translateY(6px)', filter: 'blur(3px)' }, to: { opacity: '1', transform: 'none', filter: 'none' } } },
-      animation: { pop: 'pop 180ms cubic-bezier(.23, 1, .32, 1) both', rise: 'rise 240ms cubic-bezier(.23, 1, .32, 1) both' },
+      keyframes: { pop: { from: { opacity: '0', transform: 'translateY(-6px)' }, to: { opacity: '1', transform: 'none' } }, rise: { from: { opacity: '0', transform: 'translateY(16px)' }, to: { opacity: '1', transform: 'none' } } },
+      animation: { pop: 'pop 220ms cubic-bezier(.16, 1, .3, 1) both', rise: 'rise 420ms cubic-bezier(.16, 1, .3, 1) both' },
     },
   },
   plugins: [],
