@@ -28,7 +28,7 @@ button:active:not(:disabled) { scale: .97; }
 .num { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
 .label { font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 112%; font-size: 11px; line-height: 14px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card { background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 40%), var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px -28px rgba(0,0,0,.9); }
+.card { background: linear-gradient(180deg, rgba(255,255,255,.035), transparent 45%), var(--panel); border: 1px solid rgba(234,242,240,.08); border-radius: 18px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 2px 6px -2px rgba(0,0,0,.6), 0 24px 50px -28px rgba(0,0,0,.95); }
 .card-hover { transition: transform 220ms var(--ease-out), border-color 160ms ease, box-shadow 220ms var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
   .card-hover:hover { transform: translateY(-3px); border-color: rgba(63,214,203,.55); box-shadow: 0 24px 50px -30px rgba(63,214,203,.45); }
@@ -36,6 +36,24 @@ button:active:not(:disabled) { scale: .97; }
 .press { transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, filter 160ms ease, opacity 160ms ease; }
 .press:active:not(:disabled) { transform: scale(.97); }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+/* Islands: floating glass pills for navigation, detached from the page edges. */
+.island {
+  background: rgba(10, 22, 25, .62); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgba(234, 242, 240, .09); border-radius: 9999px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 10px 30px -12px rgba(0, 0, 0, .85), 0 30px 60px -36px rgba(63, 214, 203, .35);
+}
+.island-card {
+  background: rgba(10, 22, 25, .82); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5);
+  border: 1px solid rgba(234, 242, 240, .1); border-radius: 22px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 24px 60px -20px rgba(0, 0, 0, .9);
+}
+.nav-on { background: rgba(255, 138, 61, .14); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(255, 138, 61, .28); }
+/* Floating: gentle drift for showcase pieces. */
+.float-a { animation: float 7s ease-in-out infinite alternate; }
+.float-b { animation: float 8.5s ease-in-out -2s infinite alternate; }
+.float-c { animation: float 6.2s ease-in-out -4s infinite alternate; }
+@keyframes float { from { translate: 0 0; } to { translate: 0 -14px; } }
 
 /* The top edge of a panel catches the flare: one hairline from teal to ember. */
 .awning-top {

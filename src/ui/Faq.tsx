@@ -32,7 +32,7 @@ export function Faq() {
   }, [open]);
   const mail = EMAIL ? `mailto:${EMAIL}?subject=${encodeURIComponent('Studio Head question')}` : null;
   return (
-    <div ref={ref} className="fixed z-40 right-[max(16px,env(safe-area-inset-right))] bottom-[calc(88px+env(safe-area-inset-bottom))] lg:bottom-6"
+    <div ref={ref} className="fixed z-40 right-[max(16px,env(safe-area-inset-right))] bottom-[calc(104px+env(safe-area-inset-bottom))] lg:bottom-6"
       onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
       {open && (
         <div role="dialog" aria-label="Frequently asked questions" className="absolute bottom-full right-0 pb-3 w-[min(360px,calc(100vw-32px))] animate-rise">

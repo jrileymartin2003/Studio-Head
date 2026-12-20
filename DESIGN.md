@@ -10,6 +10,8 @@ Replaces the red-velvet / IMAX look below. Token *names* are unchanged so every 
 - **Edges:** `.awning-top` and `.marquee` are hairlines of projector light (teal to ember).
 - **Shape:** cards 14px, bands 18px, screens 20px; buttons stay pills.
 - **Motion:** custom ease-out `cubic-bezier(.23,1,.32,1)`; every button scales to .97 on press; card lift only on real hover devices; new picks rise with a short blur. All off under reduced motion.
+- **Islands:** navigation floats. Desktop: three glass pills (logo, sections, account) detached from the edges (`.island`); dropdowns are glass cards (`.island-card`) that pop in. Phone: a floating top pill and a floating bottom tab island; the active tab is an ember-tinted pill (`.nav-on`).
+- **Floating:** cards carry layered shadows; the home hero has a drifting collage of tilted posters and glass stat chips (`.float-a/b/c`, off under reduced motion).
 - **Background:** CSS only: teal projector haze from the top, ember spill below, vignette and grain. `public/cinema.jpg` is no longer used.
 
 ---
