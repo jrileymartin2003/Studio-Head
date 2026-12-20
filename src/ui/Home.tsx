@@ -64,7 +64,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
             <p className="eyebrow">Cinema club</p>
             <h2 id="club-h" className="hd text-5xl sm:text-6xl mt-2">Every film you’ve <span className="accent-ember !text-[#c2410c]">seen.</span></h2>
             <p className="mt-4 text-sm max-w-md">Log a diary, keep a watchlist and a Top 10, get discovery picks, see your year in film and compare tastes with friends.</p>
-            <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className={`${PILL} bg-[#2a1810] text-cream`}>Open your diary</button><button type="button" onClick={() => go('discover')} className={`${PILL} border border-[#2a1810]`}>Discover</button></div>
+            <div className="mt-6 flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className={`${PILL} bg-[#0b1517] text-cream`}>Open your diary</button><button type="button" onClick={() => go('discover')} className={`${PILL} border border-[#0b1517]`}>Discover</button></div>
           </section>
           <section className="band px-6 py-10 sm:px-10 bg-[#0b1c26] border border-imax/30" aria-labelledby="play-h">
             <p className="eyebrow !text-imax">Daily Matinee</p>

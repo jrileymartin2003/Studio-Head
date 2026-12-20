@@ -1,5 +1,21 @@
 # Studio Head: design tokens
 
+## Current direction (Dec 2026): blockbuster colour grade
+Replaces the red-velvet / IMAX look below. Token *names* are unchanged so every screen picks it up.
+- **Colour:** teal-black night `--bg #040a0c`, panels `#0b1619` / `#102125`, line `#1d3237`, ink `#eaf2f0`, mute `#93abad`.
+  `--gold` is now the ember key light `#ff8a3d` (primary action, your team, points); `--imax` is the teal flare `#3fd6cb`; `--ember` `#ffb36b`; `--curtain` `#ff5b32`.
+- **Type:** Archivo Variable for everything. Titles (`.hd`) set at width 125%, weight 800, like an opening credit; `<em>` is ember, not italic. IBM Plex Mono for numbers.
+- **Screens (`.screen`):** letterboxed frame with an anamorphic lens-flare streak that drifts slowly, a warm ember spill bottom-right and soft grain. No film strip, no curtain photo.
+- **Light surfaces:** `.ticket` and `.band-cream` are a cool "silver screen" (`#e9efed`) with a teal-to-ember top line, replacing cream paper and awning stripes.
+- **Edges:** `.awning-top` and `.marquee` are hairlines of projector light (teal to ember).
+- **Shape:** cards 14px, bands 18px, screens 20px; buttons stay pills.
+- **Motion:** custom ease-out `cubic-bezier(.23,1,.32,1)`; every button scales to .97 on press; card lift only on real hover devices; new picks rise with a short blur. All off under reduced motion.
+- **Background:** CSS only: teal projector haze from the top, ember spill below, vignette and grain. `public/cinema.jpg` is no longer used.
+
+---
+
+## Previous direction (kept for reference)
+
 Direction: a classic movie studio. Red velvet and marquee gold for the chrome, a cream paper ticket stub for the matchup, awning stripes on headers. You are the studio head; the screens are your screens. Posters carry their own color.
 
 ## Navigation

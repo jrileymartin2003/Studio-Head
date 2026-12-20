@@ -16,7 +16,7 @@ export function squareJpeg(img: CanvasImageSource & { width: number; height: num
   const c = document.createElement('canvas');
   c.width = c.height = size;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#2B1217'; g.fillRect(0, 0, size, size);
+  g.fillStyle = '#0b1619'; g.fillRect(0, 0, size, size);
   g.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
   return c.toDataURL('image/jpeg', quality);
 }

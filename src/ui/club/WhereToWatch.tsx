@@ -72,7 +72,7 @@ export function ServicePicker({ services, region, toggle, setRegion, only, setOn
           <select value={region} onChange={(e) => setRegion(e.target.value)} className="pill border border-cream/30 bg-black/30 px-3 py-1 text-sm">
             {REGIONS.map(([c, n]) => <option key={c} value={c}>{n}</option>)}
           </select></label>
-        <label className={`flex items-center gap-2 ${services.length ? '' : 'opacity-50'}`}><input type="checkbox" disabled={!services.length} checked={only && services.length > 0} onChange={(e) => setOnly(e.target.checked)} className="accent-[#f2b134]" /><span>Only show films I can stream now</span></label>
+        <label className={`flex items-center gap-2 ${services.length ? '' : 'opacity-50'}`}><input type="checkbox" disabled={!services.length} checked={only && services.length > 0} onChange={(e) => setOnly(e.target.checked)} className="accent-[#ff8a3d]" /><span>Only show films I can stream now</span></label>
       </div>
     </section>
   );

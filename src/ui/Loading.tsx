@@ -10,13 +10,13 @@ export function Loading({ label = 'Loading the league…' }: { label?: string })
           <div className="reel-film" />
           <div className="reel-wheel">
             <svg viewBox="0 0 100 100" className="size-full">
-              <circle cx="50" cy="50" r="46" fill="#1a0a0d" stroke="#f2b134" strokeWidth="4" />
-              <circle cx="50" cy="50" r="38" fill="none" stroke="#f2b134" strokeOpacity=".35" strokeWidth="1.5" />
+              <circle cx="50" cy="50" r="46" fill="#071114" stroke="#ff8a3d" strokeWidth="4" />
+              <circle cx="50" cy="50" r="38" fill="none" stroke="#ff8a3d" strokeOpacity=".35" strokeWidth="1.5" />
               {[0, 60, 120, 180, 240, 300].map((a) => (
-                <circle key={a} cx={50 + 24 * Math.cos((a * Math.PI) / 180)} cy={50 + 24 * Math.sin((a * Math.PI) / 180)} r="9" fill="#0a0204" stroke="#f2b134" strokeOpacity=".6" strokeWidth="1.5" />
+                <circle key={a} cx={50 + 24 * Math.cos((a * Math.PI) / 180)} cy={50 + 24 * Math.sin((a * Math.PI) / 180)} r="9" fill="#02070a" stroke="#ff8a3d" strokeOpacity=".6" strokeWidth="1.5" />
               ))}
-              <circle cx="50" cy="50" r="8" fill="#f2b134" />
-              <circle cx="50" cy="50" r="3" fill="#1a0a0d" />
+              <circle cx="50" cy="50" r="8" fill="#ff8a3d" />
+              <circle cx="50" cy="50" r="3" fill="#071114" />
             </svg>
           </div>
         </div>

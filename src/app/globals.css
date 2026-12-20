@@ -2,135 +2,155 @@
 @tailwind components;
 @tailwind utilities;
 
-/* House lights down: red velvet, marquee gold, cream paper. */
+/* Blockbuster colour grade. Teal-black night, ember-orange light, the cyan streak of an anamorphic lens flare.
+   Token names are kept from the first design so every screen picks the new world up:
+   --gold is now the ember key light, --imax the teal flare, --curtain the hot orange edge. */
 :root {
-  --bg: #170a0d; --panel: #2b1217; --panel2: #371a20; --line: #4d2b32; --ink: #f6ebd6; --mute: #c2a78f;
-  --gold: #f2b134; --on-gold: #2a1503; --curtain: #a31d2d; --imax: #5cc8ff; --ember: #ff7a3d; --cream: #f6ebd6; --up: #4ade80; --down: #ff7a6b;
+  --bg: #040a0c; --panel: #0b1619; --panel2: #102125; --line: #1d3237; --ink: #eaf2f0; --mute: #93abad;
+  --gold: #ff8a3d; --on-gold: #190900; --curtain: #ff5b32; --imax: #3fd6cb; --ember: #ffb36b; --cream: #e9efed; --up: #5ee0a0; --down: #ff6f61;
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
-html { background-color: var(--bg); }
+html { background-color: var(--bg); scrollbar-color: var(--line) var(--bg); }
 body { background-color: transparent; }
 body {
-  margin: 0; color: var(--ink); font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  margin: 0; color: var(--ink); font-family: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5;
+  font-stretch: 100%; -webkit-font-smoothing: antialiased;
 }
+::selection { background: var(--gold); color: var(--on-gold); }
+input, textarea { caret-color: var(--gold); }
 button, select, input { font: inherit; color: inherit; }
-:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* Every button answers the tap (independent scale property, so existing transforms are untouched). */
+button:active:not(:disabled) { scale: .97; }
+:focus-visible { outline: 2px solid var(--imax); outline-offset: 2px; }
 .num { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace; font-variant-numeric: tabular-nums; }
-.label { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 11px; line-height: 14px; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.label { font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 112%; font-size: 11px; line-height: 14px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; }
-.card-hover { transition: transform 150ms ease-out, border-color 150ms ease-out; }
-.card-hover:hover { transform: translateY(-2px); border-color: var(--gold); }
+.card { background: linear-gradient(180deg, rgba(255,255,255,.025), transparent 40%), var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 18px 40px -28px rgba(0,0,0,.9); }
+.card-hover { transition: transform 220ms var(--ease-out), border-color 160ms ease, box-shadow 220ms var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .card-hover:hover { transform: translateY(-3px); border-color: rgba(63,214,203,.55); box-shadow: 0 24px 50px -30px rgba(63,214,203,.45); }
+}
+.press { transition: transform 120ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, filter 160ms ease, opacity 160ms ease; }
+.press:active:not(:disabled) { transform: scale(.97); }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
-/* Concession-stand awning: red and cream stripes along the top edge. */
+/* The top edge of a panel catches the flare: one hairline from teal to ember. */
 .awning-top {
-  background-image: repeating-linear-gradient(90deg, var(--curtain) 0 14px, #f6ebd6 14px 28px), linear-gradient(var(--panel), var(--panel));
-  background-size: 100% 6px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+  background-image: linear-gradient(90deg, transparent, var(--imax) 20%, var(--gold) 75%, transparent), linear-gradient(var(--panel), var(--panel));
+  background-size: 100% 2px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
 }
 
-/* Marquee: two rows of bulbs that breathe in alternation. */
+/* Marquee: the draft ticker's edges are two lines of projector light that breathe. */
 .marquee { position: relative; }
 .marquee::before, .marquee::after {
-  content: ''; position: absolute; left: 10px; right: 10px; height: 6px; pointer-events: none;
-  background: radial-gradient(circle, var(--gold) 0 1.8px, transparent 2.4px) 0 0 / 14px 6px repeat-x;
-  filter: drop-shadow(0 0 3px rgba(242, 177, 52, .7));
+  content: ''; position: absolute; left: 12px; right: 12px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--imax), var(--gold), transparent);
+  box-shadow: 0 0 12px rgba(63, 214, 203, .6);
 }
-.marquee::before { top: 4px; animation: bulbs 2.4s ease-in-out infinite; }
-.marquee::after { bottom: 4px; animation: bulbs 2.4s ease-in-out 1.2s infinite; }
-@keyframes bulbs { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.marquee::before { top: 4px; animation: bulbs 3.2s ease-in-out infinite; }
+.marquee::after { bottom: 4px; animation: bulbs 3.2s ease-in-out 1.6s infinite; }
+@keyframes bulbs { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 
-/* Ticket stub: cream paper with punched notches. Tokens are re-scoped so every child reads correctly on paper. */
+/* Matchup card: a silver screen lit from the booth. Tokens are re-scoped so every child reads on the light surface. */
 .ticket {
-  --panel: #f3e7ce; --panel2: #eadcbc; --line: #cdb88f; --ink: #2a1810; --mute: #7b6650; --gold: #8f5300; --up: #15803d; --down: #b42318;
+  --panel: #e9efed; --panel2: #dbe4e1; --line: #b9c8c4; --ink: #0b1517; --mute: #4c6266; --gold: #b4470c; --imax: #0d7f78; --up: #157a45; --down: #b42318;
   color: var(--ink);
-  background-image: repeating-linear-gradient(90deg, var(--curtain) 0 14px, #f6ebd6 14px 28px), linear-gradient(var(--panel), var(--panel));
-  background-size: 100% 6px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+  background-image: linear-gradient(90deg, #0d7f78, #ff8a3d), radial-gradient(120% 80% at 50% 0%, #ffffff, var(--panel) 60%);
+  background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; background-origin: border-box;
+  box-shadow: 0 30px 80px -40px rgba(63,214,203,.5);
 }
-.perf { position: relative; border-top: 2px dashed var(--line); }
-.perf::before, .perf::after { content: ''; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 9999px; background: var(--bg); }
-.perf::before { left: -11px; }
-.perf::after { right: -11px; }
-.glow { text-shadow: 0 0 10px rgba(242, 177, 52, .45); }
+.perf { position: relative; border-top: 1px dashed var(--line); }
+.perf::before, .perf::after { content: ''; position: absolute; top: -9px; width: 16px; height: 16px; border-radius: 9999px; background: var(--bg); }
+.perf::before { left: -9px; }
+.perf::after { right: -9px; }
+.glow { text-shadow: 0 0 18px rgba(255, 138, 61, .55); }
 
-@media (prefers-reduced-motion: reduce) { .screen::before { animation: none !important; } *, .card-hover:hover { animation: none !important; transition: none !important; transform: none !important; } }
-
-/* Editorial display type: tall condensed caps, tight leading. */
-.font-display { font-family: 'Instrument Sans', system-ui, sans-serif; }
-.hd { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400 !important; line-height: .95; letter-spacing: -.015em; }
-.hd em { font-style: italic; }
-.eyebrow { font-family: 'Instrument Sans', system-ui, sans-serif; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; color: var(--gold); }
-.eyebrow::before { content: '+ '; }
-.accent-gold, .accent-ember, .accent-imax { font-style: italic; }
+/* Title cards: widescreen grotesk, set wide and heavy like an opening credit. */
+.font-display { font-family: 'Archivo Variable', system-ui, sans-serif; }
+.hd { font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 125%; font-weight: 800 !important; line-height: .98; letter-spacing: -.025em; text-wrap: balance; }
+.hd em { font-style: normal; color: var(--gold); }
+.eyebrow { font-family: 'Archivo Variable', system-ui, sans-serif; font-stretch: 100%; font-size: 13px; font-weight: 500; color: var(--imax); }
+.accent-gold, .accent-ember, .accent-imax { font-style: normal; }
 .accent-gold { color: var(--gold); } .accent-ember { color: var(--ember); } .accent-imax { color: var(--imax); }
 
-/* IMAX screen: a rounded giant panel with a bloom of projector light and letterbox bars. */
+/* The screen: a letterboxed frame with an anamorphic flare drifting across it and a warm spill in the corner. */
 .screen {
-  position: relative; overflow: hidden; border-radius: 32px; isolation: isolate; background: #0a0204;
-  border: 1px solid rgba(246, 235, 214, .12);
-  box-shadow: 0 30px 80px -40px rgba(92, 200, 255, .35), inset 0 0 0 1px rgba(0, 0, 0, .4);
+  position: relative; overflow: hidden; border-radius: 20px; isolation: isolate; background: #02070a;
+  border: 1px solid rgba(234, 242, 240, .08);
+  box-shadow: 0 40px 100px -50px rgba(63, 214, 203, .45), inset 0 0 0 1px rgba(0, 0, 0, .5);
 }
 .screen > * { position: relative; z-index: 1; }
-/* A strip of film rolling through the projector, three frames per loop. */
 .screen::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; opacity: .5;
-  --hole: rgba(246, 235, 214, .75);
+  content: ''; position: absolute; inset: -20% -10%; z-index: 0; pointer-events: none;
   background:
-    repeating-linear-gradient(90deg, var(--hole) 0 16px, transparent 16px 34px) 0 9px / 816px 11px repeat-x,
-    repeating-linear-gradient(90deg, var(--hole) 0 16px, transparent 16px 34px) 0 calc(100% - 9px) / 816px 11px repeat-x,
-    linear-gradient(#070203, #070203) 0 0 / 100% 30px no-repeat,
-    linear-gradient(#070203, #070203) 0 100% / 100% 30px no-repeat,
-    linear-gradient(90deg, #4b2230 0 262px, #070203 262px 272px, #2c4a5e 272px 534px, #070203 534px 544px, #5a3a1c 544px 806px, #070203 806px 816px) 0 0 / 816px 100% repeat-x;
-  animation: film-roll 9s linear infinite, film-flicker 2.4s steps(1) infinite;
+    radial-gradient(60% 2.2% at 50% 34%, rgba(190, 255, 250, .95), rgba(63, 214, 203, .55) 35%, transparent 75%),
+    radial-gradient(38% 9% at 50% 34%, rgba(63, 214, 203, .28), transparent 70%),
+    radial-gradient(6% 10% at 50% 34%, rgba(230, 255, 252, .7), transparent 70%),
+    radial-gradient(45% 55% at 88% 92%, rgba(255, 138, 61, .32), transparent 70%),
+    radial-gradient(40% 50% at 8% 10%, rgba(63, 214, 203, .10), transparent 70%);
+  animation: flare-drift 14s var(--ease-in-out) infinite alternate;
 }
-@keyframes film-roll {
-  to { background-position: -816px 9px, -816px calc(100% - 9px), 0 0, 0 100%, -816px 0; }
-}
-@keyframes film-flicker { 0%, 100% { opacity: .5; } 7% { opacity: .42; } 11% { opacity: .55; } 48% { opacity: .46; } 52% { opacity: .52; } 83% { opacity: .44; } }
+@keyframes flare-drift { from { transform: translateX(-6%); opacity: .85; } to { transform: translateX(6%); opacity: 1; } }
 .screen::after {
   content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background:
-    linear-gradient(90deg, transparent, var(--imax), transparent) 24px 100% / calc(100% - 48px) 3px no-repeat,
-    linear-gradient(90deg, rgba(8,2,4,.92), rgba(8,2,4,.55) 55%, rgba(8,2,4,.25));
+    linear-gradient(#000, #000) 0 0 / 100% 14px no-repeat,
+    linear-gradient(#000, #000) 0 100% / 100% 14px no-repeat,
+    var(--grain-soft) 0 0 / 160px 160px,
+    linear-gradient(90deg, rgba(2,7,10,.85), rgba(2,7,10,.4) 55%, rgba(2,7,10,.1));
 }
-.band { border-radius: 28px; padding: 20px; }
-.band-curtain { background: linear-gradient(160deg, #6d1423, #3a0f17); }
-.band-cream { background: var(--cream); --panel: #fff8ea; --panel2: #efe2c6; --line: #d9c7a0; --ink: #2a1810; --mute: #7b6650; --gold: #8f5300; color: var(--ink); }
+.band { border-radius: 18px; padding: 20px; }
+.band-curtain { background: radial-gradient(80% 120% at 100% 100%, rgba(255,138,61,.22), transparent 60%), linear-gradient(160deg, #0f2a2e, #061316); border: 1px solid var(--line); }
+.band-cream { background: var(--cream); --panel: #f6faf9; --panel2: #dbe4e1; --line: #b9c8c4; --ink: #0b1517; --mute: #4c6266; --gold: #b4470c; --imax: #0d7f78; color: var(--ink); }
 .pill { border-radius: 9999px; }
-.site-foot { background: #5a0f1c; border-radius: 28px; }
-.band-night { background: linear-gradient(160deg, #0f2a3a, #0b1c26); border-color: rgba(92,200,255,.25) !important; }
-.awning-top-bar { box-shadow: inset 0 3px 0 0 var(--curtain); }
+.site-foot { background: linear-gradient(180deg, #071417, #03090b); border: 1px solid var(--line); border-radius: 18px; }
+.band-night { background: radial-gradient(70% 100% at 0% 0%, rgba(63,214,203,.18), transparent 60%), linear-gradient(160deg, #0a1d22, #050d10); border-color: rgba(63,214,203,.3) !important; }
+.awning-top-bar { box-shadow: inset 0 2px 0 0 var(--gold); }
 
 /* Loading reel: the wheel rolls left to right while the film strip unrolls behind it. */
 .reel-track { position: relative; height: 84px; --reel: 84px; }
 .reel-film {
   position: absolute; left: 0; top: 50%; height: 46px; margin-top: -23px; width: 0; border-radius: 4px;
   background:
-    repeating-linear-gradient(90deg, #f6ebd6 0 9px, transparent 9px 21px) 0 5px / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, #f6ebd6 0 9px, transparent 9px 21px) 0 34px / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, rgba(246,235,214,.10) 0 70px, rgba(242,177,52,.22) 70px 72px) 0 0 / 100% 100%,
-    #0d0507;
-  border-top: 1px solid rgba(246,235,214,.2); border-bottom: 1px solid rgba(246,235,214,.2);
-  box-shadow: 0 0 24px rgba(242,177,52,.18);
+    repeating-linear-gradient(90deg, #eaf2f0 0 9px, transparent 9px 21px) 0 5px / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, #eaf2f0 0 9px, transparent 9px 21px) 0 34px / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, rgba(234,242,240,.08) 0 70px, rgba(63,214,203,.25) 70px 72px) 0 0 / 100% 100%,
+    #061013;
+  border-top: 1px solid rgba(234,242,240,.18); border-bottom: 1px solid rgba(234,242,240,.18);
+  box-shadow: 0 0 24px rgba(63,214,203,.2);
   animation: reel-unroll 3.2s cubic-bezier(.45,.05,.4,1) infinite;
 }
 .reel-wheel {
-  position: absolute; top: 0; left: 0; width: var(--reel); height: var(--reel); color: #f2b134;
-  filter: drop-shadow(0 0 12px rgba(242,177,52,.5));
+  position: absolute; top: 0; left: 0; width: var(--reel); height: var(--reel); color: #ff8a3d;
+  filter: drop-shadow(0 0 12px rgba(255,138,61,.5));
   animation: reel-travel 3.2s cubic-bezier(.45,.05,.4,1) infinite, reel-spin 3.2s cubic-bezier(.45,.05,.4,1) infinite;
 }
 /* The film's leading edge sits at the wheel's centre: width = left + half a wheel. */
 @keyframes reel-unroll { 0% { width: calc(var(--reel) / 2); opacity: 1; } 82% { width: calc(100% - var(--reel) / 2); opacity: 1; } 94% { width: calc(100% - var(--reel) / 2); opacity: 0; } 100% { width: calc(var(--reel) / 2); opacity: 0; } }
 @keyframes reel-travel { 0% { left: 0; opacity: 1; } 82% { left: calc(100% - var(--reel)); opacity: 1; } 94% { left: calc(100% - var(--reel)); opacity: 0; } 100% { left: 0; opacity: 0; } }
 @keyframes reel-spin { 0% { transform: rotate(0); } 82%, 100% { transform: rotate(1080deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .reel-film { animation: none !important; width: 100%; }
-  .reel-wheel { animation: none !important; left: calc(100% - var(--reel)); }
-}
 
-/* The cinema, behind everything: house lights down, fixed while the page scrolls. */
+/* The night behind everything: a teal haze at the top like a projector beam through smoke, ember spill below, grain over all. */
 body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8,2,4,.35), rgba(8,2,4,.15) 40%, rgba(8,2,4,.55)), url('/cinema.jpg') center 30% / cover no-repeat, #0a0204;
+  background:
+    radial-gradient(70% 38% at 50% -8%, rgba(63,214,203,.22), transparent 70%),
+    radial-gradient(45% 30% at 85% 105%, rgba(255,138,61,.14), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.7)),
+    #040a0c;
 }
-.band.lit { color: #f6ebd6; --gold: #f2b134; --mute: #e6d4b4; --ink: #f6ebd6; }
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .07;
+  background: var(--grain) 0 0 / 160px 160px;
+}
+.band.lit { color: #eaf2f0; --gold: #ff8a3d; --mute: #b6cbcb; --ink: #eaf2f0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, .card-hover:hover { animation: none !important; transition: none !important; }
+  .card-hover:hover, .press:active, button:active:not(:disabled) { transform: none !important; scale: none !important; }
+  .reel-film { width: 100%; }
+  .reel-wheel { left: calc(100% - var(--reel)); }
+}
