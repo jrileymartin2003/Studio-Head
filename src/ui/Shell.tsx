@@ -99,13 +99,6 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     ? <button type="button" onClick={() => { auth.signOut(); }} className={cls}>Sign out</button>
     : <button type="button" onClick={() => go('signin')} aria-current={route === 'signin' ? 'page' : undefined} className={cls}>Sign in</button>);
   const who = profile ? { name: profile.displayName, sub: `@${profile.username}`, src: profile.photo } : { name: 'Create your profile', sub: 'Username and photo', src: null };
-  useEffect(() => {
-    if (!menu) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false);
-    window.addEventListener('keydown', onKey);
-    document.documentElement.style.overflow = 'hidden';
-    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; };
-  }, [menu]);
   const off = (id: Route) => disabled.includes(id);
   const bar = (isStudio(route) ? STUDIO_NAV : route === 'matinee' ? GAMES_NAV : CLUB_NAV.filter((n) => ['diary', 'top10', 'discover'].includes(n.id)));
   const inBar = bar.some((n) => n.id === route);
@@ -171,29 +164,53 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
         </button>
       </nav>
 
-      {menu && (
-        <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" className="lg:hidden fixed inset-0 z-50 band-curtain overflow-y-auto animate-rise pt-[env(safe-area-inset-top)] pb-[max(24px,env(safe-area-inset-bottom))]">
-          <div className="h-14 px-4 flex items-center justify-between border-b border-line">
-            <Wordmark className="text-[16px]" />
-            <button type="button" aria-label="Close" className="size-10 grid place-items-center -mr-2" onClick={() => setMenu(false)}><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
-          </div>
-          <div className="px-4">
-            {[['The Studio', STUDIO_NAV], ['Cinema club', CLUB_NAV], ['Daily Matinee', GAMES_NAV]].map(([label, items]) => (
-              <div key={label as string} className="mt-7">
-                <p className="text-[13px] text-mute border-b border-line pb-2 mb-1">{label as string}</p>
-                {(items as NavItem[]).map((n) => (
-                  <button key={n.id} disabled={off(n.id)} onClick={() => { setMenu(false); go(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-                    className={`block w-full text-left font-display font-semibold uppercase tracking-[.08em] text-[32px] py-1.5 disabled:opacity-35 ${route === n.id ? 'text-gold' : 'text-ink'}`}>{n.label}</button>
-                ))}
-              </div>
+      {menu && <ContentsSheet route={route} go={go} off={off} onClose={() => setMenu(false)} className="lg:hidden" />}
+    </div>
+  );
+}
+
+/** The phone contents sheet: every section, set in display type on the black spread. Shared by the app shell and the home cover. */
+export function ContentsSheet({ route, go, off = () => false, onClose, className = '' }: {
+  route: Route; go: (r: Route) => void; off?: (r: Route) => boolean; onClose: () => void; className?: string;
+}) {
+  const { profile } = useProfile();
+  const auth = useAuth();
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const who = profile ? { name: profile.displayName, sub: `@${profile.username}`, src: profile.photo } : { name: 'Create your profile', sub: 'Username and photo', src: null };
+  const closeFn = useRef(onClose);
+  closeFn.current = onClose;
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeFn.current();
+    window.addEventListener('keydown', onKey);
+    document.documentElement.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => { window.removeEventListener('keydown', onKey); document.documentElement.style.overflow = ''; opener?.focus?.(); };
+  }, []);
+  const pick = (r: Route) => { onClose(); go(r); };
+  return (
+    <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" className={`fixed inset-0 z-50 band-curtain overflow-y-auto animate-rise pt-[env(safe-area-inset-top)] pb-[max(24px,env(safe-area-inset-bottom))] ${className}`}>
+      <div className="h-14 px-4 flex items-center justify-between border-b border-line">
+        <button type="button" onClick={() => pick('home')} aria-label="Studio Head home"><Wordmark className="text-[16px]" /></button>
+        <button ref={closeRef} type="button" aria-label="Close" className="size-11 grid place-items-center -mr-2" onClick={onClose}><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+      </div>
+      <div className="px-4">
+        {([['The Studio', STUDIO_NAV], ['Cinema club', CLUB_NAV], ['Daily Matinee', GAMES_NAV]] as [string, NavItem[]][]).map(([label, items]) => (
+          <div key={label} className="mt-7">
+            <p className="text-[13px] text-mute border-b border-line pb-2 mb-1">{label}</p>
+            {items.map((n) => (
+              <button key={n.id} type="button" disabled={off(n.id)} onClick={() => pick(n.id)} aria-current={route === n.id ? 'page' : undefined}
+                className={`block w-full text-left font-display font-semibold uppercase tracking-[.08em] text-[32px] py-1.5 disabled:opacity-35 ${route === n.id ? 'text-gold' : 'text-ink'}`}>{n.label}</button>
             ))}
-            <div className="mt-9 border-t border-line pt-4 flex items-center justify-between gap-3">
-              <button type="button" onClick={() => { setMenu(false); go('profile'); }} className="flex items-center gap-3 text-left min-w-0"><Avatar name={who.name} src={who.src} size={40} /><span className="min-w-0"><span className="block font-medium clamp1">{who.name}</span><span className="block text-xs text-mute clamp1">{who.sub}</span></span></button>
-              {accountBtn('shrink-0 pill border border-ink px-4 py-2 text-sm font-medium')}
-            </div>
           </div>
+        ))}
+        <div className="mt-9 border-t border-line pt-4 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => pick('profile')} className="flex items-center gap-3 text-left min-w-0"><Avatar name={who.name} src={who.src} size={40} /><span className="min-w-0"><span className="block font-medium clamp1">{who.name}</span><span className="block text-xs text-mute clamp1">{who.sub}</span></span></button>
+          {auth.configured && (auth.ready || !!auth.user) && (auth.user
+            ? <button type="button" onClick={() => { auth.signOut(); }} className="shrink-0 pill border border-ink px-4 py-2 text-sm font-medium">Sign out</button>
+            : <button type="button" onClick={() => pick('signin')} className="shrink-0 pill border border-ink px-4 py-2 text-sm font-medium">Sign in</button>)}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -8,7 +8,15 @@ import '@fontsource/ibm-plex-mono/latin-600.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import './globals.css';
 
-export const metadata: Metadata = { title: 'Studio Head', description: 'Draft upcoming movies and compete in a soccer-style season.' };
+const DESCRIPTION = 'A fantasy league for moviegoers. Draft the year’s big releases, bid on a new film every week, and outrank your friends on box office and reviews all season.';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://studio-head.onrender.com'),
+  title: 'Studio Head',
+  description: DESCRIPTION,
+  openGraph: { type: 'website', siteName: 'Studio Head', title: 'Studio Head', description: DESCRIPTION, url: '/' },
+  twitter: { card: 'summary_large_image', title: 'Studio Head', description: DESCRIPTION },
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

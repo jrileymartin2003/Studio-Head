@@ -156,7 +156,26 @@ button:active:not(:disabled) { scale: .97; }
 @keyframes cut-in { from { opacity: 0; filter: brightness(1.6) blur(2px); } }
 ::view-transition-group(masthead) { animation-duration: 0s; }
 
+/* The season strip on the home cover. Each frame is a latent print: grey, dark and flat until it develops.
+   Developing brings the colour up, draws the picture in like a pen on acetate, flashes the safelight once and surfaces the sin. */
+.frame { transition: transform 500ms var(--ease-out); }
+.frame .still { filter: grayscale(1) brightness(.5) contrast(1.25); transition: filter 1400ms var(--ease-out); }
+.frame .art .latent { opacity: .09; }
+.frame .art .draw { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1800ms var(--ease-in-out) 150ms; }
+.frame .sin { opacity: 0; transition: opacity 600ms ease 1100ms; }
+.frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(184, 50, 42, .32); mix-blend-mode: screen; opacity: 0; }
+.frame[data-dev] .still { filter: none; }
+.frame[data-dev] .art .draw { stroke-dashoffset: 0; }
+.frame[data-dev] .sin { opacity: 1; }
+.frame[data-dev]::after { animation: safelight 1300ms ease-out both; }
+@keyframes safelight { 0% { opacity: 0; } 18% { opacity: 1; } 100% { opacity: 0; } }
+@media (hover: hover) and (pointer: fine) { .frame[data-dev]:hover { transform: translateY(-6px); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .frame .art .draw { stroke-dashoffset: 0; }
+  .frame .still { filter: none; }
+  .frame .sin { opacity: 1; }
+  .frame::after { display: none; }
   *, *::before, *::after, .card-hover:hover { animation: none !important; transition: none !important; }
   .card-hover:hover, .press:active, button:active:not(:disabled) { transform: none !important; scale: none !important; }
   .slip { display: none; }
