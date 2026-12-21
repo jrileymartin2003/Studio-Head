@@ -137,7 +137,7 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
               );
             })}
           </div>
-          <p className="text-xs text-mute">Everyone gets the same deck today. Cards carry chemistry: some pairings lift each other, some clash. The breakdown after the reveal shows exactly why. Real actors and filmmakers, described by films they are known for; their fees, values and pairings are game numbers, not real salaries or predictions.</p>
+          <p className="text-xs text-mute">Everyone gets the same deck today. Cards carry chemistry: some pairings lift each other, some clash. The breakdown after the reveal shows exactly why. Real actors and filmmakers, described by films they are known for; their fees, values and pairings are invented game numbers, not real salaries, opinions or predictions, and no one named is involved with or endorses this game. <a href="/contact" className="underline underline-offset-2 hover:text-ink">Ask to remove a name</a>.</p>
         </section>
 
         {/* the treatment, filled in as you pick */}

@@ -134,7 +134,10 @@ export function Rules({ s }: { s: LeagueState }) {
             <li key={name}><span className="font-semibold">{name}</span> {pts > 0 ? `+${pts}` : 'trophy only'} · {what}</li>
           ))}
         </ul>
-        <p className="text-sm text-mute">Trophies only: Studio of the Year, Best Legs, Critics’ Darling, Crowd Pleaser, Split Decision, Record Opening, Escape Artist, Sold Too Early{rules.razzie ? ', The Razzie' : ''}{rules.biggestLoser ? ', Biggest Loser' : ''}.</p>
+        <p className="text-sm text-mute">Trophies only: Studio of the Year, Best Legs, Critics’ Darling, Crowd Pleaser, Split Decision, Record Opening, Escape Artist, Sold Too Early{rules.razzie ? ', The Razzie' : ''}{rules.biggestLoser ? ', The Turkey' : ''}.</p>
+      </Sec>
+      <Sec id="r-money" title="Play money only">
+        <p className="text-sm text-mute">Studio Head is free. There are no entry fees and no prizes of value. Every budget, bid and fee in $M is play money inside the game: it cannot be bought, sold or cashed out. See the <a href="/terms" className="underline underline-offset-2 hover:text-ink">Terms of Use</a>.</p>
       </Sec>
     </div>
   );

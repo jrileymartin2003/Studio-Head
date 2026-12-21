@@ -219,9 +219,9 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
       </>}
       sidebarBottom={isDemo ? <div className="flex flex-col gap-2"><p className="label">Demo controls</p>{demoBar}<p className="text-[11px] text-mute">Simulated results. Data resets when the server restarts.</p></div> : live ? <Btn small onClick={live.leave}>All my leagues</Btn> : undefined}
       footer={<footer className="text-xs text-mute leading-relaxed border-t border-line pt-3 max-w-3xl">
-        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}{isDemo ? 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 14, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated.' : 'Release dates come from TMDB and can still move. Box-office and review numbers are entered by your Head of Production.'} This product uses the TMDB API but is not endorsed or certified by TMDB.
+        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}{isDemo ? 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 14, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated.' : 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) and TMDB, and can still move. Box-office and review numbers are entered by your Head of Production.'} See Credits & data at the bottom of the page.
       </footer>}>
-      {isDemo && tab === 'hub' && <div className="lg:hidden">{demoBar}</div>}
+      {isDemo && <p className="-mt-6 sm:-mt-10 flex flex-wrap items-baseline gap-x-3 gap-y-1"><span className="stamp text-[15px] !text-gold">Practice league</span><span className="aside !text-[16px]">You’re playing against bots with simulated results. Sign in to start a real league with friends.</span></p>}
       {error && tab !== 'slate' && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{error}</p>}
 
       {tab === 'hub' && <Hub board={pickupLeague && drafted ? <WeekBoard s={s} standings={standings} view={view} week={week} setWeek={setWeek} /> : undefined} s={s} race={race} poll={poll} drafted={drafted} tab={hubTab} setTab={setHubTab} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} goDraft={() => setTab('draft')} />}
@@ -231,6 +231,7 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
       {tab === 'slate' && drafted && pickupLeague && <Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} discography />}
       {tab === 'slate' && drafted && !pickupLeague && <><Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} /><Moves leagueId={leagueId!} onChange={refreshScores} /></>}
       {tab === 'slate' && !drafted && <div className="card p-8 text-center text-mute">Finish the draft to unlock this screen. <Btn small onClick={() => setTab('draft')}>Back to the draft</Btn></div>}
+      {isDemo && tab === 'hub' && <div className="lg:hidden flex flex-col gap-2 border-t border-line pt-4"><p className="label">Demo controls</p>{demoBar}</div>}
     </Shell>
   );
 }

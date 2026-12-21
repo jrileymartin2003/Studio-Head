@@ -13,7 +13,8 @@ export const FAQS: [string, string][] = [
   ['What if a film’s release date changes?', 'It stays yours and scores when it opens. If it leaves the season, its bid comes back. You can also cut up to two films a season before they open.'],
   ['How do the Daily Matinee games work?', 'Everyone gets the same puzzles on the same date, on Easy, Medium or Cinephile. Each level keeps its own streak.'],
   ['How do I watch a film on my watchlist?', 'In Watchlist, pick the streaming services you have. Films on those services get a Watch button that opens the film’s watch page. Streaming services do not let other sites sign in to your account, so nothing is linked beyond your choices.'],
-  ['Where is my data stored?', 'Your diary, watchlist, services and game results stay in this browser. League data lives on the server.'],
+  ['Is this gambling? Does it cost anything?', 'No. Studio Head is free, with no entry fees and no prizes of value. The $M budgets and bids are play money that cannot be bought, sold or cashed out.'],
+  ['Where is my data stored?', 'Your diary, watchlist, services and game results stay in this browser. League data lives on the server. The Privacy page has the details and how to delete your account.'],
   ['Where does the film information come from?', 'Release dates and credits come from Wikipedia and TMDB. Where-to-watch data comes from JustWatch through TMDB.'],
 ];
 
@@ -54,13 +55,14 @@ export function Faq() {
               {mail && <a href={mail} className="pill bg-gold text-[color:var(--on-gold)] font-medium text-sm px-4 py-1.5">Email us</a>}
               <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Question: ')}`} target="_blank" rel="noopener noreferrer" className={`pill font-medium text-sm px-4 py-1.5 ${mail ? 'border border-line hover:border-mute' : 'bg-gold text-[color:var(--on-gold)]'}`}>Ask a question ↗</a>
               <a href={`${REPO_ISSUES}?title=${encodeURIComponent('Bug: ')}`} target="_blank" rel="noopener noreferrer" className="pill border border-line font-medium text-sm px-4 py-1.5 hover:border-mute">Report a problem ↗</a>
+              <a href="/contact" className="pill border border-line font-medium text-sm px-4 py-1.5 hover:border-mute">Contact &amp; privacy</a>
             </div>
           </div>
         </div>
       )}
       <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-label="Help and frequently asked questions" onClick={() => setOpen((o) => !o)}
-        className="grid place-items-center size-12 lg:size-14 rounded-full bg-ink text-bg shadow-[0_12px_24px_-12px_rgba(14,14,13,.6)] hover:bg-gold transition-colors">
-        <svg viewBox="0 0 40 40" className="size-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        className="grid place-items-center size-11 lg:size-14 rounded-full bg-ink text-bg shadow-[0_12px_24px_-12px_rgba(14,14,13,.6)] hover:bg-gold transition-colors">
+        <svg viewBox="0 0 40 40" className="size-7 lg:size-8" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 16h30v17a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V16z" /><path d="M5 16l-1.5-7 28-4 1.5 7M11 11l4 5M19 10l4 6M27 8.5l4 6" />
           <path d="M17 24.5a3.2 3.2 0 1 1 4.6 2.9c-1 .6-1.6 1.2-1.6 2.3" /><circle cx="20" cy="32.4" r=".6" fill="currentColor" />
         </svg>

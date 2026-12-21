@@ -193,3 +193,8 @@ button:active:not(:disabled) { scale: .97; }
   .slip { display: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }
+
+/* The fine print: one readable column, display-face section heads, underlined links. */
+.legal h2 { font-family: var(--display); font-weight: 600; font-size: 28px; line-height: 1.15; margin-top: 18px; }
+.legal a { color: var(--gold); text-decoration: underline; text-underline-offset: 3px; }
+.legal p { color: var(--ink); text-wrap: pretty; }

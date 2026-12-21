@@ -54,7 +54,7 @@ export interface LeagueRules {
   strictGenres: boolean; // true = a team must always be able to fill every genre slot
   squad: SquadConfig;
   razzie: boolean; // award The Razzie
-  biggestLoser: boolean; // award Biggest Loser
+  biggestLoser: boolean; // award The Turkey
   lateDropsPerSeason: number; // late drops each manager may use after a film's Friday release; commissioner can change, 0-6
   /**
    * 'pickup' (default for new leagues): a short draft of tentpoles, then one blind-bid pickup a week; every film you own scores.

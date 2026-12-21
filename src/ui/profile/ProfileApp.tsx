@@ -62,7 +62,7 @@ export function ProfileApp({ go, payload }: { go: (r: Route) => void; payload: s
           <ProfileCard s={{ ...myShare, ph: undefined }} photo={me.photo} actions={<Btn small onClick={() => setEditing(true)}>Edit profile</Btn>} />
           <section className="card p-3 sm:p-4 flex flex-col gap-3" aria-labelledby="sh">
             <h3 id="sh" className="hd text-3xl">Share your profile</h3>
-            <p className="text-sm text-mute">Send this link to a friend. It opens a read-only copy of your profile card: name, bio, photo, Top 10 and a few diary stats. It is a snapshot, so copy a fresh link after you change something.</p>
+            <p className="text-sm text-mute">Send this link to a friend. Anyone with it can open a read-only copy of your profile card: name, bio, photo, Top 10 and a few diary stats. It is a snapshot, so copy a fresh link after you change something.</p>
             <div className="flex flex-wrap gap-2">
               <input id="profile-link" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Profile link" className="flex-1 min-w-[200px] rounded-md border border-line bg-panel2 px-3 py-1.5 num text-xs" />
               <Btn kind="gold" disabled={!link} onClick={copy}>{copied === 'ok' ? 'Copied ✓' : 'Copy link'}</Btn>
@@ -151,7 +151,7 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: ReturnType<typeof
     if (!onSave({ username: normalizeUsername(username), displayName, bio, photo })) setSaveErr('Could not save in this browser. Storage may be blocked or full.');
   };
   return (
-    <form onSubmit={submit} className="card awning-top pt-6 p-4 sm:p-5 flex flex-col gap-4" aria-label={initial ? 'Edit profile' : 'Create profile'}>
+    <form onSubmit={submit} className="card awning-top pt-6 p-4 sm:p-5 flex flex-col gap-4 max-w-xl" aria-label={initial ? 'Edit profile' : 'Create profile'}>
       <div>
         <h3 className="hd text-3xl">{initial ? 'Edit your profile' : 'Create your profile'}</h3>
         {!initial && <p className="text-sm text-mute">Pick a username and a photo. Your profile lives in this browser and you choose when to share it.</p>}
@@ -169,7 +169,7 @@ function ProfileForm({ initial, onSave, onCancel }: { initial: ReturnType<typeof
       <label className="flex flex-col gap-1.5 text-sm"><span className="label">Username</span>
         <span className="flex items-center rounded-md border border-line bg-panel2 px-3 focus-within:border-gold"><span className="text-mute pr-1">@</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} onBlur={() => setTouched(true)} maxLength={21} autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={touched && !!uErr} aria-describedby="uhelp"
-            className="flex-1 bg-transparent py-1.5 outline-none num min-w-0" placeholder="takeo_m" /></span>
+            className="flex-1 bg-transparent py-1.5 outline-none num min-w-0" placeholder="reelfan" /></span>
         <span id="uhelp" className={`text-xs ${touched && uErr ? 'text-bad' : 'text-mute'}`}>{touched && uErr ? uErr : '3 to 20 characters: letters, numbers, dots, underscores.'}</span>
       </label>
       <label className="flex flex-col gap-1.5 text-sm"><span className="label">Display name</span>

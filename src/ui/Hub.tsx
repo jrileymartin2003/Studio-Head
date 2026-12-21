@@ -32,10 +32,10 @@ export function Hub(p: {
   const opts = useMemo(() => ({ razzie: rules.razzie, biggestLoser: rules.biggestLoser, bonuses }), [rules.razzie, rules.biggestLoser, key]);
   return (
     <div className="flex flex-col gap-4">
-      <div role="tablist" aria-label="League pages" className="flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="League pages" className="flex gap-5 sm:gap-8 overflow-x-auto border-b border-line [scrollbar-width:none] [mask-image:linear-gradient(90deg,#000_82%,transparent)] sm:[mask-image:none]">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" aria-selected={p.tab === t.id} onClick={() => p.setTab(t.id)}
-            className={`pill px-5 py-2 text-sm font-semibold whitespace-nowrap border transition-colors ${p.tab === t.id ? 'bg-gold border-gold text-[color:var(--on-gold)]' : 'border-line text-mute hover:text-ink hover:border-mute'}`}>{t.label}</button>
+            className={`relative py-3 font-cond text-[16px] font-semibold uppercase tracking-[.14em] whitespace-nowrap transition-colors ${p.tab === t.id ? 'text-gold after:absolute after:inset-x-0 after:-bottom-px after:h-[2px] after:bg-gold' : 'text-mute hover:text-ink'}`}>{t.label}</button>
         ))}
       </div>
       {p.tab === 'season' && (p.drafted ? (

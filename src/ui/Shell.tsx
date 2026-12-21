@@ -4,6 +4,7 @@ import { Avatar } from './Avatar';
 import { useAuth } from './Auth';
 import { useProfile } from './useProfile';
 import { RevealScope, useSplitReveal } from './motion/Reveal';
+import { SiteFooter } from './SiteFooter';
 
 export type Route = 'signin' | 'home' | 'hub' | 'draft' | 'pickup' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
 export type NavItem = { id: Route; label: string; d: string };
@@ -37,7 +38,7 @@ export function Icon({ d }: { d: string }) {
 const SMALL = new Set(['a', 'an', 'the', 'of', 'and', 'or', 'in', 'on', 'to', 'for', 'at', 'by', '&']);
 const titleCase = (t: string) => t.trim().split(' ').map((w, i) => (i > 0 && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
 
-const sectionOf = (r: Route) => (r === 'profile' ? 'Profile' : isStudio(r) ? 'The Studio' : r === 'matinee' ? 'Daily Matinee' : 'Cinema club');
+const sectionOf = (r: Route) => (r === 'signin' ? 'Your account' : r === 'profile' ? 'Profile' : isStudio(r) ? 'The Studio' : r === 'matinee' ? 'Daily Matinee' : 'Cinema club');
 const today = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
 /** The wordmark: set in the display face, tight. One mark everywhere (masthead, home cover, mobile bar). */
@@ -104,8 +105,12 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
   const inBar = bar.some((n) => n.id === route);
   const heading = titleCase(title);
   const titleRef = useSplitReveal<HTMLHeadingElement>(title);
+  // Every view names itself in the browser tab, so tabs, history and bookmarks can be told apart.
+  useEffect(() => { document.title = `${heading} · Studio Head`; }, [heading]);
+  // The full opening credit is for the front doors (the league, the matinee); task pages get a shorter title so the work starts on the first screen.
+  const big = route === 'hub' || route === 'matinee';
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       <header style={{ viewTransitionName: 'masthead' }} className="hidden lg:block sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line" aria-label="Primary">
         <div className="max-w-[1360px] mx-auto px-8 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-6">
           <h1 className="justify-self-start"><button type="button" onClick={() => go('home')} aria-label="Studio Head home" className="hover:text-gold transition-colors"><Wordmark className="text-[20px]" /></button></h1>
@@ -134,19 +139,20 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
       <header style={{ viewTransitionName: 'masthead' }} className="lg:hidden sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="h-14 px-4 flex items-center justify-between gap-3">
           <h1><button type="button" onClick={() => go('home')} aria-label="Studio Head home"><Wordmark className="text-[16px]" /></button></h1>
-          <div className="flex items-center gap-3">{mobileInfo}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
+          <div className="flex items-center gap-3">{mobileInfo}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full size-11 grid place-items-center -mr-1.5"><Avatar name={who.name} src={who.src} size={34} /></button></div>
         </div>
       </header>
 
       <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-6 lg:px-8 pt-4 lg:pt-6 pb-32 lg:pb-20 max-w-[1360px] w-full mx-auto flex flex-col gap-12 sm:gap-16">
         {/* The page title is an opening credit on the page itself, under one soft lamp: no frame. */}
-        <section className="relative pt-4 sm:pt-8 pb-2 sm:pb-4" aria-label="Page title">
+        <section className={`relative ${big ? 'pt-4 sm:pt-8 pb-2 sm:pb-4' : 'pt-2 sm:pt-4'}`} aria-label="Page title">
           <span aria-hidden="true" className="absolute -inset-x-24 -top-24 h-[340px] pointer-events-none" style={{ background: 'radial-gradient(45% 60% at 22% 45%, rgba(211,155,82,.16), transparent 70%)' }} />
-          <h2 key={title} ref={titleRef} className="relative titlecard text-[clamp(44px,7vw,108px)]"><span className="jit">{heading}</span></h2>
+          <h2 key={title} ref={titleRef} className={`relative titlecard ${big ? 'text-[clamp(44px,7vw,108px)]' : 'text-[clamp(36px,4.6vw,64px)]'}`}><span className="jit">{heading}</span></h2>
           <p className="relative aside mt-2 sm:mt-3">{sectionOf(route)} · {today()}</p>
         </section>
         {children}
         {footer}
+        <SiteFooter />
       </RevealScope>
 
       <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-0 bottom-0 bg-bg/95 backdrop-blur-md border-t border-line grid pb-[env(safe-area-inset-bottom)]" aria-label="Views">
@@ -208,6 +214,9 @@ export function ContentsSheet({ route, go, off = () => false, onClose, className
             ? <button type="button" onClick={() => { auth.signOut(); }} className="shrink-0 pill border border-ink px-4 py-2 text-sm font-medium">Sign out</button>
             : <button type="button" onClick={() => pick('signin')} className="shrink-0 pill border border-ink px-4 py-2 text-sm font-medium">Sign in</button>)}
         </div>
+        <nav aria-label="Legal" className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-mute">
+          <a href="/terms" className="underline underline-offset-4">Terms</a><a href="/privacy" className="underline underline-offset-4">Privacy</a><a href="/credits" className="underline underline-offset-4">Credits</a><a href="/contact" className="underline underline-offset-4">Contact</a>
+        </nav>
       </div>
     </div>
   );

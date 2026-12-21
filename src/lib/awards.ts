@@ -61,7 +61,7 @@ export function computeAwards(race: RaceView, opts: AwardOptions = DEFAULT_AWARD
     drops.filter((m) => m.outTierPoints < 0).map((m) => ({ key: `${m.teamId}:${m.outTitle}`, label: m.teamName, detail: `dropped ${m.outTitle}, a ${m.outTier} (${m.outTierPoints})`, ownerId: m.teamId, ownerName: m.teamName, value: -m.outTierPoints })));
   add({ id: 'sold', name: 'Sold Too Early', kind: 'manager', bonus: 0, blurb: 'The late drop that gave away the biggest projection bonus.' },
     drops.filter((m) => m.outTierPoints > 0).map((m) => ({ key: `${m.teamId}:${m.outTitle}`, label: m.teamName, detail: `dropped ${m.outTitle}, a ${m.outTier} (+${m.outTierPoints})`, ownerId: m.teamId, ownerName: m.teamName, value: m.outTierPoints })));
-  if (opts.biggestLoser) add({ id: 'loser', name: 'Biggest Loser', kind: 'manager', bonus: 0, blurb: 'Fewest points. A joke trophy.' }, scoredTeams.map((t) => team(t, -t.total, `${t.total} points`)));
+  if (opts.biggestLoser) add({ id: 'loser', name: 'The Turkey', kind: 'manager', bonus: 0, blurb: 'Fewest points. A joke trophy.' }, scoredTeams.map((t) => team(t, -t.total, `${t.total} points`)));
   return out;
 }
 

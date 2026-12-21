@@ -237,7 +237,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
             <option value="on">On</option><option value="off">Off</option>
           </select>
         </Field>
-        <Field label="Biggest Loser" hint="Joke trophy for last place. Turn it off if your league would rather skip it.">
+        <Field label="The Turkey" hint="Joke trophy for last place. Turn it off if your league would rather skip it.">
           <select disabled={!can} value={rules.biggestLoser ? 'on' : 'off'} onChange={(e) => setRules({ ...rules, biggestLoser: e.target.value === 'on' })} className={input}>
             <option value="on">On</option><option value="off">Off</option>
           </select>

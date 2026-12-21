@@ -8,7 +8,8 @@ import type { DiscographyFilm, PickupFilm, PickupView } from './types';
 const MAX = 3;
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'something went wrong');
 /** "Thu Dec 24, 6:00 PM" in the viewer's own time zone. */
-const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+// Lock times always carry their zone, so a league spread across the country reads the same deadline.
+const when = (iso: string) => new Date(iso).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 function until(iso: string, now = Date.now()) {
   const ms = Date.parse(iso) - now;
   if (ms <= 0) return 'now';
@@ -68,7 +69,7 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
             {v.budget && (
               <div className="max-w-[520px]">
                 <div className="h-px bg-line relative"><div className="absolute inset-y-[-1px] left-0 bg-gold" style={{ width: `${Math.max(0, (left / v.budget.total) * 100)}%` }} /></div>
-                <p className="text-xs text-mute mt-2">${left}M of ${v.budget.total}M · {v.cuts.used} of {v.cuts.allowed} cuts used · pickup streak {v.streak}{v.streak >= v.rules.bonus.streakAfter ? ', streak bonus live' : `, ${v.rules.bonus.streakAfter} in a row earns +${v.rules.bonus.streak} a week`}</p>
+                <p className="text-xs text-mute mt-2">Play-money budget, never real dollars: ${left}M of ${v.budget.total}M · {v.cuts.used} of {v.cuts.allowed} cuts used · pickup streak {v.streak}{v.streak >= v.rules.bonus.streakAfter ? ', streak bonus live' : `, ${v.rules.bonus.streakAfter} in a row earns +${v.rules.bonus.streak} a week`}</p>
               </div>
             )}
             <p className="text-sm text-mute max-w-[65ch]">Films opening in the next {v.rules.windowWeekends} weekend{v.rules.windowWeekends === 1 ? '' : 's'} that nobody owns are on the wire. Rank up to {MAX}; if you lose your first choice, the next is tried. Ties go to the studio lower in the table.</p>

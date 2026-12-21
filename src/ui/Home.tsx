@@ -1,4 +1,5 @@
 'use client';
+import { SiteFooter } from './SiteFooter';
 import { useAuth } from './Auth';
 import type { Route } from './Shell';
 import { ContentsSheet, Wordmark } from './Shell';
@@ -112,7 +113,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
     <div ref={page} className="min-h-screen overflow-x-clip">
       <header style={{ viewTransitionName: 'masthead' }} className="sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
-          <Wordmark className="text-[16px] sm:text-[20px]" />
+          <a href="/" aria-label="Studio Head home" className="hover:text-gold transition-colors"><Wordmark className="text-[16px] sm:text-[20px]" /></a>
           <nav className="hidden md:flex items-center gap-1 font-cond text-[13px] font-semibold uppercase tracking-[.14em]" aria-label="Sections">
             {NAV.map(([r, l]) => <button key={r} type="button" onClick={() => go(r)} className="px-3 py-2 uppercase hover:text-gold transition-colors">{l}</button>)}
           </nav>
@@ -143,6 +144,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
               <Magnet magnetStrength={4} maxOffset={8}><Primary onClick={() => go('draft')}>Start drafting</Primary></Magnet>
               <Secondary onClick={() => go('matinee')}>Today’s matinee</Secondary>
             </div>
+            <p data-credit className="aside !text-[15px] -mt-1">Free to play. Try a practice draft against bots, no sign-up needed.</p>
           </div>
           <p aria-hidden="true" className="absolute left-6 bottom-4 label !text-[#9a968c] z-[1]">▸ 07  Safety film  2027  ▸ 07A</p>
         </section>
@@ -221,8 +223,8 @@ export function Home({ go }: { go: (r: Route) => void }) {
           </button>
           {box && <p className="marker text-[19px] text-ember animate-rise">{pick[0]}, {pick[2]}. Draft it if you dare. <button type="button" onClick={() => go('draft')} className="underline">Open the draft</button></p>}
           <p className="titlecard text-[30px] !tracking-[.6em] text-mute mt-4">Fin</p>
-          <p className="text-[11px] text-mute max-w-[70ch]">Film data from TMDB and Wikipedia. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         </footer>
+        <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-8"><SiteFooter /></div>
       </RevealScope>
     </div>
   );

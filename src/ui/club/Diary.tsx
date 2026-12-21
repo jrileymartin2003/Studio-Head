@@ -90,7 +90,7 @@ export function Diary({ diary, watch, openLog }: { diary: DiaryApi; watch: Watch
   const find = (key: string) => diary.entries.find((x) => x.key === key);
   return (
     <div className="flex flex-col gap-4">
-      <section className="card p-4 awning-top pt-5" aria-label="Log a film">
+      <section className="card p-4 awning-top pt-5 max-w-2xl" aria-label="Log a film">
         <label htmlFor="club-q" className="label">Log a film you have seen</label>
         <input id="club-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a title or director…" autoComplete="off"
           className="mt-1.5 w-full rounded-md border border-line bg-panel2 px-3 py-2 text-base focus:outline-none focus:border-gold" />

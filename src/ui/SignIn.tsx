@@ -77,6 +77,7 @@ export function SignIn({ next, note }: { next?: string; note?: string }) {
           {busy ? 'One moment…' : mode === 'link' ? 'Email me a sign-in link' : creating ? 'Create my account' : 'Sign in'}
         </button>
       </form>
+      <p className="text-xs text-mute leading-relaxed">By continuing, you confirm you are 13 or older and agree to the <a href="/terms" target="_blank" className="underline underline-offset-2 hover:text-ink">Terms of Use</a> and <a href="/privacy" target="_blank" className="underline underline-offset-2 hover:text-ink">Privacy Policy</a>. Studio Head is free and uses play money only.</p>
       {error && <p role="alert" className={alertCls}>{error}</p>}
       {notice && <p role="status" className="rounded-lg border border-gold/40 bg-gold/10 px-4 py-2 text-sm">{notice}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-mute">

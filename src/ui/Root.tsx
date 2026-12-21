@@ -35,7 +35,7 @@ export function Root() {
 function SignInPage({ go }: { go: (r: Route) => void }) {
   const auth = useAuth();
   return (
-    <Shell route="hub" go={go} title="Sign in">
+    <Shell route="signin" go={go} title="Sign in">
       {auth.user ? <div className="card p-6 max-w-md"><p>You’re signed in as <b>{auth.user.email ?? 'your account'}</b>.</p><button type="button" className="pill bg-ink text-bg px-5 py-2.5 font-medium text-sm mt-4" onClick={() => go('hub')}>Open The Studio</button></div> : <SignIn next="hub" />}
     </Shell>
   );
