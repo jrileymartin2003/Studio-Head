@@ -144,7 +144,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
               <Secondary onClick={() => go('matinee')}>Today’s matinee</Secondary>
             </div>
           </div>
-          <p aria-hidden="true" className="absolute left-6 bottom-4 label !text-[#9a968c] z-[1]">▸ 07  Safety film  2026  ▸ 07A</p>
+          <p aria-hidden="true" className="absolute left-6 bottom-4 label !text-[#9a968c] z-[1]">▸ 07  Safety film  2027  ▸ 07A</p>
         </section>
 
         <section className="max-w-[1360px] w-full mx-auto px-4 sm:px-8 flex flex-col gap-8" aria-labelledby="week-h">
