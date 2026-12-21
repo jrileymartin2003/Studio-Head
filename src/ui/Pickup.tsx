@@ -57,43 +57,34 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
     <div className="flex flex-col gap-6">
       {err && <p role="alert" className="border border-bad/40 bg-bad/10 px-4 py-2 text-bad text-sm">{err}</p>}
 
-      <section className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px]" aria-label="This week">
-        <div className="card p-5 flex flex-col gap-3 justify-center">
-          {v.week ? (
-            <>
-              <p className="label">Week {v.week.number} of {v.totalWeeks} · weekend of {fmtShort(v.week.weekendStart)}</p>
-              <p className="font-display font-semibold text-[28px] leading-tight">One film a week. Bid blind. The highest bid takes it.</p>
-              <p className="text-sm text-mute">Films opening in the next {v.rules.windowWeekends} weekend{v.rules.windowWeekends === 1 ? '' : 's'} that nobody owns are on the wire. Rank up to {MAX}; if you lose your first choice, the next is tried. Ties go to the studio lower in the table.</p>
-            </>
-          ) : (
-            <p className="font-display font-semibold text-[26px] leading-tight">{v.seasonStatus === 'complete' ? 'The season is over. The wire is closed.' : 'Bidding opens once the draft is done.'}</p>
-          )}
-        </div>
-        <div className="flex flex-col gap-3">
-          {v.week && (
-            <div className="border-2 border-[#b8322a] px-4 py-3 -rotate-1">
-              <p className="label !text-[#e0705f]">Bids lock</p>
-              <p className="font-display font-semibold text-[30px] leading-tight">{when(v.week.locksAt)}</p>
-              <p className="text-xs text-mute">{until(v.week.locksAt)} from now</p>
-            </div>
-          )}
-          {v.budget && (
-            <div>
-              <div className="flex justify-between label"><span>Studio budget</span><span className="!text-ink">${left}M of ${v.budget.total}M left</span></div>
-              <div className="h-1.5 bg-ink/10 mt-2"><div className="h-full bg-gold" style={{ width: `${Math.max(0, (left / v.budget.total) * 100)}%` }} /></div>
-              <p className="text-xs text-mute mt-2">{v.cuts.used} of {v.cuts.allowed} cuts used · pickup streak {v.streak} week{v.streak === 1 ? '' : 's'}{v.streak >= v.rules.bonus.streakAfter ? ' · streak bonus live' : ` · ${v.rules.bonus.streakAfter} in a row earns +${v.rules.bonus.streak} a week`}</p>
-            </div>
-          )}
-        </div>
+      {/* The week in one line: when bids lock and what you have to spend. No panels. */}
+      <section aria-label="This week" className="flex flex-col gap-3 max-w-[900px]">
+        {v.week ? (
+          <>
+            <p className="font-display font-semibold text-[clamp(26px,3.4vw,40px)] leading-[1.1]">
+              Week {v.week.number}. Bids lock <span className="text-[#e0705f]">{when(v.week.locksAt)}</span>.{v.budget ? <> You have <span className="text-gold num">${left}M</span> left.</> : null}
+            </p>
+            <p className="aside">One film a week, bid blind, highest bid takes it. {until(v.week.locksAt)} to go.</p>
+            {v.budget && (
+              <div className="max-w-[520px]">
+                <div className="h-px bg-line relative"><div className="absolute inset-y-[-1px] left-0 bg-gold" style={{ width: `${Math.max(0, (left / v.budget.total) * 100)}%` }} /></div>
+                <p className="text-xs text-mute mt-2">${left}M of ${v.budget.total}M · {v.cuts.used} of {v.cuts.allowed} cuts used · pickup streak {v.streak}{v.streak >= v.rules.bonus.streakAfter ? ', streak bonus live' : `, ${v.rules.bonus.streakAfter} in a row earns +${v.rules.bonus.streak} a week`}</p>
+              </div>
+            )}
+            <p className="text-sm text-mute max-w-[65ch]">Films opening in the next {v.rules.windowWeekends} weekend{v.rules.windowWeekends === 1 ? '' : 's'} that nobody owns are on the wire. Rank up to {MAX}; if you lose your first choice, the next is tried. Ties go to the studio lower in the table.</p>
+          </>
+        ) : (
+          <p className="font-display font-semibold text-[clamp(26px,3.4vw,40px)] leading-tight">{v.seasonStatus === 'complete' ? 'The season is over. The wire is closed.' : 'Bidding opens once the draft is done.'}</p>
+        )}
       </section>
 
       {v.freeAdd && v.freeAdd.films.length > 0 && (
-        <section className="card p-5" aria-labelledby="free-h">
-          <h2 id="free-h" className="titlecard text-[26px]">Free add · week {v.freeAdd.weekNumber}</h2>
-          <p className="text-sm text-mute mt-1">You won nothing at the lock, so you may take one unclaimed film for $0 until {when(v.freeAdd.closesAt)}.</p>
-          <ul className="mt-3 flex flex-wrap gap-3">
+        <section aria-labelledby="free-h">
+          <h2 id="free-h" className="font-display font-semibold text-[24px]">A free add for week {v.freeAdd.weekNumber}</h2>
+          <p className="aside mt-0.5">You won nothing at the lock: take one unclaimed film for $0 until {when(v.freeAdd.closesAt)}.</p>
+          <ul className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
             {v.freeAdd.films.map((f) => (
-              <li key={f.movieId} className="flex items-center gap-3 border border-line px-3 py-2">
+              <li key={f.movieId} className="flex items-center gap-3">
                 <Poster title={f.title} posterPath={f.posterPath} className="w-9" />
                 <span className="min-w-0"><span className="font-display font-semibold block leading-tight">{f.title}</span><span className="text-xs text-mute">{opens(f)}</span></span>
                 <Btn small disabled={busy} onClick={() => act({ action: 'free_add', movieId: f.movieId })}>Add for $0</Btn>
@@ -107,11 +98,11 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
           <section aria-labelledby="wire-h" className="flex flex-col gap-3 min-w-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h2 id="wire-h" className="titlecard text-[34px]">On the wire</h2>
-              <p className="label">{v.wire.length} film{v.wire.length === 1 ? '' : 's'} · click to bid</p>
+              <h2 id="wire-h" className="titlecard text-[clamp(34px,4vw,52px)]">On the wire</h2>
+              <p className="aside">{v.wire.length} film{v.wire.length === 1 ? '' : 's'} unclaimed. Circle one to bid.</p>
             </div>
             {v.wire.length === 0 ? <p className="card p-6 text-mute text-center">Nothing unowned opens in the window this week. Check back after the weekend.</p> : (
-              <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-6 bg-[#050505] p-4 pt-6" style={{ background: 'repeating-linear-gradient(90deg, #0a0b09 0 10px, transparent 10px 22px) 0 6px / 100% 8px repeat-x, #050505' }}>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8 pt-2">
                 {v.wire.map((f) => {
                   const rank = sheet.findIndex((b) => b.movieId === f.movieId) + 1;
                   return (
@@ -170,8 +161,8 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
 
       {v.lastWeek && (
         <section aria-labelledby="last-h" className="flex flex-col gap-3">
-          <h2 id="last-h" className="titlecard text-[28px]">Week {v.lastWeek.number} · every bid</h2>
-          <div className="scroll-x">
+          <h2 id="last-h" className="font-display font-semibold text-[24px]">Every bid in week {v.lastWeek.number}</h2>
+          <div className="scroll-x max-w-[820px] -rotate-[.4deg] shadow-[0_24px_50px_-28px_#000]">
             <table className="w-full min-w-[520px] text-sm" style={{ background: 'linear-gradient(#efe9d8 0 30px, #b8322a 30px 32px, #efe9d8 32px)', color: '#1d1b16' }}>
               <thead><tr className="text-left label !text-[#57513f]"><th className="px-3 py-2">Film</th><th className="px-3 py-2">Studio</th><th className="px-3 py-2">Choice</th><th className="px-3 py-2 text-right">Bid</th><th className="px-3 py-2">Result</th></tr></thead>
               <tbody>

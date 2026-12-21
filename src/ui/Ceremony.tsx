@@ -52,19 +52,20 @@ function Statuette({ id, joke }: { id: string; joke: boolean }) {
   );
 }
 
-function Envelope({ a, i, final, meId, members, auto }: { a: Award; i: number; final: boolean; meId: string | null; members: Member[]; auto: number }) {
+function Envelope({ a, final, meId, members, wasOpened, onOpen }: { a: Award; final: boolean; meId: string | null; members: Member[]; wasOpened: boolean; onOpen: () => void }) {
   const w = a.nominees[0];
   const joke = JOKE.has(a.id);
   const member = members.find((m) => m.teamId === w.ownerId);
   const owner = member?.username ? `@${member.username}` : member?.displayName ?? '';
-  const [open, setOpen] = useState(false);
-  const [settled, setSettled] = useState(false); // final look by class, for reduced motion; otherwise GSAP owns the reveal
+  const [open, setOpen] = useState(wasOpened);
+  const [settled, setSettled] = useState(wasOpened); // final look by class, for reduced motion; otherwise GSAP owns the reveal
   const [copied, setCopied] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
   const reveal = (delay = 0) => {
     if (open) return;
     setOpen(true);
+    onOpen();
     const el = root.current;
     if (!el || reduced()) { setSettled(true); return; }
     const q = gsap.utils.selector(el);
@@ -84,7 +85,6 @@ function Envelope({ a, i, final, meId, members, auto }: { a: Award; i: number; f
     });
   };
   // "Open every envelope" bumps `auto`: each still-sealed envelope opens in turn.
-  useEffect(() => { if (auto > 0) reveal(i * 0.35); }, [auto]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(trophyText(a, final, owner)); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard refused: the text is on screen */ }
@@ -156,22 +156,60 @@ function Envelope({ a, i, final, meId, members, auto }: { a: Award; i: number; f
   );
 }
 
+/** The ceremony as a show: one envelope at a time centre stage, the running order beside it filling in as winners are read. */
 export function Ceremony({ race, opts, meId, members = [] }: { race: RaceView | null; opts: AwardOptions; meId: string | null; members?: Member[] }) {
   const awards = useMemo(() => (race ? computeAwards(race, opts) : []), [race, opts]);
-  const [auto, setAuto] = useState(0);
+  const [at, setAt] = useState(0);
+  const [opened, setOpened] = useState<Set<string>>(() => new Set());
+  const [skipped, setSkipped] = useState(0); // remounts the envelope on stage after a skip, so it shows opened
   const final = race?.season?.status === 'complete';
+  const cur = awards[Math.min(at, awards.length - 1)];
+  const ownerOf = (a: Award) => {
+    const m = members.find((x) => x.teamId === a.nominees[0].ownerId);
+    return m?.username ? `@${m.username}` : '';
+  };
   return (
-    <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Awards ceremony">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 className="hd text-3xl">The awards ceremony</h2>
-        <p className="text-xs text-mute">{final ? 'Final results' : 'Preview: winners so far, not final'}</p>
+    <section aria-label="Awards ceremony" className="relative">
+      <span aria-hidden="true" className="absolute -inset-x-16 -top-10 h-[520px] pointer-events-none" style={{ background: 'radial-gradient(35% 55% at 38% 40%, rgba(211,155,82,.14), transparent 70%)' }} />
+      <div className="relative flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 className="titlecard text-[clamp(36px,4.2vw,56px)]">The awards ceremony</h2>
+        <p className="aside">{final ? 'Final results.' : 'A preview: winners so far, not final.'}</p>
       </div>
-      <p className="text-sm text-mute mb-3">Break the seal on each envelope. Every winner gets a trophy, a gold studio camera on an Art Deco column, engraved with the award, the studio and its owner’s username. Trophy cards copy as text for the group chat.{awards.some((a) => a.bonus > 0) ? ' Genre Crowns, Eye for Talent and Sleeper of the Year pay bonus points once the season is complete.' : ''}</p>
-      {awards.length === 0 && <p className="py-6 text-center text-mute">No envelopes yet. Awards open after the first weekend is scored.</p>}
-      {awards.length > 0 && <div className="flex gap-2 mb-4"><button type="button" className="border border-gold/60 px-3 py-1 text-[11px] uppercase tracking-[.2em] text-gold hover:bg-gold/10" onClick={() => setAuto((n) => n + 1)}>Open every envelope</button></div>}
-      <div className="grid gap-x-6 gap-y-10 md:grid-cols-2 justify-items-center">
-        {awards.map((a, i) => <Envelope key={a.id} a={a} i={i} final={!!final} meId={meId} members={members} auto={auto} />)}
-      </div>
+      <p className="relative aside text-[15px] mt-1 max-w-[70ch]">Break each seal in turn. Every winner gets a gold camera trophy engraved with the award, the studio and its owner’s username.{awards.some((a) => a.bonus > 0) ? ' Genre Crowns, Eye for Talent and Sleeper of the Year pay bonus points once the season is complete.' : ''}</p>
+      {awards.length === 0 ? <p className="relative py-6 text-mute">No envelopes yet. Awards open after the first weekend is scored.</p> : (
+        <div className="relative mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px] items-start">
+          <div className="flex flex-col items-center">
+            <p className="label mb-3">Envelope {at + 1} of {awards.length}</p>
+            <Envelope key={`${cur.id}-${skipped}`} a={cur} final={!!final} meId={meId} members={members} wasOpened={opened.has(cur.id)} onOpen={() => setOpened((s) => new Set(s).add(cur.id))} />
+            <div className="flex gap-3 mt-5">
+              <button type="button" disabled={at === 0} onClick={() => setAt(at - 1)} className="rounded-full border border-line px-4 py-2 text-sm hover:border-mute disabled:opacity-30">Previous</button>
+              <button type="button" disabled={at >= awards.length - 1} onClick={() => setAt(at + 1)} className={`rounded-full px-5 py-2 text-sm font-semibold disabled:opacity-30 ${opened.has(cur.id) ? 'bg-gold text-bg' : 'border border-line hover:border-mute'}`}>Next envelope</button>
+            </div>
+          </div>
+          <nav aria-label="Running order">
+            <p className="font-display font-semibold text-[22px] mb-2">The running order</p>
+            <ol className="border-t border-line">
+              {awards.map((a, i) => {
+                const seen = opened.has(a.id);
+                return (
+                  <li key={a.id} className="border-b border-line">
+                    <button type="button" onClick={() => setAt(i)} aria-current={i === at ? 'step' : undefined} className={`w-full text-left py-2.5 flex items-baseline gap-3 ${i === at ? 'text-gold' : ''}`}>
+                      <span className="num text-xs text-mute w-5 shrink-0">{i + 1}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold clamp1">{a.name}</span>
+                        <span className={`block text-xs clamp1 ${seen ? 'text-ink' : 'text-mute italic'}`}>{seen ? `${a.nominees[0].label}${a.kind === 'film' ? ` · ${a.nominees[0].ownerName}` : ''}${ownerOf(a) ? ` · ${ownerOf(a)}` : ''}` : 'Sealed'}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            {opened.size < awards.length && (
+              <button type="button" onClick={() => { setOpened(new Set(awards.map((a) => a.id))); setSkipped((n) => n + 1); }} className="mt-3 text-sm text-mute underline underline-offset-4 hover:text-ink">Skip the show: reveal every winner</button>
+            )}
+          </nav>
+        </div>
+      )}
     </section>
   );
 }

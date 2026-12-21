@@ -55,13 +55,13 @@ export function StudioReport({ race, opts, meId }: { race: RaceView | null; opts
   return (
     <section className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5" aria-label="Studio report">
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
-        <h2 className="hd text-3xl">The studio report</h2>
+        <h2 className="font-display font-semibold text-[28px] sm:text-[32px] leading-tight">The studio report</h2>
         <p className="text-xs text-mute">{report.final ? 'Season complete' : 'Season so far'}</p>
       </div>
       <p className="text-sm text-mute mb-3">The numbers behind the awards: who reads projections well, who got lucky, and where each studio’s points came from. Draft grade compares your films with what the same draft rounds earned league-wide.</p>
       {report.superlatives.length > 0 && (
         <ul className="grid gap-2 sm:grid-cols-2 mb-4">
-          {report.superlatives.map((s) => <li key={s.label} className="rounded-lg border border-line px-3 py-2"><p className="label">{s.label}</p><p className="font-semibold">{s.team}</p><p className="text-xs text-mute">{s.detail}</p></li>)}
+          {report.superlatives.map((s) => <li key={s.label} className="py-1 pr-6"><p className="aside text-[15px]">{s.label}</p><p className="font-semibold">{s.team}</p><p className="text-xs text-mute">{s.detail}</p></li>)}
         </ul>
       )}
       <div role="tablist" aria-label="Choose a studio" className="flex flex-wrap gap-1.5 mb-3">

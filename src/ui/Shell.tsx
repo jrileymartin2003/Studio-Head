@@ -138,14 +138,12 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
         </div>
       </header>
 
-      <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-6 lg:px-8 pt-6 lg:pt-10 pb-32 lg:pb-16 max-w-[1360px] w-full mx-auto flex flex-col gap-5">
-        <section className="screen gate px-5 py-7 sm:px-9 sm:py-10 mb-2" aria-label="Page title">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 label mb-4 sm:mb-6">
-            <span>▸ 07 · {sectionOf(route)}</span>
-            <span>{today()}</span>
-          </p>
-          <h2 key={title} ref={titleRef} className="titlecard text-[clamp(40px,6.2vw,92px)]"><span className="jit">{heading}</span></h2>
-          <span aria-hidden="true" className="slip inset-x-0 h-[30px] pointer-events-none" style={{ position: 'absolute', zIndex: 2, background: 'linear-gradient(#000 0 22px, rgba(240,236,224,.22) 22px 24px, #000 24px)' }} />
+      <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-6 lg:px-8 pt-4 lg:pt-6 pb-32 lg:pb-20 max-w-[1360px] w-full mx-auto flex flex-col gap-12 sm:gap-16">
+        {/* The page title is an opening credit on the page itself, under one soft lamp: no frame. */}
+        <section className="relative pt-4 sm:pt-8 pb-2 sm:pb-4" aria-label="Page title">
+          <span aria-hidden="true" className="absolute -inset-x-24 -top-24 h-[340px] pointer-events-none" style={{ background: 'radial-gradient(45% 60% at 22% 45%, rgba(211,155,82,.16), transparent 70%)' }} />
+          <h2 key={title} ref={titleRef} className="relative titlecard text-[clamp(44px,7vw,108px)]"><span className="jit">{heading}</span></h2>
+          <p className="relative aside mt-2 sm:mt-3">{sectionOf(route)} · {today()}</p>
         </section>
         {children}
         {footer}

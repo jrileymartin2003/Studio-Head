@@ -52,21 +52,21 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
       <section className="card p-3 sm:p-4" aria-labelledby="wk-h">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <h2 id="wk-h" className="titlecard text-[28px]">Week {week}{view ? <span className="label ml-3">{fmtShort(view.weekendStart)}{view.preview ? ' · preview' : view.status === 'provisional' ? ' · provisional' : ''}</span> : null}</h2>
+          <h2 id="wk-h" className="titlecard text-[clamp(36px,4.2vw,56px)]">Week {week}{view ? <span className="label ml-3">{fmtShort(view.weekendStart)}{view.preview ? ' · preview' : view.status === 'provisional' ? ' · provisional' : ''}</span> : null}</h2>
           <div className="flex gap-1.5">
-            <button type="button" className="size-9 border border-line disabled:opacity-30" disabled={week <= 1} onClick={() => setWeek(week - 1)} aria-label="Previous week">←</button>
-            <button type="button" className="size-9 border border-line disabled:opacity-30" disabled={week >= total} onClick={() => setWeek(week + 1)} aria-label="Next week">→</button>
+            <button type="button" className="size-9 rounded-full border border-line hover:border-mute disabled:opacity-30" disabled={week <= 1} onClick={() => setWeek(week - 1)} aria-label="Previous week">←</button>
+            <button type="button" className="size-9 rounded-full border border-line hover:border-mute disabled:opacity-30" disabled={week >= total} onClick={() => setWeek(week + 1)} aria-label="Next week">→</button>
           </div>
         </div>
         {!view ? <p className="text-mute text-sm">Loading the weekend…</p> : (
-          <ol className="flex flex-col border border-line divide-y divide-line">
+          <ol className="flex flex-col border-t border-line divide-y divide-line">
             {(view.ranking ?? []).map((x) => <li key={x.teamId}>{side(x, scored)}</li>)}
           </ol>
         )}
-        <p className="text-xs text-mute mt-3">Every studio is ranked against the whole league. First earns one point fewer than the number of studios, each place below one less, last 0; ties share. Films score in their first four weekends, tentpoles multiplied, bonuses on top.</p>
+        <p className="aside text-[15px] mt-3 max-w-[70ch]">Every studio is ranked against the whole league. First earns one point fewer than the number of studios, each place below one less, last 0; ties share. Films score in their first four weekends, tentpoles multiplied, bonuses on top.</p>
       </section>
       <section className="card p-3 sm:p-4" aria-labelledby="table-h">
-        <h2 id="table-h" className="titlecard text-[28px] mb-2">The table</h2>
+        <h2 id="table-h" className="font-display font-semibold text-[24px] mb-2">The table</h2>
         <table className="w-full text-sm">
           <thead><tr className="label text-left"><th className="py-1.5 w-6">#</th><th>Studio</th><th className="text-right" title="Film points and bonuses">Films</th><th className="text-right" title="Weekly ranking bonuses">Rank</th><th className="text-right" title="First-place weekends">1st</th><th className="text-right">Total</th></tr></thead>
           <tbody>
@@ -79,7 +79,7 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
             {!standings?.rows.length && <tr><td colSpan={6} className="py-3 text-mute">No weekends scored yet.</td></tr>}
           </tbody>
         </table>
-        <p className="text-xs text-mute mt-2">Total = film points and bonuses plus ranking bonuses. Ties go to film points, then first places. Tap a studio to see its discography.</p>
+        <p className="aside text-[15px] mt-2">Total = film points and bonuses plus ranking bonuses. Ties go to film points, then first places. Tap a studio to see its discography.</p>
       </section>
       {openTeam && <StudioDiscography leagueId={s.league.id} teamId={openTeam} onClose={() => setOpenTeam(null)} />}
     </div>
