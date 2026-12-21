@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dateKey, streak } from '../../lib/games/daily';
 import { levelTag, logName, type Level } from '../../lib/games/level';
-import { SLOTS, dailyDeck, filmTitle, grade, makeDeck, perfectCut, score, verdict, winPctFor, writersShare, type Card } from '../../lib/games/writers';
+import { RULES, SLOTS, dailyDeck, filmTitle, grade, makeDeck, pairsInDeck, perfectCut, score, verdict, winPctFor, writersShare, type Card } from '../../lib/games/writers';
 import { Btn } from '../Atoms';
 import type { Route } from '../Shell';
 import { Result } from './Result';
@@ -36,18 +36,23 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
     } catch { /* show the result without the film */ }
   }, [saved, today, level]);
 
+  const rules = RULES[level];
   const cards: Array<Card | null> = deck.slots.map((s) => s.cards.find((c) => c.id === picks[s.key]) ?? null);
-  const sc = score(cards);
+  const raw = score(cards);
   const filled = cards.filter(Boolean).length;
-  const over = sc.spent > deck.cap;
-  const ready8 = filled === SLOTS.length && !over;
+  const over = raw.spent > deck.cap;
+  // Cinephile: no running total, so an over-budget film can be greenlit, and it is shut down: no opening.
+  const shutDown = over && rules.overCapIsZero;
+  const sc = shutDown ? { ...raw, gross: 0, lines: [] } : raw;
+  const ready8 = filled === SLOTS.length && (!over || rules.overCapIsZero);
   const locked = done || !!saved;
-  const g = grade(sc.gross, best.gross);
+  const g = shutDown ? { pct: 0, name: 'Production shut down', perfect: false } : grade(sc.gross, best.gross);
   const won = g.pct >= winPctFor(level);
   const s = deck.slots[slot];
 
   const choose = (c: Card) => {
     if (locked) return;
+    if (!rules.canChange && picks[s.key]) return; // Medium and Cinephile: a pick is final
     const first = !picks[s.key];
     setPicks((p) => ({ ...p, [s.key]: c.id }));
     if (first && slot < SLOTS.length - 1) setSlot(slot + 1);
@@ -74,11 +79,16 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
         <div className="min-w-0 flex-1 basis-[280px]">
           <p className="label">{daily ? `Today’s deck · ${today}` : 'Practice deck'}{daily && ready ? ` · streak ${st.current} (best ${st.best})` : ''}</p>
           <p className="font-display italic text-xl sm:text-2xl text-mute mt-1">Eight slots. Three cards each. A ${deck.cap}M cap. Find the perfect cut in one take.</p>
+          <p className="text-xs text-mute mt-1">{level === 'easy' ? 'Each card shows what it works with today. Change any pick until you greenlight.' : level === 'medium' ? 'Picks are final: once you circle a card, that slot is locked. Read the credits for the connections.' : 'Picks are final, there is no running total and fees come in awkward amounts. Keep your own tally: a film over the cap is shut down.'}</p>
+          {rules.showTotal ? (
           <div className="mt-3 max-w-md">
-            <div className="flex justify-between label"><span>Budget spent</span><span className={over ? '!text-bad' : '!text-gold'}>${sc.spent}M of ${deck.cap}M</span></div>
-            <div className="h-2 mt-2 bg-line"><div className={`h-full transition-[width] duration-300 ${over ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${Math.min(100, (sc.spent / deck.cap) * 100)}%` }} /></div>
-            <p className={`text-xs mt-2 ${over ? 'text-bad' : 'text-mute'}`}>{over ? `Over the cap by $${sc.spent - deck.cap}M. Swap a card to greenlight.` : `$${deck.cap - sc.spent}M left · ${filled} of ${SLOTS.length} slots filled`}</p>
+            <div className="flex justify-between label"><span>Budget spent</span><span className={over ? '!text-bad' : '!text-gold'}>${raw.spent}M of ${deck.cap}M</span></div>
+            <div className="h-2 mt-2 bg-line"><div className={`h-full transition-[width] duration-300 ${over ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${Math.min(100, (raw.spent / deck.cap) * 100)}%` }} /></div>
+            <p className={`text-xs mt-2 ${over ? 'text-bad' : 'text-mute'}`}>{over ? `Over the cap by $${Math.round((sc.spent - deck.cap) * 10) / 10}M. ${rules.canChange ? 'Swap a card to greenlight.' : 'Picks are final: this film cannot be greenlit.'}` : `$${Math.round((deck.cap - sc.spent) * 10) / 10}M left · ${filled} of ${SLOTS.length} slots filled`}</p>
           </div>
+          ) : (
+            <p className="mt-3 label">Cap ${deck.cap}M · {filled} of {SLOTS.length} slots filled · no running total</p>
+          )}
         </div>
         <div className="border border-[#8a2c22] bg-[#8a2c22]/10 px-4 py-3 -rotate-1 shrink-0">
           <p className="label !text-[#d8705e]">Today’s target</p>
@@ -105,21 +115,26 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
           <div className="grid gap-4 sm:grid-cols-3">
             {s.cards.map((c, i) => {
               const on = picks[s.key] === c.id;
+              const slotLocked = !rules.canChange && !!picks[s.key];
+              const hints = rules.showPairs ? pairsInDeck(c, deck) : [];
               return (
-                <button key={c.id} type="button" onClick={() => choose(c)} aria-pressed={on} disabled={locked}
+                <button key={c.id} type="button" onClick={() => choose(c)} aria-pressed={on} disabled={locked || slotLocked}
                   className="relative text-left p-4 pt-3 min-h-[200px] flex flex-col gap-2 bg-[#efe8d4] text-[#1b1712] shadow-[0_6px_16px_rgba(0,0,0,.45)] transition-transform duration-200 enabled:hover:-translate-y-1 disabled:cursor-default"
                   style={{ transform: `rotate(${[-1.1, 0.6, -0.4][i]}deg)` }}>
                   <span aria-hidden="true" className="absolute inset-x-0 top-9 h-px bg-[#b8322a]/70" />
                   <span className="text-[10px] uppercase tracking-[.28em] text-[#6b5a3c]">{s.label} · card {i + 1}</span>
                   <span className="font-display font-semibold text-[24px] leading-[1.05] mt-2">{c.label}</span>
-                  <span className="text-[13px] leading-snug text-[#3d342a]">{c.sub}</span>
-                  <span className="mt-auto flex justify-between gap-2 text-[11px] tracking-[.1em] text-[#3d342a]"><span>{c.cost ? `$${c.cost}M` : 'FREE'}</span><span className="text-right">{c.tag}</span></span>
+                  {c.known && <span className="text-[12px] leading-snug text-[#3d342a] italic">{c.known}</span>}
+                  {(!c.known || rules.showTags) && c.sub && <span className="text-[13px] leading-snug text-[#3d342a]">{c.sub}</span>}
+                  {hints.length > 0 && <span className="text-[11px] leading-snug text-[#2f6b3c]">Works with: {hints.join(' · ')}</span>}
+                  <span className="mt-auto flex justify-between gap-2 text-[11px] tracking-[.1em] text-[#3d342a]"><span className="num">{c.cost ? `$${c.cost}M` : 'FREE'}</span><span className="text-right">{rules.showTags ? c.tag : ''}</span></span>
+                  {slotLocked && !on && <span aria-hidden="true" className="absolute inset-0 bg-[#0a0b09]/35" />}
                   {on && <span aria-hidden="true" className="absolute -inset-2 border-[3px] border-[#b8322a] pointer-events-none" style={{ borderRadius: '46% 54% 44% 56% / 52% 48% 56% 44%', transform: 'rotate(-2deg)' }} />}
                 </button>
               );
             })}
           </div>
-          <p className="text-xs text-mute">Everyone gets the same deck today. Cards carry hidden chemistry: some pairings lift each other, some clash. The breakdown after the reveal shows exactly why.</p>
+          <p className="text-xs text-mute">Everyone gets the same deck today. Cards carry chemistry: some pairings lift each other, some clash. The breakdown after the reveal shows exactly why. Real actors and filmmakers, described by films they are known for; their fees, values and pairings are game numbers, not real salaries or predictions.</p>
         </section>
 
         {/* the treatment, filled in as you pick */}
@@ -152,11 +167,12 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
             <section aria-live="polite" className="grid gap-6 lg:grid-cols-2 border border-line p-4 sm:p-6" style={{ background: 'radial-gradient(50% 120% at 20% 0%, rgba(211,155,82,.18), transparent 70%)' }}>
               <div className="min-w-0">
                 <p className="label">Opening weekend · worldwide projection</p>
-                <p className="font-display font-semibold text-[72px] sm:text-[88px] leading-none text-gold num hal mt-2">${sc.gross}M</p>
+                <p className="font-display font-semibold text-[72px] sm:text-[88px] leading-none text-gold num hal mt-2">{shutDown ? 'Shut down' : `$${sc.gross}M`}</p>
+                {shutDown && <p className="text-sm text-bad mt-2">The film came in at ${raw.spent}M, ${Math.round((raw.spent - deck.cap) * 10) / 10}M over the ${deck.cap}M cap. The studio pulled the plug before it opened.</p>}
                 <div className="mt-4 max-w-lg">
                   <div className="flex flex-wrap justify-between items-baseline gap-2"><span className={`marker text-2xl ${g.perfect ? 'text-[#e8c477]' : g.pct >= 75 ? 'text-gold' : 'text-[#d8705e]'}`}>{g.name}</span><span className="label">{g.pct}% of the perfect cut · ${best.gross}M</span></div>
                   <div className="relative h-2.5 mt-2 bg-line"><div className={`h-full ${g.perfect ? 'bg-[#e8c477]' : g.pct >= 75 ? 'bg-gold' : 'bg-[#d8705e]'}`} style={{ width: `${g.pct}%` }} /><span aria-hidden="true" className="absolute -right-px -top-1.5 -bottom-1.5 w-0.5 bg-[#e8c477]" /></div>
-                  <p className="text-sm mt-2 text-mute">{g.perfect ? 'You found it. Nobody can open bigger with today’s deck.' : `$${best.gross - sc.gross}M left on the table.`}</p>
+                  <p className="text-sm mt-2 text-mute">{g.perfect ? 'You found it. Nobody can open bigger with today’s deck.' : shutDown ? 'Keep a running tally next time.' : `$${best.gross - sc.gross}M left on the table.`}</p>
                 </div>
                 <div className="flex flex-wrap gap-6 mt-4">
                   <p><span className="label block">Critics</span><span className="font-display font-semibold text-3xl num">{sc.critics}%</span></p>
@@ -190,10 +206,10 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
             </section>
           ) : null}
           <Result won={saved ? saved.won : won} daily={daily} onPractice={onPractice} onDaily={onDaily}
-            headline={saved && filled < SLOTS.length ? `${saved.score}% of the perfect cut` : `${filmTitle(cards)}: $${sc.gross}M`}
+            headline={saved && filled < SLOTS.length ? `${saved.score}% of the perfect cut` : shutDown ? `${filmTitle(cards)}: shut down` : `${filmTitle(cards)}: $${sc.gross}M`}
             sub={(saved ? saved.won : won) ? `A win: ${winPctFor(level)}% of the perfect cut or better.` : `Reach ${winPctFor(level)}% of the perfect cut to win the day.`}
             stats={[['Your opening', filled === SLOTS.length ? `$${sc.gross}M` : '—'], ['Perfect cut', `$${best.gross}M`], ['Score', `${saved && filled < SLOTS.length ? saved.score : g.pct}%`], ['Critics', filled === SLOTS.length ? `${sc.critics}%` : '—']]}
-            shareText={filled === SLOTS.length ? writersShare(today, tag, cards as Card[], sc, best.gross) : `Studio Head · Writers Room${tag} · ${today}\n${saved?.score ?? 0}% of the perfect cut`} />
+            shareText={filled === SLOTS.length ? (shutDown ? `Studio Head · Writers Room${tag} · ${today}\n${filmTitle(cards)}: shut down, over the $${deck.cap}M cap 🛑` : writersShare(today, tag, cards as Card[], sc, best.gross)) : `Studio Head · Writers Room${tag} · ${today}\n${saved?.score ?? 0}% of the perfect cut`} />
         </>
       )}
       {!locked && !daily && <div><Btn small onClick={onDaily}>Back to today</Btn></div>}
