@@ -3,6 +3,7 @@ import type { Category, DraftPick, League, Matchweek, Movie, RosterSlot, Season,
 export interface PoolEntry { movieId: string; category: Category; projOpeningWw: number | null; movie: Movie | null }
 export interface LeagueState {
   league: League; teams: Team[]; me: Team | null; season: Season | null;
+  members?: Array<{ teamId: string; displayName: string | null; username: string | null }>;
   draft?: { picks: DraftPick[]; total: number; complete: boolean; pickNo: number | null; onTheClock: string | null };
   pool?: PoolEntry[]; matchweeks?: Matchweek[]; rosters?: RosterSlot[];
 }

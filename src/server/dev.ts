@@ -144,6 +144,8 @@ async function buildWorld(keepConfig?: Record<string, unknown>, format?: 'classi
     await repo.updateLeagueConfig(league.id, { ...keepConfig, rules: { ...(kept.rules ?? {}), format: format ?? (kept.rules?.format === 'classic' ? 'classic' : 'pickup') } });
   }
   for (const b of BOTS) await joinLeague(repo, b.userId, league.id, { teamName: b.teamName });
+  // Demo rivals carry @handles so the award statuettes have names to engrave.
+  for (const [i, b] of BOTS.entries()) await repo.setUsername(b.userId, ['reelmadrid', 'cinemacity', 'bandits_bo', 'fourth.wall', 'cutprint'][i % 5]);
   await startSeason(repo, {
     leagueId: league.id, startDate: today > '2026-12-01' ? today : '2026-12-01', seed: 20261201,
     pool: movies.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: DEV_FILMS[m.tmdbId - TMDB_BASE_ID].proj * 1e6 })),

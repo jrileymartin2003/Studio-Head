@@ -87,6 +87,17 @@ export function createSupabaseRepo(client?: SupabaseClient): Repo {
     async setDisplayName(userId, name) {
       check(await db.from('profiles').update({ display_name: name }).eq('id', userId));
     },
+    async setUsername(userId, username) {
+      check(await db.from('profiles').update({ username }).eq('id', userId));
+    },
+    async listMembers(userIds) {
+      if (!userIds.length) return [];
+      const rows = check(await db.from('profiles').select('id, display_name, username').in('id', [...userIds])) as Row[];
+      return userIds.map((userId) => {
+        const r = rows.find((x) => x.id === userId);
+        return { userId, displayName: (r?.display_name as string | undefined) ?? null, username: (r?.username as string | undefined) ?? null };
+      });
+    },
     async listLeaguesForUser(userId) {
       const ids = (check(await db.from('league_teams').select('league_id').eq('user_id', userId)) as Row[]).map((r) => r.league_id as string);
       if (!ids.length) return [];

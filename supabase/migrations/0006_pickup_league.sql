@@ -9,3 +9,6 @@ create index if not exists roster_transactions_pickup_idx on roster_transactions
 
 -- Pool leagues: totals include shared ranking bonuses (e.g. 2.5), so standings points are no longer whole numbers.
 alter table standings_snapshots alter column points type numeric(10, 2);
+
+-- The @handle from each member's profile, shown on award statuettes.
+alter table profiles add column if not exists username text check (username is null or username ~ '^[a-z0-9_.]{3,20}$');

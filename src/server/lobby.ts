@@ -1,3 +1,4 @@
+import { normalizeUsername, usernameError } from '../lib/profile';
 // Accounts, the league lobby and the commissioner's "start the draft" step. Routes stay thin; the rules live here so tests cover them.
 import { fmtDate, nextFriday, seasonEndDate } from '../lib/calendar';
 import { buildSeasonPlan, cyclesFor } from '../lib/scheduler';
@@ -24,6 +25,17 @@ export async function checkStudioName(repo: Repo, leagueId: string, raw: unknown
 
 export async function getMe(repo: Repo, userId: string) {
   return { userId, displayName: await repo.ensureProfile(userId, 'Studio Head') };
+}
+
+/** Share the @handle from your browser profile with your leagues (it appears on award statuettes). null clears it. */
+export async function setMyUsername(repo: Repo, userId: string, body: unknown) {
+  const raw = (body as { username?: unknown } | null)?.username;
+  if (raw === null) { await repo.setUsername(userId, null); return { userId, username: null }; }
+  if (typeof raw !== 'string' || usernameError(raw)) throw new HttpError(422, usernameError(String(raw ?? '')) ?? 'that username is not valid');
+  const username = normalizeUsername(raw);
+  await repo.ensureProfile(userId, username);
+  await repo.setUsername(userId, username);
+  return { userId, username };
 }
 
 export async function updateMe(repo: Repo, userId: string, body: unknown) {

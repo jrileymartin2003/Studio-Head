@@ -15,6 +15,7 @@ import { StudioCard } from './StudioCard';
 import { WaitingRoom } from './WaitingRoom';
 import { Pickup } from './Pickup';
 import { WeekBoard } from './WeekBoard';
+import { useProfile } from './useProfile';
 import type { RaceView } from '../server/seasonBoard';
 import type { PollView } from '../lib/awards';
 import type { LeagueState, MatchupView, SlateView, StandingsView } from './types';
@@ -48,6 +49,14 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
   const lastPick = useRef<number | null>(null);
   const weekInit = useRef(false);
 
+  // Share the @handle from this browser's profile with the league, so it can appear on award statuettes.
+  const { profile } = useProfile();
+  const myHandle = s?.members?.find((m) => m.teamId === s?.me?.id)?.username ?? null;
+  useEffect(() => {
+    if (!leagueId || !s?.me || !profile?.username || profile.username === myHandle) return;
+    api('PATCH', '/api/me', { username: profile.username }).then(() => loadState(leagueId)).catch(() => { /* not shared: awards fall back to the studio name */ });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leagueId, s?.me?.id, profile?.username, myHandle]);
   const loadState = useCallback(async (id: string) => { const next = await api<LeagueState>('GET', `/api/leagues/${id}/state`); setS(next); return next; }, []);
   const loadStandings = useCallback(async (id: string) => setStandings(await api<StandingsView>('GET', `/api/leagues/${id}/standings`)), []);
   const loadRace = useCallback(async (id: string) => { try { setRace(await api<RaceView>('GET', `/api/leagues/${id}/race`)); } catch (e) { setError(msg(e)); } }, []);

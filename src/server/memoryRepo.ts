@@ -82,6 +82,13 @@ export class MemoryRepo implements Repo {
   async setDisplayName(userId: string, name: string) {
     this.profiles.set(userId, name);
   }
+  usernames = new Map<string, string | null>();
+  async setUsername(userId: string, username: string | null) {
+    this.usernames.set(userId, username);
+  }
+  async listMembers(userIds: readonly string[]) {
+    return userIds.map((userId) => ({ userId, displayName: this.profiles.get(userId) ?? null, username: this.usernames.get(userId) ?? null }));
+  }
   async listLeaguesForUser(userId: string) {
     const mine = new Set(this.teams.filter((t) => t.userId === userId).map((t) => t.leagueId));
     return this.leagues.filter((l) => mine.has(l.id)).reverse();

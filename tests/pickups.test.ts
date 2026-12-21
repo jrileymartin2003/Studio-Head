@@ -204,3 +204,16 @@ test('any league member can open any studio’s discography; outsiders cannot', 
   await assert.rejects(getStudioDiscography(w.repo, 'someone-else', w.leagueId, rival.id, now), (e: unknown) => e instanceof HttpError && e.status === 403);
   await assert.rejects(getStudioDiscography(w.repo, DEV_USER, w.leagueId, 'nope', now), (e: unknown) => e instanceof HttpError && e.status === 404);
 });
+
+test('members share a @handle with their league; bad handles are refused', async () => {
+  const w = await draftedPickupWorld();
+  const { setMyUsername } = await import('../src/server/lobby');
+  const r = await setMyUsername(w.repo, DEV_USER, { username: '@Takeo' });
+  assert.equal(r.username, 'takeo');
+  const s = await getLeagueState(w.repo, DEV_USER, w.leagueId);
+  assert.equal(s.members.find((m) => m.teamId === s.me!.id)?.username, 'takeo');
+  assert.ok(s.members.filter((m) => m.teamId !== s.me!.id).every((m) => m.username)); // demo rivals carry handles too
+  await assert.rejects(setMyUsername(w.repo, DEV_USER, { username: 'no spaces!' }), (e: unknown) => e instanceof HttpError && e.status === 422);
+  await setMyUsername(w.repo, DEV_USER, { username: null });
+  assert.equal((await getLeagueState(w.repo, DEV_USER, w.leagueId)).members.find((m) => m.teamId === s.me!.id)?.username, null);
+});

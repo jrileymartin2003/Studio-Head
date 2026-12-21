@@ -43,7 +43,7 @@ export function Hub(p: {
           {p.board}
           {!p.board && <SeasonRace v={p.race} meId={meId} />}
           <AwardsPoll v={p.poll} meId={meId} />
-          <Ceremony race={p.race} opts={opts} meId={meId} />
+          <Ceremony race={p.race} opts={opts} meId={meId} members={p.s.members ?? []} />
           <StudioReport race={p.race} opts={opts} meId={meId} />
         </>
       ) : (

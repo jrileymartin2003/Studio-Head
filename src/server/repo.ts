@@ -29,6 +29,8 @@ export interface Repo extends ManualInputSource {
   // accounts
   ensureProfile(userId: string, displayName: string): Promise<string>; // creates the profile row if the sign-up trigger has not yet; returns the stored display name
   setDisplayName(userId: string, name: string): Promise<void>;
+  setUsername(userId: string, username: string | null): Promise<void>; // the @handle from the member's profile, shown on awards
+  listMembers(userIds: readonly string[]): Promise<Array<{ userId: string; displayName: string | null; username: string | null }>>;
   listLeaguesForUser(userId: string): Promise<League[]>; // every league the user has a studio in, newest first
 
   // seasons and calendar

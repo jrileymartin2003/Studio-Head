@@ -263,7 +263,9 @@ export async function getLeagueState(repo: Repo, userId: string, leagueId: strin
   const teams = await repo.listTeams(leagueId);
   const me = teams.find((t) => t.userId === userId) ?? null;
   const season = await repo.getLatestSeason(leagueId);
-  if (!season) return { league, teams, me, season: null };
+  // Each studio's owner: account name and the @handle they shared from their profile (shown on award statuettes).
+  const members = (await repo.listMembers(teams.map((t) => t.userId))).map((m) => ({ teamId: teams.find((t) => t.userId === m.userId)!.id, displayName: m.displayName, username: m.username }));
+  if (!season) return { league, teams, me, members, season: null };
   const [picks, pool, matchweeks, slots] = await Promise.all([
     repo.listPicks(season.id), repo.listSeasonMovies(season.id), repo.listMatchweeks(season.id), repo.listRosterSlots(season.id),
   ]);
@@ -272,7 +274,7 @@ export async function getLeagueState(repo: Repo, userId: string, leagueId: strin
   const total = totalPicks(season.draftOrder.length, season.rounds);
   const complete = picks.length >= total;
   return {
-    league, teams, me,
+    league, teams, me, members,
     season,
     draft: {
       picks, total, complete,
