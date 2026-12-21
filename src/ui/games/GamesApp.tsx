@@ -24,7 +24,7 @@ const GAMES = [
 type Id = (typeof GAMES)[number]['id'];
 const TONE = ['band-curtain', 'band-cream', 'band-night', 'band-curtain', 'band-night', 'band-cream'] as const;
 const LEVEL_KEY = 'studiohead.games.level.v1';
-const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho', blackjack: 'blackjack', poster: 'posterzoom', deepcut: 'deepcut', writers: 'writers' };
+const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho', blackjack: 'blackjack', poster: 'posterzoom', deepcut: 'deepcut', writers: 'writers.v2' };
 
 function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level; onOpen: () => void; i: number }) {
   const { log, ready } = useGameLog(logName(LOG[g.id], level));

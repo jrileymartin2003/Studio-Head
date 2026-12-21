@@ -8,7 +8,9 @@ import type { Route } from '../Shell';
 import { Result } from './Result';
 import { useGameLog } from './useGameLog';
 
-const PICKS_KEY = 'studiohead.games.writers.picks.v1'; // { "<day>|<level>": [card ids] } so today's film can be shown again
+// v2: the real-talent decks. Results from the first version's decks are kept apart, so a changed deck never locks a day.
+const LOG = 'writers.v2';
+const PICKS_KEY = 'studiohead.games.writers.picks.v2'; // { "<day>|<level>": [card ids] } so today's film can be shown again
 
 export function WritersRoom({ level = 'medium' }: { go: (r: Route) => void; level?: Level }) {
   const today = dateKey();
@@ -17,7 +19,7 @@ export function WritersRoom({ level = 'medium' }: { go: (r: Route) => void; leve
 }
 
 function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed: string | null; today: string; onPractice: () => void; onDaily: () => void }) {
-  const { log, ready, record } = useGameLog(logName('writers', level));
+  const { log, ready, record } = useGameLog(logName(LOG, level));
   const daily = !seed;
   const deck = useMemo(() => (seed ? makeDeck(`writers:practice:${seed}`, level) : dailyDeck(today, level)), [seed, today, level]);
   const best = useMemo(() => perfectCut(deck), [deck]);
@@ -32,9 +34,10 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
     if (!saved) return;
     try {
       const ids = (JSON.parse(localStorage.getItem(PICKS_KEY) ?? '{}') as Record<string, string[]>)[`${today}|${level}`];
-      if (ids?.length === SLOTS.length) setPicks(Object.fromEntries(SLOTS.map((s, i) => [s.key, ids[i]])));
+      // Only restore a film whose every card is in today's deck; anything else is shown as a score without the film.
+      if (ids?.length === SLOTS.length && deck.slots.every((s, i) => s.cards.some((c) => c.id === ids[i]))) setPicks(Object.fromEntries(SLOTS.map((s, i) => [s.key, ids[i]])));
     } catch { /* show the result without the film */ }
-  }, [saved, today, level]);
+  }, [saved, today, level, deck]);
 
   const rules = RULES[level];
   const cards: Array<Card | null> = deck.slots.map((s) => s.cards.find((c) => c.id === picks[s.key]) ?? null);
