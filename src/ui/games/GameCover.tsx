@@ -9,6 +9,7 @@ export const COVER_FILMS: Record<string, [string, string][]> = {
   blackjack: [['Rain Man', '1988'], ['Casino', '1995'], ["Ocean's Eleven", '2001']],
   deepcut: [['Eraserhead', '1977'], ['Donnie Darko', '2001'], ['The Big Lebowski', '1998']],
   poster: [['Psycho', '1960'], ['Jaws', '1975'], ['Blade Runner', '1982']],
+  writers: [['Adaptation.', '2002'], ['Barton Fink', '1991'], ['Sunset Boulevard', '1950']],
 };
 
 const cache = new Map<string, Promise<string | null>>();
@@ -50,6 +51,14 @@ function Art({ id }: { id: string }) {
       return (<g {...S}>
         <rect x="20" y="150" width="270" height="44" rx="5" />{Array.from({ length: 12 }, (_, i) => <path key={i} d={`M${34 + i * 22} 156v6M${34 + i * 22} 182v6`} />)}
         <path d="M110 60h80l30 36-70 70-70-70zM80 96h140M130 60l-20 36 40 70M170 60l20 36-40 70" />
+      </g>);
+    case 'writers': // a typewriter with a page in it
+      return (<g {...S}>
+        <rect x="95" y="14" width="110" height="78" rx="2" /><path d="M110 36h80M110 52h64M110 68h72" />
+        <path d="M60 96h180l26 70H34z" /><rect x="34" y="166" width="232" height="26" rx="6" />
+        {Array.from({ length: 7 }, (_, i) => <circle key={i} cx={78 + i * 24} cy="124" r="7" />)}
+        {Array.from({ length: 6 }, (_, i) => <circle key={i} cx={90 + i * 24} cy="148" r="7" />)}
+        <path d="M84 96v-10h132v10" />
       </g>);
     default: // poster zoom: a magnifier over a poster
       return (<g {...S}>

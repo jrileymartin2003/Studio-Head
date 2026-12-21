@@ -81,7 +81,7 @@ const Primary = ({ onClick, children }: { onClick: () => void; children: React.R
 const Secondary = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
   <button type="button" onClick={onClick} className="press border border-[#6d6a62] px-6 py-[15px] text-[12px] uppercase tracking-[.32em] hover:border-ink transition-colors">{children}</button>
 );
-const GAMES = ['Six Degrees', 'Guess Who', 'Box Office Blackjack', 'Deep Cut', 'Poster Zoom'];
+const GAMES = ['Six Degrees', 'Guess Who', 'Box Office Blackjack', 'Deep Cut', 'Poster Zoom', 'Writers Room'];
 /** Same names as the masthead inside the app. */
 const NAV: [Route, string][] = [['hub', 'The Studio'], ['diary', 'Cinema club'], ['matinee', 'Daily Matinee']];
 
@@ -209,7 +209,7 @@ export function Home({ go }: { go: (r: Route) => void }) {
           </div>
           <div className="band-night border relative flex-[1_1_480px] min-w-0 px-8 py-10 sm:px-11 flex flex-col gap-4">
             <p className="label">Daily Matinee</p>
-            <h2 className="titlecard !normal-case !tracking-[.04em] text-[clamp(34px,3.6vw,46px)] !leading-[1.05]">Five games. A new print every morning.</h2>
+            <h2 className="titlecard !normal-case !tracking-[.04em] text-[clamp(34px,3.6vw,46px)] !leading-[1.05]">Six games. A new print every morning.</h2>
             <p className="text-[13px] text-mute">{GAMES.join(', ')}. Easy, Medium or Cinephile.</p>
             <div><button type="button" onClick={() => go('matinee')} className="press border border-gold text-gold px-6 py-[15px] text-[12px] uppercase tracking-[.3em] hover:bg-gold hover:text-[color:var(--on-gold)] transition-colors">Play</button></div>
           </div>

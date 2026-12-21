@@ -11,6 +11,7 @@ import { GuessWho } from './GuessWho';
 import { PosterZoom } from './PosterZoom';
 import { SixDegrees } from './SixDegrees';
 import { useGameLog } from './useGameLog';
+import { WritersRoom } from './WritersRoom';
 
 const GAMES = [
   { id: 'sixdegrees', name: 'Six Degrees', blurb: 'Link two actors through the films they share.' },
@@ -18,11 +19,12 @@ const GAMES = [
   { id: 'blackjack', name: 'Box Office Blackjack', blurb: 'Pick 3 to 5 films that come closest to the box office limit without busting.' },
   { id: 'deepcut', name: 'Deep Cut', blurb: 'Name a film for each prompt. The rarer your pick, the more points.' },
   { id: 'poster', name: 'Poster Zoom', blurb: 'Name the film from a close-up of its poster. Every miss zooms out.' },
+  { id: 'writers', name: 'Writers Room', blurb: 'Build a film from today’s cards under the budget cap. Find the perfect cut.' },
 ] as const;
 type Id = (typeof GAMES)[number]['id'];
-const TONE = ['band-curtain', 'band-cream', 'band-night', 'band-curtain', 'band-night'] as const;
+const TONE = ['band-curtain', 'band-cream', 'band-night', 'band-curtain', 'band-night', 'band-cream'] as const;
 const LEVEL_KEY = 'studiohead.games.level.v1';
-const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho', blackjack: 'blackjack', poster: 'posterzoom', deepcut: 'deepcut' };
+const LOG: Record<Id, string> = { sixdegrees: 'sixdegrees', guesswho: 'guesswho', blackjack: 'blackjack', poster: 'posterzoom', deepcut: 'deepcut', writers: 'writers' };
 
 function Tile({ g, level, onOpen, i }: { g: (typeof GAMES)[number]; level: Level; onOpen: () => void; i: number }) {
   const { log, ready } = useGameLog(logName(LOG[g.id], level));
@@ -67,6 +69,7 @@ export function GamesApp({ go }: { go: (r: Route) => void }) {
           {game === 'blackjack' && <Blackjack key={level} level={level} go={go} />}
           {game === 'deepcut' && <DeepCut key={level} level={level} go={go} />}
           {game === 'poster' && <PosterZoom key={level} level={level} go={go} />}
+          {game === 'writers' && <WritersRoom key={level} level={level} go={go} />}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2" aria-label="Games">{GAMES.map((g, i) => <Tile key={g.id} i={i} g={g} level={level} onOpen={() => setGame(g.id)} />)}</div>
