@@ -2,137 +2,162 @@
 @tailwind components;
 @tailwind utilities;
 
-/* The Issue. Studio Head set as a film magazine: uncoated white stock, true black ink, hairline rules,
-   and one ultramarine that owns whole fields (the cover band, the primary action, your own team).
+/* Shot on film. Studio Head graded like a rain-soaked 90s thriller: a bleach-bypass base (crushed black,
+   tobacco grey, bone), with film-stock colour used sparingly: tungsten amber, oxblood, rain teal, slate blue.
+   Grain moves, scratches jump, bright type blooms a little red. Investigation touches stay quiet.
    Token names are kept from earlier designs so every screen picks them up:
-   --gold is now the ultramarine accent, --panel the white page insert, --line the hairline rule. */
+   --gold is the tungsten amber accent, --imax the rain teal, --ember the grease-pencil red. */
 :root {
-  --bg: #f4f4f1; --panel: #ffffff; --panel2: #ebebe6; --line: #d4d3cc; --ink: #0e0e0d; --mute: #5f5e58;
-  --gold: #2433ff; --on-gold: #ffffff; --curtain: #0e0e0d; --imax: #3b3a35; --ember: #2433ff; --cream: #f4f4f1;
-  --up: #0b7a3e; --down: #d12a10;
-  --rule: #0e0e0d;
-  --ease-out: cubic-bezier(.16, 1, .3, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
-  --display: 'Bricolage Grotesque Variable', 'Geist Variable', system-ui, sans-serif;
-  --text: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --figure: 'Geist Mono Variable', ui-monospace, SFMono-Regular, monospace;
-  color-scheme: light;
+  --bg: #0b0c0a; --panel: #151612; --panel2: #1e1f1a; --line: #2f3029; --ink: #e6e1d1; --mute: #a39e8c;
+  --gold: #d39b52; --on-gold: #140e06; --curtain: #8a2c22; --imax: #5f978c; --ember: #d8433a; --cream: #cdc5a6;
+  --up: #94c49a; --down: #e0705f;
+  --rule: #e6e1d1; --oxblood: #8a2c22; --teal: #3c766c; --slate: #2a3448;
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --display: 'Cormorant Garamond', Georgia, serif;
+  --text: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --figure: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  --marker: 'Permanent Marker', cursive;
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
 }
-html { background-color: var(--bg); scrollbar-color: #b9b8b0 var(--bg); }
+html { background-color: var(--bg); scrollbar-color: #3a3b33 var(--bg); }
 body {
-  margin: 0; color: var(--ink); background: var(--bg); font-family: var(--text); font-size: 15px; line-height: 1.5;
-  -webkit-font-smoothing: antialiased; font-feature-settings: 'ss01';
+  margin: 0; color: var(--ink); background: var(--bg); font-family: var(--text); font-size: 14px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
 }
-::selection { background: var(--gold); color: #fff; }
+/* The grade over everything: a warm-to-teal split tone and a soft vignette, then moving grain. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  background: linear-gradient(160deg, rgba(200,137,58,.07), rgba(60,110,100,.09)), radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.55));
+}
+body::after {
+  content: ''; position: fixed; inset: -120px; z-index: 61; pointer-events: none; opacity: .11; mix-blend-mode: screen;
+  background: var(--noise) 0 0 / 220px 220px; animation: grain .5s steps(4) infinite;
+}
+@keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-23px, 17px); } 50% { transform: translate(19px, -31px); } 75% { transform: translate(-11px, 29px); } }
+::selection { background: var(--gold); color: var(--on-gold); }
 input, textarea { caret-color: var(--gold); }
 button, select, input { font: inherit; color: inherit; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 button:active:not(:disabled) { scale: .97; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.num { font-family: var(--figure); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
-/* Captions: small, set in the text face, sentence-case friendly but kept uppercase for the app's labels. */
-.label { font-family: var(--text); font-size: 11px; line-height: 14px; letter-spacing: .05em; text-transform: uppercase; font-weight: 600; color: var(--mute); }
+.num { font-family: var(--figure); font-variant-numeric: tabular-nums; }
+/* Labels read like edge codes printed along the film. */
+.label { font-family: var(--text); font-size: 11px; line-height: 14px; letter-spacing: .22em; text-transform: uppercase; font-weight: 500; color: var(--mute); }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marker { font-family: var(--marker); letter-spacing: 0; }
 
-/* Inserts: a white page laid on the stock with a hairline edge. Square, flat, printed. */
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 0; }
-.card-hover { transition: transform 420ms var(--ease-out), border-color 200ms ease, box-shadow 420ms var(--ease-out); }
+/* Panels: a dim print under a single lamp. Square, a hairline edge, a little light from the top. */
+.card { background: radial-gradient(120% 80% at 50% 0%, rgba(230,225,209,.035), transparent 60%), var(--panel); border: 1px solid var(--line); border-radius: 0; }
+.card-hover { transition: transform 320ms var(--ease-out), border-color 200ms ease, filter 300ms ease; }
 @media (hover: hover) and (pointer: fine) {
-  .card-hover:hover { transform: translateY(-4px); border-color: var(--ink); box-shadow: 0 18px 30px -22px rgba(14,14,13,.45); }
+  .card-hover:hover { transform: translateY(-4px); border-color: #5a5649; }
 }
 .press { transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease; }
 .press:active:not(:disabled) { transform: scale(.97); }
 .scroll-x { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
-/* Navigation is set type on the page, not floating chrome. Kept names: .island (a bar), .island-card (a dropdown sheet). */
+/* Navigation: wide caps in the dark. Kept names: .island (a bar), .island-card (a dropdown sheet). */
 .island { background: var(--bg); }
-.island-card { background: var(--panel); border: 1px solid var(--ink); border-radius: 0; }
-.drop { box-shadow: 0 24px 40px -28px rgba(14,14,13,.5); }
-.nav-on { color: var(--ink); background: transparent; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.island-card { background: var(--panel); border: 1px solid var(--line); border-radius: 0; }
+.drop { box-shadow: 0 30px 60px -30px #000; }
+.nav-on { color: var(--gold); background: transparent; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 .float-a, .float-b, .float-c { animation: none; }
+.awning-top { border-top: 1px solid #4a473d !important; }
+.marquee { position: relative; border-top: 1px solid var(--line) !important; }
 
-/* The top edge of an article: a heavy ink rule. */
-.awning-top { border-top: 1px solid var(--ink) !important; }
-
-/* A running line of type for live status (draft ticker, results). */
-.marquee { position: relative; border-top: 1px solid var(--ink) !important; }
-
-/* Matchup: the cover field. Ultramarine, white type; tokens re-scoped so children read on it. */
+/* Matchup: a two-shot. Amber lamp on one side, rain teal on the other. */
 .ticket, .field {
-  --panel: #2433ff; --panel2: #3a47ff; --line: rgba(255,255,255,.35); --ink: #ffffff; --mute: rgba(255,255,255,.78);
-  --gold: #ffffff; --on-gold: #2433ff; --imax: #ffffff; --up: #b8ffcf; --down: #ffc2b5; --rule: #fff;
-  color: var(--ink); background: #2433ff; border-color: #2433ff;
+  --panel: #12130f; --panel2: #1d1e19; --line: rgba(230,225,209,.18); --ink: #ede8d8; --mute: #b3ad9a; --rule: #ede8d8;
+  color: var(--ink); border-color: var(--line);
+  background: radial-gradient(55% 90% at 18% 50%, rgba(211,155,82,.24), transparent 70%), radial-gradient(55% 90% at 82% 50%, rgba(60,118,108,.32), transparent 70%), #10110e;
 }
-.perf { position: relative; border-top: 1px solid var(--line); }
-.glow { text-shadow: none; }
+.perf { position: relative; border-top: 1px dashed var(--line); }
+/* Halation: bright type blooms a little red, the way it does on a projected print. */
+.glow, .hal { text-shadow: 0 0 1px rgba(255,90,50,.5), 0 0 14px rgba(255,80,40,.16); }
 
-/* Headlines: Bricolage set big and tight. */
+/* Titles: a classical serif, set like hand-made opening credits. */
 .font-display { font-family: var(--display); }
-.hd { font-family: var(--display); font-weight: 700 !important; font-variation-settings: 'opsz' 96; font-stretch: 88%; line-height: .94; letter-spacing: -.03em; text-wrap: balance; }
-.hd em { font-style: normal; color: var(--gold); }
-.eyebrow { font-family: var(--display); font-size: 22px; line-height: 1.1; font-weight: 700; font-stretch: 92%; letter-spacing: -.02em; color: var(--ink); }
-/* Headlines are set in one ink; the old two-tone last word is retired. */
-.hd .accent-gold, .hd .accent-ember, .hd .accent-imax, .hd em { color: inherit; }
+.hd { font-family: var(--display); font-weight: 600 !important; line-height: 1; letter-spacing: .01em; text-wrap: balance; }
+.hd em { font-style: italic; color: var(--gold); }
+.titlecard { font-family: var(--display); font-weight: 500 !important; text-transform: uppercase; letter-spacing: .1em; line-height: .95; text-wrap: balance; text-shadow: 0 0 1px rgba(255,90,50,.55), 0 0 18px rgba(255,80,40,.18); }
+.eyebrow { font-family: var(--text); font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--mute); }
 .accent-gold, .accent-ember, .accent-imax { font-style: normal; }
-.accent-gold { color: var(--gold); } .accent-ember { color: var(--gold); } .accent-imax { color: var(--mute); }
-.standfirst { font-family: var(--display); font-variation-settings: 'opsz' 24, 'wdth' 100; font-weight: 400; letter-spacing: -.015em; line-height: 1.25; text-wrap: pretty; }
+.accent-gold { color: var(--gold); } .accent-ember { color: var(--ember); } .accent-imax { color: var(--imax); }
+.standfirst { font-family: var(--display); font-style: italic; font-weight: 500; letter-spacing: 0; line-height: 1.35; text-wrap: pretty; }
 
-/* The page head on inner screens: headline sitting on a heavy rule, folio line above. */
-.screen { position: relative; border-bottom: 3px solid var(--ink); background: transparent; }
-.screen > * { position: relative; }
+/* Credits jitter: the title never quite sits still in the gate. */
+.jit { display: inline-block; animation: jit .16s steps(2) infinite; }
+@keyframes jit { 0% { transform: translate(0, 0); } 50% { transform: translate(1px, -1.5px); } }
+.ghost { animation: ghost .23s steps(2) infinite; }
+@keyframes ghost { 0% { transform: translate(-5px, 3px); } 50% { transform: translate(4px, -2px); } }
+
+/* The page head on inner screens: a widescreen frame under one lamp, with an edge code. */
+.screen {
+  position: relative; overflow: hidden; border: 1px solid var(--line); isolation: isolate;
+  background: radial-gradient(40% 90% at 80% 20%, rgba(211,155,82,.20), transparent 70%), radial-gradient(50% 100% at 10% 100%, rgba(60,118,108,.26), transparent 70%), #10110e;
+}
+.screen > * { position: relative; z-index: 1; }
 
 /* Sections. Kept names, new materials:
-   .band-curtain = black spread, .band-cream = white insert, .band-night = ultramarine field. */
+   .band-curtain = black spread, .band-cream = a ruled notebook page, .band-night = a rain-teal frame. */
 .band { border-radius: 0; padding: 20px; }
 .band-curtain, .spread {
-  --panel: #1a1a18; --panel2: #262624; --line: #3a3a37; --ink: #f4f4f1; --mute: #a9a8a1; --gold: #ffffff; --on-gold: #0e0e0d; --imax: #c9c8c1; --up: #6fe0a0; --down: #ff8c76; --rule: #f4f4f1;
-  background: #0e0e0d; color: var(--ink);
+  --panel: #10110e; --panel2: #1a1b16; --line: #2f3029; --ink: #e6e1d1; --mute: #a39e8c; --rule: #e6e1d1;
+  background: #060706; color: var(--ink);
 }
-.band-cream { background: var(--panel); border: 1px solid var(--line); }
-.band-night { --panel: #2433ff; --panel2: #3a47ff; --line: rgba(255,255,255,.35); --ink: #fff; --mute: rgba(255,255,255,.8); --gold: #fff; --on-gold: #2433ff; --imax: #fff; background: #2433ff; color: #fff; border-color: #2433ff !important; }
-.band.lit { --ink: #fff; --mute: rgba(255,255,255,.8); color: #fff; }
+.band-cream {
+  --panel: #d6cfb2; --panel2: #c7bf9f; --line: #a29b80; --ink: #1d1b16; --mute: #57513f; --gold: #8a4f14; --on-gold: #f4eedc; --imax: #2f5a52; --ember: #a3241c; --up: #2f6b3c; --down: #a3241c; --rule: #1d1b16;
+  color: var(--ink); border: 1px solid #8d8670;
+  background: linear-gradient(90deg, transparent 0 46px, rgba(184,50,42,.5) 46px 48px, transparent 48px), repeating-linear-gradient(transparent 0 31px, rgba(80,110,125,.38) 31px 32px), #d6cfb2;
+}
+.band-night { --panel: #14211e; --panel2: #1b2b27; --line: rgba(230,225,209,.18); --ink: #ede8d8; --mute: #b3c0b8; background: radial-gradient(60% 80% at 25% 15%, rgba(60,118,108,.6), transparent 70%), radial-gradient(50% 70% at 100% 100%, rgba(70,90,130,.35), transparent 70%), #10130f; color: var(--ink); border-color: var(--line) !important; }
+.band.lit { --ink: #ede8d8; --mute: #b3ad9a; color: var(--ink); }
 .pill { border-radius: 9999px; }
 .site-foot { border-top: 1px solid var(--line); }
 .awning-top-bar { box-shadow: none; }
 
-/* Loading: a film strip runs across the page while the reel turns. */
+/* Film leader: the countdown before the reel starts. Black and white, a sweep goes round once a second. */
+@property --sweep { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.leader { position: relative; border-radius: 50%; overflow: hidden; background: #8d8a82; }
+.leader-sweep { position: absolute; inset: 0; background: conic-gradient(#3e3c37 0 var(--sweep), transparent var(--sweep) 360deg); animation: sweep 1s linear infinite; }
+@keyframes sweep { from { --sweep: 0deg; } to { --sweep: 360deg; } }
+
+/* Film damage for title frames: scratches jump, dust flashes for a frame, the gate flickers, the frame line slips. */
+.gate { animation: expo 7s steps(1) infinite; }
+@keyframes expo { 0%, 100% { filter: brightness(1); } 12% { filter: brightness(1.18); } 13% { filter: brightness(.88); } 14% { filter: brightness(1); } 61% { filter: brightness(1.08); } 62% { filter: brightness(1); } }
+.scr { animation: scr 1.3s steps(1) infinite; }
+@keyframes scr { 0% { transform: translateX(0); opacity: .75; } 33% { transform: translateX(-160px); opacity: .3; } 66% { transform: translateX(110px); opacity: .85; } }
+.dustA { animation: dust .42s steps(1) infinite; } .dustB { animation: dust .42s steps(1) -.21s infinite; }
+@keyframes dust { 0% { opacity: 1; } 50% { opacity: 0; } }
+.slip { animation: slip 7s cubic-bezier(.7, 0, .3, 1) infinite; }
+@keyframes slip { 0%, 94% { top: -40px; } 100% { top: 105%; } }
+.swing { transform-origin: 50% 92%; animation: swing 1s ease-in-out infinite alternate; }
+@keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+
+/* Loading strip (old reel), kept for any screen that still uses it. */
 .reel-track { position: relative; height: 84px; --reel: 84px; }
-.reel-film {
-  position: absolute; left: 0; top: 50%; height: 46px; margin-top: -23px; width: 0;
-  background:
-    repeating-linear-gradient(90deg, var(--bg) 0 9px, transparent 9px 21px) 0 5px / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, var(--bg) 0 9px, transparent 9px 21px) 0 34px / 100% 7px no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 70px, rgba(255,255,255,.35) 70px 72px) 0 0 / 100% 100%,
-    var(--ink);
-  animation: reel-unroll 3.2s cubic-bezier(.45,.05,.4,1) infinite;
-}
-.reel-wheel {
-  position: absolute; top: 0; left: 0; width: var(--reel); height: var(--reel); color: var(--ink);
-  animation: reel-travel 3.2s cubic-bezier(.45,.05,.4,1) infinite, reel-spin 3.2s cubic-bezier(.45,.05,.4,1) infinite;
-}
-@keyframes reel-unroll { 0% { width: calc(var(--reel) / 2); opacity: 1; } 82% { width: calc(100% - var(--reel) / 2); opacity: 1; } 94% { width: calc(100% - var(--reel) / 2); opacity: 0; } 100% { width: calc(var(--reel) / 2); opacity: 0; } }
-@keyframes reel-travel { 0% { left: 0; opacity: 1; } 82% { left: calc(100% - var(--reel)); opacity: 1; } 94% { left: calc(100% - var(--reel)); opacity: 0; } 100% { left: 0; opacity: 0; } }
-@keyframes reel-spin { 0% { transform: rotate(0); } 82%, 100% { transform: rotate(1080deg); } }
+.reel-film, .reel-wheel { display: none; }
 
 /* Ticker: a line of titles that runs across a spread. */
 .ticker { display: flex; width: max-content; animation: ticker 60s linear infinite; }
 .ticker:hover { animation-play-state: paused; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 
-/* Posters arrive like a print coming out of the developer: a wipe from the bottom. */
-.poster-in { animation: poster-in 900ms var(--ease-out) both; }
-@keyframes poster-in { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+/* Posters arrive like a print coming out of the developer: they surface from the dark. */
+.poster-in { animation: poster-in 1100ms var(--ease-out) both; }
+@keyframes poster-in { from { filter: brightness(0) contrast(1.6); } to { filter: none; } }
 
-/* Page turns (View Transitions on route change): the old spread lifts away, the new one rises in. */
-::view-transition-old(root) { animation: turn-out 380ms var(--ease-in-out) both; }
-::view-transition-new(root) { animation: turn-in 620ms var(--ease-out) both; }
-@keyframes turn-out { to { opacity: 0; transform: translateY(-24px); filter: blur(4px); } }
-@keyframes turn-in { from { opacity: 0; transform: translateY(40px); } }
+/* Page changes cut like a splice: a hard dip to black, then the next shot. */
+::view-transition-old(root) { animation: cut-out 160ms steps(2) both; }
+::view-transition-new(root) { animation: cut-in 420ms var(--ease-out) both; }
+@keyframes cut-out { to { opacity: 0; filter: brightness(0); } }
+@keyframes cut-in { from { opacity: 0; filter: brightness(1.6) blur(2px); } }
 ::view-transition-group(masthead) { animation-duration: 0s; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after, .card-hover:hover { animation: none !important; transition: none !important; }
   .card-hover:hover, .press:active, button:active:not(:disabled) { transform: none !important; scale: none !important; }
-  .reel-film { width: 100%; }
-  .reel-wheel { left: calc(100% - var(--reel)); }
+  .slip { display: none; }
   ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
 }

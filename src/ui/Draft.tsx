@@ -134,7 +134,7 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
         {!draft.complete ? (
           <>
             <div className="mt-auto">
-              <div className="flex justify-between items-baseline"><span className="label">Pick timer</span><span className={`num text-2xl font-medium ${low ? 'text-bad' : ''}`}>{p.paused ? 'Paused' : fmtClock(p.secs)}</span></div>
+              <div className="flex justify-between items-baseline"><span className="label inline-flex items-center gap-2"><svg aria-hidden="true" viewBox="0 0 40 52" width="18" height="24"><path d="M10 50 L16 4 H24 L30 50 Z" fill="#3a2a1e" stroke="#7a5a3a" strokeWidth="1.2" /><g className={p.paused ? undefined : "swing"}><line x1="20" y1="46" x2="20" y2="8" stroke="var(--gold)" strokeWidth="1.6" /><rect x="17" y="18" width="6" height="5" fill="var(--gold)" /></g></svg>Pick timer</span><span className={`num text-2xl font-medium ${low ? 'text-bad' : ''}`}>{p.paused ? 'Paused' : fmtClock(p.secs)}</span></div>
               <div className="h-1 rounded-full bg-ink/10 mt-2 overflow-hidden"><div className={`h-full rounded-full transition-[width] duration-200 ease-linear ${low ? 'bg-bad' : 'bg-gold'}`} style={{ width: `${p.pct}%` }} /></div>
             </div>
             <div className="flex gap-2 flex-wrap">

@@ -41,7 +41,7 @@ const today = () => new Date().toLocaleDateString('en-US', { weekday: 'long', mo
 
 /** The wordmark: set in the display face, tight. One mark everywhere (masthead, home cover, mobile bar). */
 export function Wordmark({ className = '' }: { className?: string }) {
-  return <span className={`hd whitespace-nowrap ${className}`}>Studio Head</span>;
+  return <span className={`font-display font-semibold uppercase tracking-[.42em] whitespace-nowrap hal ${className}`}>Studio <span className="text-gold">Head</span></span>;
 }
 
 /** A masthead dropdown: a sheet of links under a text label. Opens on hover (mouse) or click/tap, closes on outside click, Escape or choosing an item. */
@@ -66,7 +66,7 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
   return (
     <div ref={ref} className="relative" onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
       <button type="button" aria-haspopup="true" aria-expanded={open} onClick={(e) => { const mouse = (e.nativeEvent as PointerEvent).pointerType === 'mouse'; setOpen((o) => (mouse ? true : !o)); }}
-        className={`px-3 py-2 text-[15px] font-medium inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink hover:text-gold'}`}>
+        className={`px-3 py-2 text-[12px] uppercase tracking-[.26em] inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink hover:text-gold'}`}>
         {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
       </button>
       {open && (
@@ -74,7 +74,7 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
           <div data-lenis-prevent className={`island-card drop ${panel ? 'p-5' : 'py-2 min-w-[260px]'}`}>
             {panel ? children : (items ?? []).map((n) => (
               <button key={n.id} type="button" disabled={off?.(n.id)} onClick={() => { setOpen(false); go?.(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-                className={`group w-full flex items-center gap-3 px-5 py-2.5 text-left font-display text-[22px] tracking-[-.02em] font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition-colors ${route === n.id ? 'text-gold' : 'text-ink hover:text-gold'}`}>
+                className={`group w-full flex items-center gap-3 px-5 py-2.5 text-left font-display text-[22px] tracking-[.06em] font-semibold disabled:opacity-35 disabled:cursor-not-allowed transition-colors ${route === n.id ? 'text-gold' : 'text-ink hover:text-gold'}`}>
                 <span className="transition-transform duration-300 group-hover:translate-x-1">{n.label}</span>
               </button>
             ))}
@@ -114,12 +114,12 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
     <div className="min-h-screen">
       <header style={{ viewTransitionName: 'masthead' }} className="hidden lg:block sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line" aria-label="Primary">
         <div className="max-w-[1360px] mx-auto px-8 h-16 grid grid-cols-[1fr_auto_1fr] items-center gap-6">
-          <h1 className="justify-self-start"><button type="button" onClick={() => go('home')} aria-label="Studio Head home" className="hover:text-gold transition-colors"><Wordmark className="text-[30px]" /></button></h1>
+          <h1 className="justify-self-start"><button type="button" onClick={() => go('home')} aria-label="Studio Head home" className="hover:text-gold transition-colors"><Wordmark className="text-[20px]" /></button></h1>
           <nav className="flex items-center gap-1" aria-label="Sections">
             <Dropdown label="The Studio" active={isStudio(route)} items={STUDIO_NAV} route={route} go={go} off={off} />
             <Dropdown label="Cinema club" active={CLUB_NAV.some((n) => n.id === route)} items={CLUB_NAV} route={route} go={go} off={off} />
             <button type="button" onClick={() => go('matinee')} aria-current={route === 'matinee' ? 'page' : undefined}
-              className={`px-3 py-2 text-[15px] font-medium transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink hover:text-gold'}`}>Daily Matinee</button>
+              className={`px-3 py-2 text-[12px] uppercase tracking-[.26em] transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink hover:text-gold'}`}>Daily Matinee</button>
           </nav>
           <div className="flex items-center gap-1 justify-self-end">
             {(sidebarTop || sidebarBottom) && (
@@ -127,7 +127,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
                 <div className="flex flex-col gap-4 w-[300px]">{sidebarTop}{sidebarBottom}</div>
               </Dropdown>
             )}
-            {accountBtn('px-3 py-2 text-[15px] font-medium text-ink hover:text-gold transition-colors')}
+            {accountBtn('px-3 py-2 text-[12px] uppercase tracking-[.26em] text-ink hover:text-gold transition-colors')}
             <button type="button" onClick={() => go('profile')} aria-current={route === 'profile' ? 'page' : undefined} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'}
               className="ml-2 flex items-center gap-2.5 pl-1 pr-1 py-1 group">
               <span className="text-right hidden xl:block"><span className="block text-sm font-medium leading-tight clamp1 group-hover:text-gold transition-colors">{who.name}</span><span className="block text-[11px] text-mute clamp1">{who.sub}</span></span>
@@ -139,24 +139,25 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
 
       <header style={{ viewTransitionName: 'masthead' }} className="lg:hidden sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="h-14 px-4 flex items-center justify-between gap-3">
-          <h1><button type="button" onClick={() => go('home')} aria-label="Studio Head home"><Wordmark className="text-[24px]" /></button></h1>
+          <h1><button type="button" onClick={() => go('home')} aria-label="Studio Head home"><Wordmark className="text-[16px]" /></button></h1>
           <div className="flex items-center gap-3">{mobileInfo}<button type="button" onClick={() => go('profile')} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'} className="rounded-full"><Avatar name={who.name} src={who.src} size={30} /></button></div>
         </div>
       </header>
 
       <RevealScope as="main" className="px-[max(16px,env(safe-area-inset-left))] sm:px-6 lg:px-8 pt-6 lg:pt-10 pb-32 lg:pb-16 max-w-[1360px] w-full mx-auto flex flex-col gap-5">
-        <section className="screen pb-4 sm:pb-5 mb-2" aria-label="Page title">
-          <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[13px] border-b border-line pb-2 mb-4 sm:mb-6">
-            <span className="font-semibold">{sectionOf(route)}</span>
-            <span className="text-mute">{today()}</span>
+        <section className="screen gate px-5 py-7 sm:px-9 sm:py-10 mb-2" aria-label="Page title">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 label mb-4 sm:mb-6">
+            <span>▸ 07 · {sectionOf(route)}</span>
+            <span>{today()}</span>
           </p>
-          <h2 key={title} ref={titleRef} className="hd text-[clamp(48px,7.4vw,112px)]">{heading}</h2>
+          <h2 key={title} ref={titleRef} className="titlecard text-[clamp(40px,6.2vw,92px)]"><span className="jit">{heading}</span></h2>
+          <span aria-hidden="true" className="slip inset-x-0 h-[30px] pointer-events-none" style={{ position: 'absolute', zIndex: 2, background: 'linear-gradient(#000 0 22px, rgba(240,236,224,.22) 22px 24px, #000 24px)' }} />
         </section>
         {children}
         {footer}
       </RevealScope>
 
-      <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-0 bottom-0 bg-bg/95 backdrop-blur-md border-t border-ink grid pb-[env(safe-area-inset-bottom)]" aria-label="Views">
+      <nav style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} className="lg:hidden fixed z-40 inset-x-0 bottom-0 bg-bg/95 backdrop-blur-md border-t border-line grid pb-[env(safe-area-inset-bottom)]" aria-label="Views">
         {bar.map((n) => (
           <button key={n.id} onClick={() => go(n.id)} aria-current={route === n.id ? 'page' : undefined} disabled={off(n.id)}
             className={`relative flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium transition-colors disabled:opacity-35 ${route === n.id ? 'text-ink' : 'text-mute'}`}>
@@ -172,7 +173,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
       {menu && (
         <div data-lenis-prevent role="dialog" aria-modal="true" aria-label="All sections" className="lg:hidden fixed inset-0 z-50 band-curtain overflow-y-auto animate-rise pt-[env(safe-area-inset-top)] pb-[max(24px,env(safe-area-inset-bottom))]">
           <div className="h-14 px-4 flex items-center justify-between border-b border-line">
-            <Wordmark className="text-[24px]" />
+            <Wordmark className="text-[16px]" />
             <button type="button" aria-label="Close" className="size-10 grid place-items-center -mr-2" onClick={() => setMenu(false)}><svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           </div>
           <div className="px-4">
@@ -181,7 +182,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
                 <p className="text-[13px] text-mute border-b border-line pb-2 mb-1">{label as string}</p>
                 {(items as NavItem[]).map((n) => (
                   <button key={n.id} disabled={off(n.id)} onClick={() => { setMenu(false); go(n.id); }} aria-current={route === n.id ? 'page' : undefined}
-                    className={`block w-full text-left hd text-[40px] py-1.5 disabled:opacity-35 ${route === n.id ? 'text-gold' : 'text-ink'}`}>{n.label}</button>
+                    className={`block w-full text-left font-display font-semibold uppercase tracking-[.08em] text-[32px] py-1.5 disabled:opacity-35 ${route === n.id ? 'text-gold' : 'text-ink'}`}>{n.label}</button>
                 ))}
               </div>
             ))}

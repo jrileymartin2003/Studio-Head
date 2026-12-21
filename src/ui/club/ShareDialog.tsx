@@ -29,8 +29,8 @@ function hue(t: string) { let h = 0; for (const ch of t) h = (h * 31 + ch.charCo
 function frame(c: CanvasRenderingContext2D, heading: string, sub: string) {
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#f4f4f1'); g.addColorStop(1, '#f4f4f1');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
-  { const fl = c.createLinearGradient(0, 0, W, 0); fl.addColorStop(0, '#2433ff'); fl.addColorStop(1, '#2433ff'); c.fillStyle = fl; c.fillRect(0, 0, W, 8); }
-  c.fillStyle = '#2433ff'; c.font = `600 22px ${UI}`; c.textBaseline = 'alphabetic';
+  { const fl = c.createLinearGradient(0, 0, W, 0); fl.addColorStop(0, '#8a2c22'); fl.addColorStop(1, '#8a2c22'); c.fillStyle = fl; c.fillRect(0, 0, W, 8); }
+  c.fillStyle = '#8a2c22'; c.font = `600 22px ${UI}`; c.textBaseline = 'alphabetic';
   c.fillText('STUDIO HEAD  ·  CINEMA CLUB', 64, 84);
   c.fillStyle = '#0e0e0d'; c.font = `800 76px ${DISPLAY}`; c.fillText(heading, 64, 170);
   c.fillStyle = '#5f5e58'; c.font = `400 28px ${UI}`; c.fillText(sub, 64, 212);
@@ -49,22 +49,22 @@ async function draw(canvas: HTMLCanvasElement, card: ShareCard) {
     else { const h = hue(s.n); const g = c.createLinearGradient(cx - r, cy - r, cx + r, cy + r); g.addColorStop(0, `hsl(${h} 40% 30%)`); g.addColorStop(1, `hsl(${(h + 40) % 360} 44% 14%)`); c.fillStyle = g; c.fillRect(cx - r, cy - r, r * 2, r * 2); c.fillStyle = '#0e0e0d'; c.font = `800 64px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText((s.n.trim()[0] ?? '?').toUpperCase(), cx, cy + 4); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; }
     c.restore(); c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.strokeStyle = '#d4d3cc'; c.lineWidth = 4; c.stroke();
     c.fillStyle = '#0e0e0d'; c.font = `800 64px ${DISPLAY}`; c.fillText(fit(c, s.n, 700), 64, 320);
-    c.fillStyle = '#2433ff'; c.font = `500 32px ${MONO}`; c.fillText('@' + s.u, 64, 366);
+    c.fillStyle = '#8a2c22'; c.font = `500 32px ${MONO}`; c.fillText('@' + s.u, 64, 366);
     c.fillStyle = '#5f5e58'; c.font = `400 28px ${UI}`;
     const words = s.b.split(/\s+/).filter(Boolean); let line = '', ly = 424, lines = 0;
     for (const w of words) { const t = line ? line + ' ' + w : w; if (c.measureText(t).width > W - 128 && line) { c.fillText(line, 64, ly); ly += 40; lines++; line = w; if (lines >= 3) break; } else line = t; }
     if (line && lines < 3) c.fillText(line, 64, ly);
-    const stat = (x: number, v: string, l: string) => { c.fillStyle = '#2433ff'; c.font = `500 64px ${MONO}`; c.fillText(fit(c, v, 300), x, 640); c.fillStyle = '#5f5e58'; c.font = `600 20px ${UI}`; c.fillText(l.toUpperCase(), x, 676); };
+    const stat = (x: number, v: string, l: string) => { c.fillStyle = '#8a2c22'; c.font = `500 64px ${MONO}`; c.fillText(fit(c, v, 300), x, 640); c.fillStyle = '#5f5e58'; c.font = `600 20px ${UI}`; c.fillText(l.toUpperCase(), x, 676); };
     stat(64, String(s.films), 'Films logged'); stat(400, s.avg === null ? '–' : s.avg.toFixed(1) + '★', 'Average rating'); stat(736, s.genres[0] ?? '–', 'Top genre');
     c.fillStyle = '#0e0e0d'; c.font = `800 34px ${DISPLAY}`; c.fillText('Top 10', 64, 756);
-    s.top.slice(0, 10).forEach((m, i) => { const y = 780 + i * 52; c.fillStyle = i < 3 ? '#2433ff' : '#5f5e58'; c.font = `800 30px ${DISPLAY}`; c.textAlign = 'right'; c.fillText(String(i + 1), 108, y + 32); c.textAlign = 'left'; c.fillStyle = '#0e0e0d'; c.font = `800 30px ${DISPLAY}`; c.fillText(fit(c, m.t, 760), 130, y + 32); c.fillStyle = '#5f5e58'; c.font = `500 22px ${MONO}`; c.textAlign = 'right'; c.fillText(m.y, W - 64, y + 30); c.textAlign = 'left'; });
+    s.top.slice(0, 10).forEach((m, i) => { const y = 780 + i * 52; c.fillStyle = i < 3 ? '#8a2c22' : '#5f5e58'; c.font = `800 30px ${DISPLAY}`; c.textAlign = 'right'; c.fillText(String(i + 1), 108, y + 32); c.textAlign = 'left'; c.fillStyle = '#0e0e0d'; c.font = `800 30px ${DISPLAY}`; c.fillText(fit(c, m.t, 760), 130, y + 32); c.fillStyle = '#5f5e58'; c.font = `500 22px ${MONO}`; c.textAlign = 'right'; c.fillText(m.y, W - 64, y + 30); c.textAlign = 'left'; });
   } else if (card.kind === 'top10') {
     const posters = await Promise.all(card.items.map((m) => loadPoster(m.posterPath)));
     frame(c, 'My Top 10', 'A living list, always changing');
     const top = 250, rowH = 104;
     card.items.forEach((m, i) => {
       const y = top + i * rowH;
-      c.fillStyle = i < 3 ? '#2433ff' : '#5f5e58'; c.font = `800 ${i < 3 ? 60 : 48}px ${DISPLAY}`; c.textAlign = 'center'; c.fillText(String(i + 1), 100, y + 66); c.textAlign = 'left';
+      c.fillStyle = i < 3 ? '#8a2c22' : '#5f5e58'; c.font = `800 ${i < 3 ? 60 : 48}px ${DISPLAY}`; c.textAlign = 'center'; c.fillText(String(i + 1), 100, y + 66); c.textAlign = 'left';
       const px = 160, pw = 60, ph = 90;
       const p = posters[i];
       if (p) c.drawImage(p, px, y, pw, ph);
@@ -75,16 +75,16 @@ async function draw(canvas: HTMLCanvasElement, card: ShareCard) {
   } else {
     const s = card.stats;
     frame(c, `${s.year} in film`, 'My year at the movies');
-    const stat = (x: number, v: string, l: string) => { c.fillStyle = '#2433ff'; c.font = `500 84px ${MONO}`; c.fillText(v, x, 340); c.fillStyle = '#5f5e58'; c.font = `600 22px ${UI}`; c.fillText(l.toUpperCase(), x, 380); };
+    const stat = (x: number, v: string, l: string) => { c.fillStyle = '#8a2c22'; c.font = `500 84px ${MONO}`; c.fillText(v, x, 340); c.fillStyle = '#5f5e58'; c.font = `600 22px ${UI}`; c.fillText(l.toUpperCase(), x, 380); };
     stat(64, String(s.count), 'Films watched'); stat(420, s.rated ? s.avg.toFixed(1) + '★' : '–', 'Average rating'); stat(780, String(s.rewatches), 'Rewatches');
     c.fillStyle = '#0e0e0d'; c.font = `800 34px ${DISPLAY}`; c.fillText('Films per month', 64, 470);
     const max = Math.max(1, ...s.perMonth);
-    s.perMonth.forEach((n, i) => { const bw = 62, gap = 20, x = 64 + i * (bw + gap), h = (n / max) * 170; c.fillStyle = '#d4d3cc'; c.fillRect(x, 700 - 170, bw, 170); c.fillStyle = i === s.busiestMonth ? '#2433ff' : '#0e0e0d'; c.fillRect(x, 700 - h, bw, h); c.fillStyle = '#5f5e58'; c.font = `500 20px ${UI}`; c.textAlign = 'center'; c.fillText(MONTHS[i], x + bw / 2, 730); c.textAlign = 'left'; });
+    s.perMonth.forEach((n, i) => { const bw = 62, gap = 20, x = 64 + i * (bw + gap), h = (n / max) * 170; c.fillStyle = '#d4d3cc'; c.fillRect(x, 700 - 170, bw, 170); c.fillStyle = i === s.busiestMonth ? '#8a2c22' : '#0e0e0d'; c.fillRect(x, 700 - h, bw, h); c.fillStyle = '#5f5e58'; c.font = `500 20px ${UI}`; c.textAlign = 'center'; c.fillText(MONTHS[i], x + bw / 2, 730); c.textAlign = 'left'; });
     c.fillStyle = '#0e0e0d'; c.font = `800 34px ${DISPLAY}`; c.fillText('Top genres', 64, 820);
     const gmax = Math.max(1, ...s.genres.map((g) => g.count));
-    s.genres.slice(0, 4).forEach((g, i) => { const y = 850 + i * 48; c.fillStyle = '#0e0e0d'; c.font = `500 26px ${UI}`; c.fillText(g.name, 64, y + 32); c.fillStyle = '#d4d3cc'; c.fillRect(250, y + 8, 500, 28); c.fillStyle = '#2433ff'; c.fillRect(250, y + 8, 500 * (g.count / gmax), 28); c.fillStyle = '#5f5e58'; c.font = `500 24px ${MONO}`; c.fillText(String(g.count), 770, y + 32); });
+    s.genres.slice(0, 4).forEach((g, i) => { const y = 850 + i * 48; c.fillStyle = '#0e0e0d'; c.font = `500 26px ${UI}`; c.fillText(g.name, 64, y + 32); c.fillStyle = '#d4d3cc'; c.fillRect(250, y + 8, 500, 28); c.fillStyle = '#8a2c22'; c.fillRect(250, y + 8, 500 * (g.count / gmax), 28); c.fillStyle = '#5f5e58'; c.font = `500 24px ${MONO}`; c.fillText(String(g.count), 770, y + 32); });
     c.fillStyle = '#0e0e0d'; c.font = `800 34px ${DISPLAY}`; c.fillText('Highest rated', 64, 1092);
-    s.best.forEach((m, i) => { const y = 1118 + i * 54; c.fillStyle = '#2433ff'; c.font = `500 28px ${MONO}`; c.fillText(m.rating + '★', 64, y + 30); c.fillStyle = '#0e0e0d'; c.font = `800 32px ${DISPLAY}`; c.fillText(fit(c, m.title, 800), 190, y + 30); });
+    s.best.forEach((m, i) => { const y = 1118 + i * 54; c.fillStyle = '#8a2c22'; c.font = `500 28px ${MONO}`; c.fillText(m.rating + '★', 64, y + 30); c.fillStyle = '#0e0e0d'; c.font = `800 32px ${DISPLAY}`; c.fillText(fit(c, m.title, 800), 190, y + 30); });
   }
   c.fillStyle = '#5f5e58'; c.font = `400 20px ${UI}`; c.fillText('Film data: TMDB', 64, H - 32);
 }
