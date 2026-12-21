@@ -41,7 +41,8 @@ test('awards: nothing before a weekend is scored; after it, winners are the true
 
 test('poll: odds sum sensibly, movement appears from the second bulletin, and everything is Called at season end', async () => {
   const w = await draftedWorld();
-  await devSimWeek(); await devSimWeek();
+  // January opens quietly (few drafted films open in the first weekends), so take the bulletin a month in.
+  for (let i = 0; i < 5; i++) await devSimWeek();
   const first = await getPollView(w.repo, w.leagueId);
   assert.ok(first.rows.length > 0);
   for (const r of first.rows) {

@@ -1,5 +1,5 @@
 // TMDB sync + delayed-release detection. Called by /api/cron/sync-movies (daily full sync, daily release watch).
-import { addDays, fmtDate, seasonEndDate } from '../../lib/calendar';
+import { addDays, fmtDate, SEASON_OPENS, seasonEndDate } from '../../lib/calendar';
 import { classifyCategory } from '../../lib/category';
 import { classifyReleaseChange } from '../../lib/release';
 import type { TmdbClient, TmdbMovie } from '../../lib/tmdb';
@@ -36,9 +36,12 @@ export async function runSyncMovies(deps: { repo: Repo; tmdb: TmdbClient; now?: 
 
     // 1. Import upcoming US theatrical releases (full mode only).
     if (opts.mode === 'full') {
-      const from = addDays(today, -7);
-      const to = addDays(today, opts.horizonDays ?? 400);
-      const maxPages = opts.maxPages ?? 5;
+      // Everything from the 2027 season's opening weekend (or last week, once that has passed) through the end of 2027.
+      const lastWeek = addDays(today, -7);
+      const from = lastWeek < SEASON_OPENS ? SEASON_OPENS : lastWeek;
+      const ahead = addDays(today, opts.horizonDays ?? 400);
+      const to = ahead < '2027-12-31' ? '2027-12-31' : ahead;
+      const maxPages = opts.maxPages ?? 15; // 300 films by popularity: a full year of wide and notable limited releases
       for (let page = 1; page <= maxPages; page++) {
         const res = await tmdb.discoverUpcoming({ from, to, page });
         for (const item of res.results) {

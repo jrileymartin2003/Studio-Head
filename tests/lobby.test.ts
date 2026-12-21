@@ -92,11 +92,12 @@ test('the commissioner starts the draft from the imported films, and only once',
   await joinLeague(repo, 'u2', l.id, { teamName: 'Night Owl Films' });
   await fails(startLeagueSeason(repo, 'u2', l.id, now), 403, /only the Head of Production/);
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 409, /no upcoming films/);
-  await seedFilms(repo, 4, '2026-12-11');
+  await seedFilms(repo, 4, '2027-01-08');
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 422, /need 8 films, but only 4/); // a pickup league drafts 4 tentpoles each
-  await seedFilms(repo, 40, '2026-12-11');
+  await seedFilms(repo, 40, '2027-01-08');
   const r = await startLeagueSeason(repo, 'u1', l.id, now);
   assert.equal(r.season.status, 'drafting');
+  assert.equal(r.season.startWeekend, '2027-01-01'); // a December start still opens on New Year's Day: no 2026 films
   assert.ok(r.pool >= 8);
   assert.equal((await repo.listSeasonMovies(r.season.id)).length, r.pool);
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 409, /already started/);
@@ -118,9 +119,9 @@ test('on a real server only the site admin can enter shared weekend results and 
 
     const { repo, league: l } = await league();
     await joinLeague(repo, 'u2', l.id, { teamName: 'Night Owl Films' });
-    await seedFilms(repo, 48, '2026-12-11');
+    await seedFilms(repo, 48, '2027-01-08');
     await startLeagueSeason(repo, 'u1', l.id, new Date('2026-12-04T15:00:00Z'));
-    await fails(importBoxOffice(repo, 'u1', l.id, 'tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final\n500,2026-12-11,1,1,,0'), 403, /site admin/);
+    await fails(importBoxOffice(repo, 'u1', l.id, 'tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final\n500,2027-01-08,1,1,,0'), 403, /site admin/);
     await fails(importReviews(repo, 'u1', l.id, 'tmdb_id,critics_pct,audience\n500,80,70'), 403, /site admin/);
     assert.equal((await getDeskView(repo, 'u1', l.id)).canEnterResults, false);
     process.env.ADMIN_USER_IDS = 'u1';

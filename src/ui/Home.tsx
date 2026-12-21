@@ -8,16 +8,16 @@ import Magnet from './bits/Magnet';
 import { gsap, reduced, useGSAP } from './motion/gsap';
 import { RevealScope } from './motion/Reveal';
 
-/** This season's cover films, with caption facts from the demo release pool (Wikipedia, as of Dec 2026). */
+/** This season's cover films (2027), with caption facts from the demo release pool (Wikipedia, as of Dec 14, 2026). */
 const COVER = [
-  ['Werwulf', 'Robert Eggers', 'Dec 25', '2026'],
-  ['Dune: Part Three', 'Denis Villeneuve', 'Dec 18', '2026'],
-  ['Behemoth!', 'Tony Gilroy', 'Dec 4', '2026'],
-  ['Avengers: Doomsday', 'Anthony and Joe Russo', 'Dec 18', '2026'],
-  ['Artificial', 'Luca Guadagnino', 'Dec 25', '2026'],
-  ['The Debut', 'Jesse Eisenberg', 'Dec 11', '2026'],
-  ['Jumanji: Open World', 'Jake Kasdan', 'Dec 25', '2026'],
-  ['The Gallerist', 'Cathy Yan', 'Dec 4', '2026'],
+  ['The Exorcist: Martyrs', 'Mike Flanagan', 'Mar 12', '2027'],
+  ['Star Wars: Starfighter', 'Shawn Levy', 'May 28', '2027'],
+  ['A Quiet Place Part III', 'John Krasinski', 'Jul 30', '2027'],
+  ['Avengers: Secret Wars', 'Anthony and Joe Russo', 'Dec 17', '2027'],
+  ['The Legend of Zelda', 'Wes Ball', 'Apr 30', '2027'],
+  ['Man of Tomorrow', 'James Gunn', 'Jul 9', '2027'],
+  ['Spider-Man: Beyond the Spider-Verse', 'Bob Persichetti and Justin K. Thompson', 'Jun 18', '2027'],
+  ['The Mummy: Book of the Dead', 'Matt Bettinelli-Olpin and Tyler Gillett', 'Oct 15', '2027'],
 ] as const;
 
 /** Real poster art through the app's TMDB route. Missing art falls back to the generated title poster. */

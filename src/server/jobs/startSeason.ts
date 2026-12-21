@@ -7,7 +7,7 @@ import type { Repo } from '../repo';
 
 export interface StartSeasonInput {
   leagueId: string;
-  /** Any date; the first Friday on or after it becomes matchweek 1. */
+  /** Any date; the first Friday on or after it becomes matchweek 1. Callers apply SEASON_OPENS (see lobby and dev). */
   startDate: string;
   cycles?: number; // omit to size the season to the league: about 18 release weekends
   seed?: number;

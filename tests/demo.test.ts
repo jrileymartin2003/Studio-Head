@@ -7,7 +7,8 @@ test('demo league: bots and autopick finish the draft, every week scores, and th
   const w = await resetDevWorld({ format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   assert.equal(st.draft?.complete, false);
-  assert.equal(st.pool?.length, 40);
+  assert.ok((st.pool?.length ?? 0) >= 32, 'enough films open inside the season to fill four rosters');
+  assert.ok(st.pool!.every((p) => (p.movie?.releaseDate ?? '') >= '2027-01-01'), 'no 2026 releases');
 
   for (let i = 0; i < 80 && !st.draft?.complete; i++) {
     if (st.draft?.onTheClock === st.me?.id) await autoPick(w.repo, DEV_USER, w.leagueId);
@@ -43,7 +44,7 @@ test('demo: a delayed film is flagged postponed, its holder is notified, and it 
   const w = await resetDevWorld({ format: 'classic' });
   const world = await getDevWorld();
   assert.equal(world, w);
-  const movie = w.repo.movies.find((m) => m.title === 'Dune: Part Three')!;
+  const movie = w.repo.movies.find((m) => m.title === 'Sonic the Hedgehog 4')!;
   // Put it in someone's active slot by drafting everything first.
   for (let i = 0; i < 80; i++) {
     const st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
@@ -53,10 +54,10 @@ test('demo: a delayed film is flagged postponed, its holder is notified, and it 
   }
   const holder = w.repo.rosterSlots.find((r) => r.movieId === movie.id && r.slot !== 'bench');
   const delayed = await devMoveRelease(movie.id, { days: 21 });
-  assert.deepEqual(delayed.changes.map((c) => c.kind), ['postponed']);
+  assert.deepEqual(delayed.changes.filter((c) => c.movieId === movie.id).map((c) => c.kind), ['postponed']);
   assert.equal(w.repo.movies.find((m) => m.id === movie.id)!.releaseStatus, 'postponed');
   if (holder) assert.ok(w.repo.notifications.some((n) => n.movieId === movie.id && n.kind === 'swap_to_bench'));
   const back = await devMoveRelease(movie.id, { restore: true });
-  assert.deepEqual(back.changes.map((c) => c.kind), ['restored']);
+  assert.deepEqual(back.changes.filter((c) => c.movieId === movie.id).map((c) => c.kind), ['restored']);
   assert.notEqual(w.repo.movies.find((m) => m.id === movie.id)!.releaseStatus, 'postponed');
 });

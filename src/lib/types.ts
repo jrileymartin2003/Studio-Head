@@ -68,7 +68,7 @@ export type LeagueFormat = 'classic' | 'pickup';
 /** The weekly-pickup league, set by the Head of Production. Money is play money in $M. */
 export interface PickupRules {
   draftRounds: number; // tentpoles each studio drafts, 3-5
-  seasonWeekends: number; // matchweeks in the season, 8-52
+  seasonWeekends: number; // matchweeks in the season, 8-52 (52 = the whole 2027 calendar)
   tentpoleMultiplier: number; // drafted films score this many times their points, 1-3
   budget: number; // season pickup budget, $M
   windowWeekends: number; // films opening in the next N weekends are on the wire, 1-3
@@ -76,7 +76,7 @@ export interface PickupRules {
   bonus: { numberOne: number; sleeper: number; sleeperMaxBid: number; streak: number; streakAfter: number; openingNight: number; fullSlate: number; rankScale: number };
 }
 export const DEFAULT_PICKUP: PickupRules = {
-  draftRounds: 4, seasonWeekends: 16, tentpoleMultiplier: 2, budget: 100, windowWeekends: 2, cutsPerSeason: 2,
+  draftRounds: 4, seasonWeekends: 52, tentpoleMultiplier: 2, budget: 100, windowWeekends: 2, cutsPerSeason: 2,
   bonus: { numberOne: 3, sleeper: 2, sleeperMaxBid: 5, streak: 1, streakAfter: 4, openingNight: 1, fullSlate: 5, rankScale: 1 },
 };
 export const DEFAULT_LATE_DROPS = 2;

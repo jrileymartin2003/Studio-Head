@@ -1,6 +1,6 @@
 import { normalizeUsername, usernameError } from '../lib/profile';
 // Accounts, the league lobby and the commissioner's "start the draft" step. Routes stay thin; the rules live here so tests cover them.
-import { fmtDate, nextFriday, seasonEndDate } from '../lib/calendar';
+import { fmtDate, seasonEndDate, seasonOpeningWeekend } from '../lib/calendar';
 import { buildSeasonPlan, cyclesFor } from '../lib/scheduler';
 import { draftSize, resolveRules } from '../lib/types';
 import { HttpError } from './errors';
@@ -99,7 +99,7 @@ export async function startLeagueSeason(repo: Repo, userId: string, leagueId: st
   if (teams.length < 2) throw new HttpError(422, 'invite at least one more studio before starting the draft');
 
   const today = fmtDate(now);
-  const startWeekend = nextFriday(today);
+  const startWeekend = seasonOpeningWeekend(today);
   const rules = resolveRules(league);
   const weeks = buildSeasonPlan({ teamIds: teams.map((t) => t.id), startWeekend, cycles: cyclesFor(teams.length), seed: 1, weeks: rules.format === 'pickup' ? rules.pickup.seasonWeekends : undefined }).matchweeks.length;
   const lastDay = seasonEndDate(startWeekend, weeks);
@@ -109,7 +109,7 @@ export async function startLeagueSeason(repo: Repo, userId: string, leagueId: st
   if (upcoming.length < need) throw new HttpError(422, `${teams.length} studios with ${need / teams.length} films each need ${need} films, but only ${upcoming.length} release inside the season`);
 
   const season = await startSeason(repo, {
-    leagueId, startDate: today, pool: upcoming.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: null })),
+    leagueId, startDate: startWeekend, pool: upcoming.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: null })),
   });
   return { season, pool: upcoming.length };
 }

@@ -20,6 +20,17 @@ export function dayOfWeek(s: string): number {
 }
 
 /** First Friday on or after the date. */
+/**
+ * The 2027 season opens on Friday, January 1, 2027: no season starts earlier, so 2026 releases are never in a pool.
+ * A league that starts its draft later opens on the next Friday instead.
+ */
+export const SEASON_OPENS = '2027-01-01';
+/** Matchweek 1: the next Friday on or after `day`, but never before SEASON_OPENS. */
+export function seasonOpeningWeekend(day: string): string {
+  const f = nextFriday(day);
+  return f < SEASON_OPENS ? SEASON_OPENS : f;
+}
+
 export function nextFriday(s: string): string {
   return addDays(s, (5 - dayOfWeek(s) + 7) % 7);
 }

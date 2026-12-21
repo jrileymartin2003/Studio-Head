@@ -62,11 +62,12 @@ async function draftedPickupWorld() {
   return w;
 }
 
-test('pickup league: a 4-round draft of tentpoles, a 16-week season, and the discography opens with the tentpoles', async () => {
+test('pickup league: a 4-round draft of tentpoles, a 52-weekend 2027 season, and the discography opens with the tentpoles', async () => {
   const w = await draftedPickupWorld();
   const s = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   assert.equal(s.season!.rounds, 4);
-  assert.equal(s.matchweeks!.length, 16);
+  assert.equal(s.matchweeks!.length, 52);
+  assert.equal(s.season!.startWeekend, '2027-01-01');
   assert.equal(s.season!.status, 'active');
   const mine = s.rosters!.filter((r) => r.teamId === s.me!.id);
   assert.equal(mine.length, 4);
@@ -94,9 +95,11 @@ test('pickup league: bids seal, settle at the lock, show every bid, and the winn
     assert.equal(after.budget!.left, 40);
     assert.ok(after.discography.some((f) => f.movieId === target.movieId && f.origin === 'pickup' && f.bid === 60));
   }
-  // a winning bid is never lower than any other bid on the same film
+  // a winning bid is never lower than a bid on the same film from a studio that won nothing that week
+  // (a studio that won its first choice can outbid the winner on its backup and still not get it)
+  const winners = new Set(after.lastWeek!.bids.filter((b) => b.won).map((b) => b.team));
   for (const win of after.lastWeek!.bids.filter((b) => b.won)) {
-    assert.ok(after.lastWeek!.bids.filter((b) => b.title === win.title).every((b) => b.amount <= win.amount));
+    assert.ok(after.lastWeek!.bids.filter((b) => b.title === win.title && !winners.has(b.team)).every((b) => b.amount <= win.amount));
   }
 });
 
@@ -129,12 +132,12 @@ test('pickup league: a free add after the lock for a studio that won nothing, on
 
 test('pool league: every studio is ranked each weekend, the ranking bonus adds to its total, and the season plays out', async () => {
   const w = await draftedPickupWorld();
-  for (let i = 0; i < 16; i++) await devSimWeek();
+  while ((await devSimWeek()).simulated !== null);
   const st = await getStandingsView(w.repo, w.leagueId);
-  assert.equal(st.playedWeeks, 16);
+  assert.equal(st.playedWeeks, 52);
   const n = st.rows.length;
   const totals = new Map(st.rows.map((r) => [r.teamId, { films: 0, rank: 0, firsts: 0 }]));
-  for (let week = 1; week <= 16; week++) {
+  for (let week = 1; week <= 52; week++) {
     const m = await getMatchupView(w.repo, w.leagueId, week);
     assert.equal(m.fixtures.length, 0);
     assert.ok('ranking' in m);

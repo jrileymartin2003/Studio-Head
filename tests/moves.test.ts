@@ -111,10 +111,13 @@ test('late drops can be capped by the commissioner, down to zero', async () => {
   await w.repo.updateLeagueConfig(w.leagueId, { ...league.scoringConfig, rules: { ...(league.scoringConfig.rules ?? {}), lateDropsPerSeason: 0 } });
   const base = await getMovesView(w.repo, DEV_USER, w.leagueId, await devNow());
   assert.equal(base.rules.lateDropsPerSeason, 0);
-  const m = [...base.mine].sort((a, b) => (a.releaseDate ?? '').localeCompare(b.releaseDate ?? ''))[0];
-  const now = new Date(`${addDays(openingWeekendStart(m.releaseDate!), 1)}T12:00:00.000Z`);
-  const v = await getMovesView(w.repo, DEV_USER, w.leagueId, now);
-  const f = v.free.find((x) => x.canSwap && x.category === m.category);
-  assert.ok(f);
-  await fails(lateDrop(w.repo, DEV_USER, w.leagueId, { out: m.movieId, in: f!.movieId }, now), /turned off/);
+  // the earliest of my films that has an unowned film of its genre to swap in on its opening weekend
+  let m = null as (typeof base.mine)[number] | null, f = undefined as Awaited<ReturnType<typeof getMovesView>>['free'][number] | undefined, now = new Date();
+  for (const cand of [...base.mine].sort((a, b) => (a.releaseDate ?? '').localeCompare(b.releaseDate ?? ''))) {
+    now = new Date(`${addDays(openingWeekendStart(cand.releaseDate!), 1)}T12:00:00.000Z`);
+    f = (await getMovesView(w.repo, DEV_USER, w.leagueId, now)).free.find((x) => x.canSwap && x.category === cand.category);
+    if (f) { m = cand; break; }
+  }
+  assert.ok(m && f);
+  await fails(lateDrop(w.repo, DEV_USER, w.leagueId, { out: m!.movieId, in: f!.movieId }, now), /turned off/);
 });

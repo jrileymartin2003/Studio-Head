@@ -8,8 +8,8 @@ type Kind = 'projections' | 'boxoffice' | 'reviews';
 const input = 'rounded-md border border-line bg-panel2 px-3 py-2 w-full text-xs font-mono min-h-28';
 
 const TABS: Array<{ kind: Kind; name: string; help: string; example: string }> = [
-  { kind: 'projections', name: 'Projections', help: 'Projected worldwide opening weekend in $ millions. Match films by tmdb_id or title. Frozen once the draft starts, so everyone drafts against the same numbers.', example: 'title,tmdb_id,projection_musd\nAvengers: Doomsday,,650\n,9000012,45.5' },
-  { kind: 'boxoffice', name: 'Weekend results', help: 'One row per film per weekend. weekend_start is the Friday. Grosses are worldwide dollars. Mark is_final as 1 once the numbers are actuals, not estimates.', example: 'tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final\n9000012,2026-12-18,120000000,120000000,,0' },
+  { kind: 'projections', name: 'Projections', help: 'Projected worldwide opening weekend in $ millions. Match films by tmdb_id or title. Frozen once the draft starts, so everyone drafts against the same numbers.', example: 'title,tmdb_id,projection_musd\nAvengers: Secret Wars,,700\n,9000012,45.5' },
+  { kind: 'boxoffice', name: 'Weekend results', help: 'One row per film per weekend. weekend_start is the Friday. Grosses are worldwide dollars. Mark is_final as 1 once the numbers are actuals, not estimates.', example: 'tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final\n9000012,2027-01-15,120000000,120000000,,0' },
   { kind: 'reviews', name: 'Review scores', help: 'Critic score as a percent. Audience as a percent or a CinemaScore grade such as A-.', example: 'tmdb_id,critics_pct,audience\n9000012,88,A-' },
 ];
 

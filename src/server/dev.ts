@@ -1,7 +1,8 @@
 // Local demo mode. When SUPABASE_URL is not set the app runs against an in-memory repo seeded with a
 // 4-studio league (you plus three bots), the real upcoming-release pool, and simulated box office/reviews
 // fed through the same manual-input path production uses. Nothing here runs when Supabase is configured.
-import { addDays, weekendEndsAt, weekendStartOf } from '../lib/calendar';
+import { addDays, seasonEndDate, seasonOpeningWeekend, weekendEndsAt, weekendStartOf } from '../lib/calendar';
+import { buildSeasonPlan, cyclesFor } from '../lib/scheduler';
 import { ManualBoxOfficeProvider, ManualReviewProvider } from '../lib/providers';
 import type { TmdbClient, TmdbMovie } from '../lib/tmdb';
 import { genreGroup } from '../lib/category';
@@ -146,9 +147,16 @@ async function buildWorld(keepConfig?: Record<string, unknown>, format?: 'classi
   for (const b of BOTS) await joinLeague(repo, b.userId, league.id, { teamName: b.teamName });
   // Demo rivals carry @handles so the award statuettes have names to engrave.
   for (const [i, b] of BOTS.entries()) await repo.setUsername(b.userId, ['reelmadrid', 'cinemacity', 'bandits_bo', 'fourth.wall', 'cutprint'][i % 5]);
+  // Like a real league: the pool is the films that open inside the season, which opens Jan 1, 2027 (SEASON_OPENS).
+  const opening = seasonOpeningWeekend(today);
+  const rules = resolveRules(await repo.getLeague(league.id));
+  const teamIds = (await repo.listTeams(league.id)).map((t) => t.id);
+  const weeks = buildSeasonPlan({ teamIds, startWeekend: opening, cycles: cyclesFor(teamIds.length), seed: 1, weeks: rules.format === 'pickup' ? rules.pickup.seasonWeekends : undefined, pool: rules.format === 'pickup' }).matchweeks.length;
+  const lastDay = seasonEndDate(opening, weeks);
   await startSeason(repo, {
-    leagueId: league.id, startDate: today > '2026-12-01' ? today : '2026-12-01', seed: 20261201,
-    pool: movies.map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: DEV_FILMS[m.tmdbId - TMDB_BASE_ID].proj * 1e6 })),
+    leagueId: league.id, startDate: opening, seed: 20270101,
+    pool: movies.filter((m) => m.releaseDate && m.releaseDate >= opening && m.releaseDate <= lastDay)
+      .map((m) => ({ movieId: m.id, category: m.category, projOpeningWw: DEV_FILMS[m.tmdbId - TMDB_BASE_ID].proj * 1e6 })),
   });
 
   const world: DevWorld = { repo, leagueId: league.id, tmdb: null as unknown as TmdbClient, dateOverride: new Map(), rnd: mulberry32(7) };
