@@ -5,12 +5,13 @@ import { useAuth } from './Auth';
 import { useProfile } from './useProfile';
 import { RevealScope, useSplitReveal } from './motion/Reveal';
 
-export type Route = 'signin' | 'home' | 'hub' | 'draft' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
+export type Route = 'signin' | 'home' | 'hub' | 'draft' | 'pickup' | 'slate' | 'commish' | 'profile' | 'diary' | 'watchlist' | 'top10' | 'discover' | 'stats' | 'compare' | 'matinee';
 export type NavItem = { id: Route; label: string; d: string };
 
 export const STUDIO_NAV: NavItem[] = [
   { id: 'hub', label: 'League', d: 'M4 20V10m6 10V4m6 16v-7m4 7H2' },
   { id: 'draft', label: 'Greenlight room', d: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z' },
+  { id: 'pickup', label: 'The pickup', d: 'M3 8l9-4 9 4-9 4-9-4zM3 8v9l9 4 9-4V8M12 12v9' },
   { id: 'slate', label: 'My slate', d: 'M4 5h16v14H4zM4 9h16M8 5v4m4-4v4m4-4v4' },
 ];
 export const CLUB_NAV: NavItem[] = [

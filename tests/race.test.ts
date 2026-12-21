@@ -5,7 +5,7 @@ import { DEV_USER, devBotStep, devSimWeek, resetDevWorld } from '../src/server/d
 import { getRaceView } from '../src/server/seasonBoard';
 
 test('season race: one total per studio, every film explained, tiers spread across a season', async () => {
-  const w = await resetDevWorld();
+  const w = await resetDevWorld({ format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   for (let i = 0; i < 80 && !st.draft?.complete; i++) {
     if (st.draft?.onTheClock === st.me?.id) await autoPick(w.repo, DEV_USER, w.leagueId);

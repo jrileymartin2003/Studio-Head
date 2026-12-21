@@ -15,7 +15,7 @@ function Sec({ id, title, children }: { id: string; title: string; children: Rea
 }
 const Row = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex flex-wrap justify-between gap-x-4 gap-y-0.5 border-b border-line/60 py-1.5 last:border-0"><dt className="text-mute">{k}</dt><dd className="font-semibold text-right">{v}</dd></div>;
 
-/** The league's rulebook, written from its own settings. Everyone sees the same page; the commissioner edits the numbers under League settings. */
+/** The league's rulebook, written from its own settings. Everyone sees the same page; the Head of Production edits the numbers under League settings. */
 export function Rules({ s }: { s: LeagueState }) {
   const rules = resolveRules(s.league);
   const cfg = resolveConfig(s.league.scoringConfig);
@@ -24,8 +24,44 @@ export function Rules({ s }: { s: LeagueState }) {
   const roster = rosterSize(rules.squad);
   const screens = rules.squad.slots.map((x) => x.group ?? 'Flex');
   const lates = rules.lateDropsPerSeason;
+  const pickup = rules.format === 'pickup';
+  const p = rules.pickup;
   return (
     <div className="flex flex-col gap-4">
+      {pickup ? (<>
+      <Sec id="r-league" title="This league">
+        <dl className="text-sm">
+          <Row k="Studios" v={`${s.teams.length} of up to ${s.league.maxTeams}`} />
+          <Row k="Draft" v={`${p.draftRounds} tentpoles each · ${rules.snake ? 'snake order' : 'same order every round'} · ${rules.pickSeconds}s per pick`} />
+          <Row k="Tentpoles" v={`score ${p.tentpoleMultiplier}× their points`} />
+          <Row k="Season" v={`${s.matchweeks?.length || p.seasonWeekends} weekends of head-to-heads, then awards night`} />
+          <Row k="Weekly pickup" v={`blind bids from a $${p.budget}M season budget · films opening in the next ${p.windowWeekends} weekend${p.windowWeekends === 1 ? '' : 's'}`} />
+          <Row k="Cuts" v={`${p.cutsPerSeason} per season, before a film opens`} />
+          <Row k="Scoring" v={custom ? `Custom points (started from ${MODE_NAME[cfg.emphasis]})` : MODE_NAME[cfg.emphasis]} />
+        </dl>
+        <p className="text-xs text-mute">The Head of Production can change these under League settings. Draft rounds and season length lock at the first pick.</p>
+      </Sec>
+      <Sec id="r-how" title="How the season works">
+        <ol className="list-decimal pl-5 text-sm flex flex-col gap-1.5 marker:text-gold">
+          <li><span className="font-semibold">Draft your tentpoles.</span> A snake draft of {p.draftRounds} rounds. Tentpoles score {p.tentpoleMultiplier}× their points all season.</li>
+          <li><span className="font-semibold">Pick up a film every week.</span> Films opening in the next {p.windowWeekends} weekend{p.windowWeekends === 1 ? '' : 's'} that nobody owns are on the wire. Bid blind on up to 3, best first. Bids lock Thursday at 6:00 PM Eastern. The highest bid wins and pays; a tie goes to the studio lower in the table. You win one film a week, and every bid is shown afterwards.</li>
+          <li><span className="font-semibold">Free adds.</span> If you won nothing at the lock, you may take one unclaimed film for $0 until Friday at 6:00 PM Eastern.</li>
+          <li><span className="font-semibold">Every film scores.</span> Each film you own scores on its first {cfg.windowWeekends} weekends. There are no lineups to set.</li>
+          <li><span className="font-semibold">Weekly head-to-heads.</span> Each weekend you play one studio. The higher weekend score wins: 3 points for a win, 1 for a draw. The table decides the Studio Head.</li>
+          <li><span className="font-semibold">The cutting room floor.</span> Drop up to {p.cutsPerSeason} films a season, any time before a film&apos;s opening weekend locks. A pickup refunds half its bid; a tentpole refunds nothing but lets you win a second pickup that week. The film goes back on the wire. Trades are not allowed.</li>
+        </ol>
+      </Sec>
+      <Sec id="r-bonus" title="Weekly bonuses">
+        <dl className="text-sm">
+          <Row k="Your film is number one at the box office" v={`+${p.bonus.numberOne}`} />
+          <Row k={`Sleeper: a pickup bought for $${p.bonus.sleeperMaxBid}M or less opens at Beat or better`} v={`+${p.bonus.sleeper}`} />
+          <Row k={`Streak: a pickup ${p.bonus.streakAfter} weeks running, then every week it continues`} v={`+${p.bonus.streak} a week`} />
+          <Row k="Two or more of your films open the same weekend" v={`+${p.bonus.openingNight}`} />
+          <Row k="Full slate: a film in every genre by the last weekend" v={`+${p.bonus.fullSlate}`} />
+        </dl>
+        <p className="text-xs text-mute">A film that moves out of the season refunds its bid in full.</p>
+      </Sec>
+      </>) : (<>
       <Sec id="r-league" title="This league">
         <dl className="text-sm">
           <Row k="Studios" v={`${s.teams.length} of up to ${s.league.maxTeams}`} />
@@ -35,7 +71,7 @@ export function Rules({ s }: { s: LeagueState }) {
           <Row k="Genre rule" v={rules.strictGenres ? 'Every genre screen must stay fillable' : 'Draft anyone'} />
           <Row k="Scoring" v={custom ? `Custom points (started from ${MODE_NAME[cfg.emphasis]})` : MODE_NAME[cfg.emphasis]} />
         </dl>
-        <p className="text-xs text-mute">The commissioner can change these under League settings until the draft starts (the pick timer, late drops and awards can change later).</p>
+        <p className="text-xs text-mute">The Head of Production can change these under League settings until the draft starts (the pick timer, late drops and awards can change later).</p>
       </Sec>
 
       <Sec id="r-how" title="How the season works">
@@ -45,6 +81,7 @@ export function Rules({ s }: { s: LeagueState }) {
           <li><span className="font-semibold">Weekends decide it.</span> Each film earns points from its box office, its reviews and how it did against its projection. Points add up all season, and the studio with the most wins.</li>
         </ol>
       </Sec>
+      </>)}
 
       <Sec id="r-score" title="How a film scores">
         <p className="text-sm text-mute">Every film is judged against its <span className="text-ink">own</span> projection, so a small film that blows past its number can beat a giant that only meets its own.</p>
@@ -73,10 +110,11 @@ export function Rules({ s }: { s: LeagueState }) {
         </div>
         <div>
           <p className="label mb-1.5">Who set these</p>
-          <p className="text-sm">{custom ? `The commissioner customised the points (started from ${MODE_NAME[cfg.emphasis]}).` : `${MODE_NAME[cfg.emphasis]} scoring, unchanged.`} The commissioner can adjust every number under League settings until the first weekend is scored.</p>
+          <p className="text-sm">{custom ? `The Head of Production customised the points (started from ${MODE_NAME[cfg.emphasis]}).` : `${MODE_NAME[cfg.emphasis]} scoring, unchanged.`} The Head of Production can adjust every number under League settings until the first weekend is scored.</p>
         </div>
       </Sec>
 
+      {!pickup && (
       <Sec id="r-moves" title="Roster moves">
         <ul className="text-sm flex flex-col gap-1.5 list-disc pl-5 marker:text-gold">
           <li><span className="font-semibold">Swap:</span> trade an unreleased film for a free unreleased one until the Monday of its release week. {MOVE_LIMITS.swapsPerWeek} per week.</li>
@@ -85,6 +123,7 @@ export function Rules({ s }: { s: LeagueState }) {
           <li><span className="font-semibold">Pickup limit:</span> {MOVE_LIMITS.pickupsPerSeason} per season across swaps, late drops and claims. Rosters always stay at {roster} films, and a film must fit its genre screen.</li>
         </ul>
       </Sec>
+      )}
 
       <Sec id="r-awards" title="Season awards">
         <p className="text-sm text-mute">Awarded from the numbers when the season ends (the awards poll shows who is ahead). Some add points to the winner’s studio:</p>

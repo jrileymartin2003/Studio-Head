@@ -21,7 +21,7 @@ export interface ImportResult { saved: number; problems: string[] }
 async function ctx(repo: Repo, userId: string, leagueId: string) {
   const league = await repo.getLeague(leagueId);
   if (!league) throw new HttpError(404, 'league not found');
-  if (league.ownerId !== userId) throw new HttpError(403, 'only the commissioner can use the results desk');
+  if (league.ownerId !== userId) throw new HttpError(403, 'only the Head of Production can use the results desk');
   const season = await repo.getLatestSeason(leagueId);
   if (!season) throw new HttpError(409, 'start the season first');
   const pool = await repo.listSeasonMovies(season.id);

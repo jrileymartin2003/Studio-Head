@@ -18,7 +18,7 @@ import { SmoothScroll, scrollToTop } from './motion/SmoothScroll';
 import { ProfileApp } from './profile/ProfileApp';
 import type { Route } from './Shell';
 
-const ROUTES: Route[] = ['home', 'hub', 'draft', 'slate', 'commish', 'profile', 'diary', 'watchlist', 'top10', 'discover', 'stats', 'compare', 'matinee', 'signin'];
+const ROUTES: Route[] = ['home', 'hub', 'draft', 'pickup', 'slate', 'commish', 'profile', 'diary', 'watchlist', 'top10', 'discover', 'stats', 'compare', 'matinee', 'signin'];
 type Loc = { route: Route; payload: string | null; join: string | null };
 const fromHash = (): Loc => {
   const raw = window.location.hash.slice(1);
@@ -62,5 +62,5 @@ function Routes() {
   if (route === 'signin') return <SignInPage go={go} />;
   if (route === 'profile') return <ProfileApp go={go} payload={payload} />;
   if (route === 'matinee') return <GamesApp go={go} />;
-  return isStudio(route) ? <StudioGate route={route as 'hub' | 'draft' | 'slate' | 'commish'} go={go} joinId={join} /> : <ClubApp route={route as ClubRoute} go={go} />;
+  return isStudio(route) ? <StudioGate route={route as 'hub' | 'draft' | 'pickup' | 'slate' | 'commish'} go={go} joinId={join} /> : <ClubApp route={route as ClubRoute} go={go} />;
 }

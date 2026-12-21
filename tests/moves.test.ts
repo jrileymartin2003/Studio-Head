@@ -7,7 +7,7 @@ import { HttpError } from '../src/server/errors';
 import { addDays, openingWeekendStart, weekendEndsAt } from '../src/lib/calendar';
 
 async function world() {
-  const w = await resetDevWorld({ fresh: true });
+  const w = await resetDevWorld({ fresh: true, format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   for (let i = 0; i < 80 && !st.draft?.complete; i++) {
     if (st.draft?.onTheClock === st.me?.id) await autoPick(w.repo, DEV_USER, w.leagueId);

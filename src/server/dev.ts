@@ -12,6 +12,8 @@ import { DEV_FILMS, type DevFilm } from './devFilms';
 import { HttpError } from './errors';
 import { runMondayLock } from './jobs/mondayLock';
 import { processClaims } from './moves';
+import { botBids, resolvePickups } from './pickups';
+import { resolveRules } from '../lib/types';
 import { runSyncMovies } from './jobs/syncMovies';
 import { startSeason } from './jobs/startSeason';
 import { MemoryRepo } from './memoryRepo';
@@ -72,7 +74,7 @@ export function getDevWorld(): Promise<DevWorld> {
   return (slot.__studioHeadDev ??= buildWorld());
 }
 /** Rebuild the demo league. Commissioner settings (rules and scoring) are kept unless `fresh` is true. */
-export async function resetDevWorld(opts: { fresh?: boolean } = {}): Promise<DevWorld> {
+export async function resetDevWorld(opts: { fresh?: boolean; format?: 'classic' | 'pickup' } = {}): Promise<DevWorld> {
   let keep: Record<string, unknown> | undefined;
   if (!opts.fresh && slot.__studioHeadDev) {
     try {
@@ -80,7 +82,7 @@ export async function resetDevWorld(opts: { fresh?: boolean } = {}): Promise<Dev
       keep = (await old.repo.getLeague(old.leagueId))?.scoringConfig;
     } catch { /* first build failed: start fresh */ }
   }
-  slot.__studioHeadDev = buildWorld(keep);
+  slot.__studioHeadDev = buildWorld(keep, opts.format);
   return slot.__studioHeadDev;
 }
 
@@ -98,7 +100,7 @@ function makeTmdbStub(world: () => DevWorld): TmdbClient {
   };
 }
 
-async function buildWorld(keepConfig?: Record<string, unknown>): Promise<DevWorld> {
+async function buildWorld(keepConfig?: Record<string, unknown>, format?: 'classic' | 'pickup'): Promise<DevWorld> {
   if (process.env.TMDB_READ_TOKEN && DEV_FILMS.some((f) => !POSTERS[f.t])) await fillPosters(DEV_FILMS, POSTERS, (t, y) => posterFor(t, y));
   const repo = new MemoryRepo();
   const today = new Date().toISOString().slice(0, 10);
@@ -135,8 +137,12 @@ async function buildWorld(keepConfig?: Record<string, unknown>): Promise<DevWorl
   await repo.upsertBoxOfficeInputs(boxRows);
   await repo.upsertReviewInputs(reviewRows);
 
-  const { league } = await createLeague(repo, DEV_USER, { name: 'Studio Head Demo', maxTeams: 4, teamName: 'Your Studio' });
-  if (keepConfig) await repo.updateLeagueConfig(league.id, keepConfig);
+  const { league } = await createLeague(repo, DEV_USER, { name: 'Studio Head Demo', maxTeams: 4, teamName: 'Your Studio', format: format ?? 'pickup' });
+  if (keepConfig) {
+    const kept = keepConfig as { rules?: Record<string, unknown> };
+    // Older demo saves predate pickup leagues: keep their settings but play the current format unless one was asked for.
+    await repo.updateLeagueConfig(league.id, { ...keepConfig, rules: { ...(kept.rules ?? {}), format: format ?? (kept.rules?.format === 'classic' ? 'classic' : 'pickup') } });
+  }
   for (const b of BOTS) await joinLeague(repo, b.userId, league.id, { teamName: b.teamName });
   await startSeason(repo, {
     leagueId: league.id, startDate: today > '2026-12-01' ? today : '2026-12-01', seed: 20261201,
@@ -181,10 +187,16 @@ export async function devSimWeek(): Promise<{ simulated: number | null }> {
   if (!season || season.status !== 'active') throw new HttpError(409, 'finish the draft first');
   const next = (await w.repo.listMatchweeks(season.id)).find((m) => m.status !== 'final');
   if (!next) return { simulated: null };
+  const pickup = resolveRules(await w.repo.getLeague(w.leagueId)).format === 'pickup';
+  if (pickup) await botBids(w.repo, w.leagueId, BOTS.map((b) => b.userId), await devNow(), w.rnd);
   const now = new Date(Date.parse(weekendEndsAt(next.weekendStart)) + 14 * 3_600_000);
   const deps = await devDeps();
   await runMondayLock({ repo: w.repo, boxOffice: deps.boxOffice, reviews: deps.reviews }, now);
   await processClaims(w.repo, w.leagueId, now);
+  if (pickup) {
+    await resolvePickups(w.repo, w.leagueId, await devNow());
+    await botBids(w.repo, w.leagueId, BOTS.map((b) => b.userId), await devNow(), w.rnd); // bots seal next week's bids right away
+  }
   return { simulated: next.idx + 1 };
 }
 
@@ -212,5 +224,15 @@ export async function devNow(): Promise<Date> {
   const season = await w.repo.getLatestSeason(w.leagueId);
   const next = season ? (await w.repo.listMatchweeks(season.id)).find((m) => m.status !== 'final') : null;
   if (!next) return new Date(Date.parse(season ? weekendEndsAt((await w.repo.listMatchweeks(season.id)).at(-1)!.weekendStart) : new Date().toISOString()) + 86_400_000);
+  if (resolveRules(await w.repo.getLeague(w.leagueId)).format === 'pickup') return new Date(`${next.weekendStart}T16:00:00.000Z`); // Friday: last week's bids settled, free adds open
   return new Date(`${addDays(next.weekendStart, 1)}T12:00:00.000Z`);
+}
+
+/** Demo: the bots seal their bids for the current pickup week if they have not yet. Safe to call on every read. */
+export async function devPickupTick(): Promise<void> {
+  const w = await getDevWorld();
+  if (resolveRules(await w.repo.getLeague(w.leagueId)).format !== 'pickup') return;
+  const season = await w.repo.getLatestSeason(w.leagueId);
+  if (season?.status !== 'active') return;
+  await botBids(w.repo, w.leagueId, BOTS.map((b) => b.userId), await devNow(), w.rnd);
 }

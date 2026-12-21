@@ -17,8 +17,9 @@ import type { LeagueState } from './types';
 export type HubTab = 'season' | 'rules' | 'settings';
 const TABS: Array<{ id: HubTab; label: string }> = [{ id: 'season', label: 'Season' }, { id: 'rules', label: 'Rules & scoring' }, { id: 'settings', label: 'League settings' }];
 
-/** The league page everyone shares. The commissioner sees the same screens with the settings unlocked, plus the results desk. */
+/** The league page everyone shares. The Head of Production sees the same screens with the settings unlocked, plus the results desk. */
 export function Hub(p: {
+  board?: React.ReactNode; // pickup leagues: the table and the weekend's head-to-heads
   s: LeagueState; race: RaceView | null; poll: PollView | null; drafted: boolean; tab: HubTab; setTab: (t: HubTab) => void;
   leagueId: string; isDemo: boolean; reload: () => Promise<unknown>; restartDraft: () => void; goDraft: () => void;
 }) {
@@ -39,6 +40,7 @@ export function Hub(p: {
       </div>
       {p.tab === 'season' && (p.drafted ? (
         <>
+          {p.board}
           <SeasonRace v={p.race} meId={meId} />
           <AwardsPoll v={p.poll} meId={meId} />
           <Ceremony race={p.race} opts={opts} meId={meId} />

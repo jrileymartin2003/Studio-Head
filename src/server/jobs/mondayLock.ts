@@ -6,11 +6,13 @@ import type { BoxOfficeProvider, ProviderMovie, ReviewProvider } from '../../lib
 import { applyEmphasis, computeWindowScores, resolveConfig, resultFromScores, sumTeamWeek, type RawScore, type ReviewValues, type WeekPoints } from '../../lib/scoring';
 import { computeStandings } from '../../lib/scheduler';
 import {
-  resolveRules, type SquadConfig, type ActiveSlot, type BoxOfficeRow, type Category, type FixtureUpdate, type LineupSnapshotRow, type Matchweek,
+  resolveRules, type PickupRules, type SquadConfig, type ActiveSlot, type BoxOfficeRow, type Category, type FixtureUpdate, type LineupSnapshotRow, type Matchweek,
   type MovieWeekScore, type ReviewSnapshot, type RosterSlot, type ScoringConfig, type Season, type Team,
 } from '../../lib/types';
 import type { Repo } from '../repo';
 import { processClaims } from '../moves';
+import { resolvePickups } from '../pickups';
+import { scorePickupTeamWeek, type PickupWeekCtx } from '../pickupScoring';
 
 export interface LockDeps {
   repo: Repo;
@@ -37,10 +39,12 @@ export async function runMondayLock(deps: LockDeps, now: Date = new Date()): Pro
       const seasonSummary: LockSummary['seasons'][number] = { seasonId: season.id, matchweeks: [] };
       if (!pending.length) continue;
 
+      const rules = resolveRules(league);
+      if (rules.format === 'pickup') await resolvePickups(repo, league.id, now); // settle bids before reading rosters
       const rosterSlots = await repo.listRosterSlots(season.id);
       const seasonMovies = await repo.listSeasonMovies(season.id);
       for (const mw of pending) {
-        const status = await lockMatchweek(deps, { season, mw, teams, config, squad: resolveRules(league).squad, rosterSlots, seasonMovies, now });
+        const status = await lockMatchweek(deps, { season, mw, teams, config, squad: rules.squad, pickup: rules.format === 'pickup' ? rules.pickup : null, lastIdx: matchweeks.length - 1, rosterSlots, seasonMovies, now });
         seasonSummary.matchweeks.push({ matchweekId: mw.id, idx: mw.idx, status });
       }
 
@@ -67,6 +71,8 @@ interface MatchweekCtx {
   teams: Team[];
   config: ScoringConfig;
   squad: SquadConfig;
+  pickup: PickupRules | null; // set in a pickup league: every owned film scores, no lineups
+  lastIdx: number;
   rosterSlots: RosterSlot[];
   seasonMovies: Array<{ movieId: string; projOpeningWw: number | null; category: Category }>;
   now: Date;
@@ -83,7 +89,9 @@ async function lockMatchweek(deps: LockDeps, c: MatchweekCtx): Promise<'provisio
   const lineups = new Map<string, LineupInput>();
   for (const t of c.teams) {
     const fromSaved = saved.filter((s) => s.teamId === t.id);
-    if (fromSaved.length) {
+    if (c.pickup) {
+      lineups.set(t.id, { active: c.rosterSlots.filter((r) => r.teamId === t.id).map((r) => ({ slot: r.slot as ActiveSlot, movieId: r.movieId })), bench: [] });
+    } else if (fromSaved.length) {
       lineups.set(t.id, {
         active: fromSaved.filter((s) => s.slot !== 'bench').map((s) => ({ slot: s.slot as ActiveSlot, movieId: s.originalMovieId })),
         bench: fromSaved.filter((s) => s.slot === 'bench' && s.originalMovieId).map((s) => ({ order: s.benchOrder ?? 0, movieId: s.originalMovieId! })),
@@ -97,7 +105,8 @@ async function lockMatchweek(deps: LockDeps, c: MatchweekCtx): Promise<'provisio
     }
   }
 
-  const movieIds = [...new Set([...lineups.values()].flatMap((l) => [...l.active.map((a) => a.movieId), ...l.bench.map((b) => b.movieId)]).filter((x): x is string => !!x))];
+  const owned = [...new Set([...lineups.values()].flatMap((l) => [...l.active.map((a) => a.movieId), ...l.bench.map((b) => b.movieId)]).filter((x): x is string => !!x))];
+  const movieIds = c.pickup ? [...new Set([...owned, ...c.seasonMovies.map((s) => s.movieId)])] : owned;
   const movies = new Map((await repo.getMovies(movieIds)).map((m) => [m.id, m]));
   const categoryOf = (id: string): Category => c.seasonMovies.find((s) => s.movieId === id)?.category ?? movies.get(id)?.category ?? 'Other';
   const live = (id: string) => {
@@ -163,6 +172,8 @@ async function lockMatchweek(deps: LockDeps, c: MatchweekCtx): Promise<'provisio
   const points = new Map<string, WeekPoints>();
   for (const [id, raw] of rawByMovie) points.set(id, applyEmphasis(raw, config.emphasis, config));
 
+  if (c.pickup) return scorePickupWeek(deps, c, { movies, live, points, bo, pendingData });
+
   // 5. Resolve lineups (auto-subs) and snapshot them.
   const resolvedByTeam = new Map<string, ReturnType<typeof autoSub>>();
   const snapshotRows: LineupSnapshotRow[] = [];
@@ -200,4 +211,36 @@ async function lockMatchweek(deps: LockDeps, c: MatchweekCtx): Promise<'provisio
 
 function latestSnapshot(rows: ReviewSnapshot[], before: string): ReviewSnapshot | undefined {
   return rows.filter((r) => r.capturedAt < before).sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : -1))[0];
+}
+
+/** Pickup league: every owned film in its window scores (tentpoles multiplied), plus the weekend's bonuses. */
+async function scorePickupWeek(
+  deps: LockDeps, c: MatchweekCtx,
+  d: { movies: Map<string, import('../../lib/types').Movie>; live: (id: string) => boolean; points: Map<string, WeekPoints>; bo: BoxOfficeRow[]; pendingData: boolean },
+): Promise<'provisional' | 'final'> {
+  const { repo } = deps;
+  const { mw } = c;
+  const [picks, transactions] = await Promise.all([repo.listPicks(c.season.id), repo.listTransactions(c.season.id)]);
+  const ctx: PickupWeekCtx = {
+    rules: c.pickup!, mw, lastIdx: c.lastIdx, tentpoles: new Set(picks.map((p) => p.movieId)), transactions, movies: d.movies,
+    categoryOf: (id) => c.seasonMovies.find((s) => s.movieId === id)?.category ?? d.movies.get(id)?.category ?? 'Other',
+    projOf: (id) => c.seasonMovies.find((s) => s.movieId === id)?.projOpeningWw ?? null,
+    boxOffice: d.bo,
+  };
+  const weeks = new Map(c.teams.map((t) => [t.id, scorePickupTeamWeek(t.id, c.rosterSlots, d.points, d.live, ctx)]));
+  const snapshotRows: LineupSnapshotRow[] = [];
+  for (const [teamId, w] of weeks) for (const f of w.films) snapshotRows.push({ matchweekId: mw.id, teamId, slot: f.slot, benchOrder: null, originalMovieId: f.movieId, movieId: f.movieId, subbedIn: false });
+  await repo.replaceLineupSnapshots(mw.id, snapshotRows);
+  const status: 'provisional' | 'final' = d.pendingData ? 'provisional' : 'final';
+  const updates: FixtureUpdate[] = [];
+  for (const f of await repo.listFixtures(mw.id)) {
+    const home = weeks.get(f.home)!;
+    if (f.away === null) { updates.push({ id: f.id, homeScore: home.total, awayScore: null, homeBo: home.bo, homeReview: home.review, awayBo: null, awayReview: null, result: null, status }); continue; }
+    const away = weeks.get(f.away)!;
+    const res = resultFromScores(home.total, away.total, c.config.drawMargin);
+    updates.push({ id: f.id, homeScore: home.total, awayScore: away.total, homeBo: home.bo, homeReview: home.review, awayBo: away.bo, awayReview: away.review, result: res.result, status });
+  }
+  await repo.updateFixtures(updates);
+  await repo.setMatchweekStatus(mw.id, status);
+  return status;
 }

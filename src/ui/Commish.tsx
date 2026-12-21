@@ -59,16 +59,19 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
   const dirtyScoring = !!cfg && !!scoring && !same({ ...scoring }, { ...cfg.scoring });
   const dirtyWeights = !!cfg && !!weights && !same(weights, cfg.weights);
   const dirtySize = !!cfg && size !== null && size !== cfg.maxTeams;
-  const need = useMemo(() => (rules ? Math.max(teams, size ?? teams) * rosterSize(rules.squad) : 0), [rules, teams, size]);
+  const need = useMemo(() => (rules ? Math.max(teams, size ?? teams) * (rules.format === 'pickup' ? rules.pickup.draftRounds : rosterSize(rules.squad)) : 0), [rules, teams, size]);
 
-  if (!cfg || !rules || !scoring || size === null || !weights) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the commissioner’s office…</p>;
+  if (!cfg || !rules || !scoring || size === null || !weights) return err ? <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{err}</p> : <p className="text-mute">Opening the Head of Production’s office…</p>;
 
   const can = cfg.isCommissioner;
   const lockRules = !can || cfg.draftStarted;
   const lockScoring = !can || cfg.scoringStarted;
   const groups = rules.squad.slots.map((x) => x.group);
   const setSquad = (g: Array<Category | null>, bench = rules.squad.bench) => setRules({ ...rules, squad: buildSquad(g, bench) });
-  const roster = rosterSize(rules.squad);
+  const pickup = rules.format === 'pickup';
+  const roster = pickup ? rules.pickup.draftRounds : rosterSize(rules.squad);
+  const setPick = (patch: Partial<LeagueRules['pickup']>) => setRules({ ...rules, pickup: { ...rules.pickup, ...patch } });
+  const setBonus = (patch: Partial<LeagueRules['pickup']['bonus']>) => setRules({ ...rules, pickup: { ...rules.pickup, bonus: { ...rules.pickup.bonus, ...patch } } });
 
   const save = async () => {
     setBusy(true); setErr(null); setOk(null);
@@ -77,7 +80,12 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
       if (dirtySize && !cfg.draftStarted) body.maxTeams = size;
       if (dirtyRules) {
         const r: Record<string, unknown> = { pickSeconds: rules.pickSeconds, lateDropsPerSeason: rules.lateDropsPerSeason, razzie: rules.razzie, biggestLoser: rules.biggestLoser };
-        if (!cfg.draftStarted) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
+        if (!cfg.draftStarted && !pickup) { r.snake = rules.snake; r.strictGenres = rules.strictGenres; r.squad = { groups, bench: rules.squad.bench }; }
+        if (!cfg.draftStarted && pickup) r.snake = rules.snake;
+        if (pickup) {
+          const { draftRounds, seasonWeekends, ...rest } = rules.pickup;
+          r.pickup = cfg.draftStarted ? rest : { draftRounds, seasonWeekends, ...rest };
+        }
         body.rules = r;
       }
       if ((dirtyScoring || dirtyWeights) && !cfg.scoringStarted) {
@@ -98,7 +106,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
     <div className="flex flex-col gap-4">
       <div className="card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="label !text-gold">{can ? 'You are the commissioner: you can change these' : `View only: ${cfg.commissioner ?? 'the commissioner'} runs this league`}</p>
+          <p className="label !text-gold">{can ? 'You are the Head of Production: you can change these' : `View only: ${cfg.commissioner ?? 'the Head of Production'} runs this league`}</p>
           <p className="hd text-3xl clamp1">{cfg.name}</p>
           <p className="text-xs text-mute">{teams} studios · {poolSize} films in the pool · {cfg.draftStarted ? (cfg.seasonStatus === 'drafting' ? 'draft in progress' : 'draft complete') : 'draft not started'}</p>
         </div>
@@ -114,7 +122,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
 
       {cfg.draftStarted && can && (
         <div className="card p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 border-gold/40">
-          <p className="text-sm max-w-xl">The draft has started, so the squad, pick order and genre rule are locked. The pick timer can still change{isDemo ? '. In the demo you can restart the practice draft and keep every setting.' : '.'}</p>
+          <p className="text-sm max-w-xl">The draft has started, so {pickup ? 'the draft rounds, season length and pick order are' : 'the squad, pick order and genre rule are'} locked. The pick timer can still change{isDemo ? '. In the demo you can restart the practice draft and keep every setting.' : '.'}</p>
           {isDemo && <Btn small kind="gold" disabled={busy} onClick={restartDraft}>Restart practice draft</Btn>}
         </div>
       )}
@@ -128,6 +136,42 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         <p className="text-sm text-mute sm:pt-6">With {roster} films each, {size} studios draft {size * roster}{poolSize > 0 ? ` of the ${poolSize} films in the pool` : ' films'}. Fewer studios means more choice for everyone; more studios means a deeper, more competitive board. {size * roster > poolSize && poolSize > 0 ? <span className="text-bad">The pool is too small for that.</span> : null}</p>
       </section>
 
+      {pickup ? (
+      <section className="card p-3 sm:p-4 grid gap-4 sm:grid-cols-2 awning-top pt-5" aria-labelledby="pk">
+        <div className="sm:col-span-2">
+          <h3 id="pk" className="hd text-3xl">The weekly pickup</h3>
+          <p className="text-sm text-mute">Studios draft a few tentpoles, then add one film a week by blind bid. Draft rounds and season length lock at the first pick; the rest can change any time.</p>
+        </div>
+        <Field label="Tentpoles drafted" hint="3 to 5 draft rounds.">
+          <select disabled={lockRules} value={rules.pickup.draftRounds} onChange={(e) => setPick({ draftRounds: Number(e.target.value) })} className={input}>{[3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</select>
+        </Field>
+        <Field label="Season length (weekends)" hint={`8 to 52. Takes effect when the draft opens${isDemo ? ', or when you restart the practice draft' : ''}.`}>
+          <input className={input} type="number" min={8} max={52} disabled={lockRules} value={rules.pickup.seasonWeekends} onChange={(e) => setPick({ seasonWeekends: num(e.target.value, 16) })} />
+        </Field>
+        <Field label="Tentpole multiplier" hint="Drafted films score this many times their points. 1× to 3×.">
+          <select disabled={!can} value={rules.pickup.tentpoleMultiplier} onChange={(e) => setPick({ tentpoleMultiplier: Number(e.target.value) })} className={input}>{[1, 1.5, 2, 2.5, 3].map((n) => <option key={n} value={n}>{n}×</option>)}</select>
+        </Field>
+        <Field label="Pickup budget ($M)" hint="Play money for the whole season's bids. 50 to 500.">
+          <input className={input} type="number" min={50} max={500} step={10} disabled={!can} value={rules.pickup.budget} onChange={(e) => setPick({ budget: num(e.target.value, 100) })} />
+        </Field>
+        <Field label="Pickup window" hint="Films opening in this many upcoming weekends are on the wire.">
+          <select disabled={!can} value={rules.pickup.windowWeekends} onChange={(e) => setPick({ windowWeekends: Number(e.target.value) })} className={input}>{[1, 2, 3].map((n) => <option key={n} value={n}>Next {n} weekend{n === 1 ? '' : 's'}</option>)}</select>
+        </Field>
+        <Field label="Cuts per season" hint="Films a studio may drop before they open. 0 to 5.">
+          <input className={input} type="number" min={0} max={5} disabled={!can} value={rules.pickup.cutsPerSeason} onChange={(e) => setPick({ cutsPerSeason: num(e.target.value, 2) })} />
+        </Field>
+        <div className="sm:col-span-2 grid gap-3 sm:grid-cols-3">
+          <p className="label sm:col-span-3">Bonus points</p>
+          <Field label="Number one film"><input className={input} type="number" min={0} max={20} disabled={!can} value={rules.pickup.bonus.numberOne} onChange={(e) => setBonus({ numberOne: num(e.target.value, 3) })} /></Field>
+          <Field label={`Sleeper (bid $${rules.pickup.bonus.sleeperMaxBid}M or less)`}><input className={input} type="number" min={0} max={20} disabled={!can} value={rules.pickup.bonus.sleeper} onChange={(e) => setBonus({ sleeper: num(e.target.value, 2) })} /></Field>
+          <Field label="Sleeper bid ceiling ($M)"><input className={input} type="number" min={0} max={50} disabled={!can} value={rules.pickup.bonus.sleeperMaxBid} onChange={(e) => setBonus({ sleeperMaxBid: num(e.target.value, 5) })} /></Field>
+          <Field label={`Streak (after ${rules.pickup.bonus.streakAfter} weeks)`}><input className={input} type="number" min={0} max={10} disabled={!can} value={rules.pickup.bonus.streak} onChange={(e) => setBonus({ streak: num(e.target.value, 1) })} /></Field>
+          <Field label="Two or more openings"><input className={input} type="number" min={0} max={10} disabled={!can} value={rules.pickup.bonus.openingNight} onChange={(e) => setBonus({ openingNight: num(e.target.value, 1) })} /></Field>
+          <Field label="Full slate (every genre)"><input className={input} type="number" min={0} max={50} disabled={!can} value={rules.pickup.bonus.fullSlate} onChange={(e) => setBonus({ fullSlate: num(e.target.value, 5) })} /></Field>
+        </div>
+        {need > poolSize && poolSize > 0 && <p role="alert" className="text-sm text-bad sm:col-span-2">{Math.max(teams, size)} studios drafting {roster} tentpoles need {need} films but the pool has {poolSize}.</p>}
+      </section>
+      ) : (
       <section className="card p-3 sm:p-4 flex flex-col gap-4 awning-top pt-5" aria-labelledby="sq">
         <div>
           <h3 id="sq" className="hd text-3xl">Squad: a film per genre</h3>
@@ -164,6 +208,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
         </div>
         {need > poolSize && poolSize > 0 && <p role="alert" className="text-sm text-bad">This squad needs {need} films across {Math.max(teams, size)} studios but the pool has {poolSize}. Remove a screen or shrink the bench.</p>}
       </section>
+      )}
 
       <section className="card p-3 sm:p-4 grid gap-4 sm:grid-cols-2" aria-labelledby="dr">
         <div className="sm:col-span-2"><h3 id="dr" className="hd text-3xl">Draft rules</h3></div>
@@ -177,15 +222,15 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
           </select>
           <span className="text-xs text-mute">Order is drawn when the season starts.</span>
         </Field>
-        <Field label="Genre coverage" hint={rules.strictGenres ? 'A pick is refused if it would leave a genre screen impossible to fill. If the board runs out of options, any film is allowed so nobody gets stuck.' : 'Any film at any time. Screens you cannot fill score nothing, so draft carefully.'}>
+        {!pickup && <Field label="Genre coverage" hint={rules.strictGenres ? 'A pick is refused if it would leave a genre screen impossible to fill. If the board runs out of options, any film is allowed so nobody gets stuck.' : 'Any film at any time. Screens you cannot fill score nothing, so draft carefully.'}>
           <select disabled={lockRules} value={rules.strictGenres ? 'strict' : 'open'} onChange={(e) => setRules({ ...rules, strictGenres: e.target.value === 'strict' })} className={input}>
             <option value="strict">Required: every genre screen must be fillable</option>
             <option value="open">Optional: draft anyone</option>
           </select>
-        </Field>
-        <Field label="Late drops per manager" hint="After a film's Friday release a manager may drop it until Sunday, and others can claim it until Monday. 0 turns late drops off. Default 2. Can change any time.">
+        </Field>}
+        {!pickup && <Field label="Late drops per manager" hint="After a film's Friday release a manager may drop it until Sunday, and others can claim it until Monday. 0 turns late drops off. Default 2. Can change any time.">
           <input className={input} type="number" min={0} max={6} step={1} disabled={!can} value={rules.lateDropsPerSeason} onChange={(e) => setRules({ ...rules, lateDropsPerSeason: num(e.target.value, 2) })} />
-        </Field>
+        </Field>}
         <Field label="The Razzie" hint="Joke award for the biggest miss against projection among films projected at $100M or more.">
           <select disabled={!can} value={rules.razzie ? 'on' : 'off'} onChange={(e) => setRules({ ...rules, razzie: e.target.value === 'on' })} className={input}>
             <option value="on">On</option><option value="off">Off</option>

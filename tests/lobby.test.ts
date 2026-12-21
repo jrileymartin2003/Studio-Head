@@ -90,14 +90,14 @@ test('the commissioner starts the draft from the imported films, and only once',
   const now = new Date('2026-12-04T15:00:00Z'); // a Friday: the season starts the next one
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 422, /invite at least one more/);
   await joinLeague(repo, 'u2', l.id, { teamName: 'Night Owl Films' });
-  await fails(startLeagueSeason(repo, 'u2', l.id, now), 403, /only the commissioner/);
+  await fails(startLeagueSeason(repo, 'u2', l.id, now), 403, /only the Head of Production/);
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 409, /no upcoming films/);
-  await seedFilms(repo, 8, '2026-12-11');
-  await fails(startLeagueSeason(repo, 'u1', l.id, now), 422, /need 16 films, but only 8/);
+  await seedFilms(repo, 4, '2026-12-11');
+  await fails(startLeagueSeason(repo, 'u1', l.id, now), 422, /need 8 films, but only 4/); // a pickup league drafts 4 tentpoles each
   await seedFilms(repo, 40, '2026-12-11');
   const r = await startLeagueSeason(repo, 'u1', l.id, now);
   assert.equal(r.season.status, 'drafting');
-  assert.ok(r.pool >= 16);
+  assert.ok(r.pool >= 8);
   assert.equal((await repo.listSeasonMovies(r.season.id)).length, r.pool);
   await fails(startLeagueSeason(repo, 'u1', l.id, now), 409, /already started/);
   await fails(joinLeague(repo, 'u3', l.id, { teamName: 'Late Arrival' }), 409, /already started/);

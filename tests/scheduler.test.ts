@@ -94,7 +94,7 @@ test('season plan carries lock times, a Friday calendar and a seeded draft order
   const plan = buildSeasonPlan({ teamIds: ids(4), startWeekend: '2026-12-18', cycles: 2, seed: 9 });
   assert.equal(plan.matchweeks.length, 6);
   assert.equal(plan.matchweeks[0].weekendStart, '2026-12-18');
-  assert.equal(plan.matchweeks[0].lineupLocksAt, '2026-12-17T17:00:00.000Z');
+  assert.equal(plan.matchweeks[0].lineupLocksAt, '2026-12-17T23:00:00.000Z');
   assert.equal(plan.matchweeks[5].weekendStart, '2027-01-22');
   assert.deepEqual([...plan.draftOrder].sort(), ids(4));
   assert.equal(plan.fixtures.length, 12);

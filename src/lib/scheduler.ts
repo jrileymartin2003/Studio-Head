@@ -103,15 +103,18 @@ export interface SeasonPlan {
 }
 
 /** Everything needed to create a season: calendar, lock times, draft order and fixtures. */
-export function buildSeasonPlan(p: { teamIds: readonly string[]; startWeekend: string; cycles: number; seed: number }): SeasonPlan {
-  const fixtures = generateFixtures(p.teamIds, p.cycles, p.seed);
-  const count = matchweeksFor(p.teamIds.length, p.cycles);
+export function buildSeasonPlan(p: { teamIds: readonly string[]; startWeekend: string; cycles: number; seed: number; weeks?: number }): SeasonPlan {
+  // `weeks` (pickup leagues): enough round-robin cycles to cover that many matchweeks, then cut to exactly that many.
+  const perCycle = matchweeksFor(p.teamIds.length, 1);
+  const cycles = p.weeks ? Math.max(1, Math.ceil(p.weeks / perCycle)) : p.cycles;
+  const count = p.weeks ? Math.min(p.weeks, matchweeksFor(p.teamIds.length, cycles)) : matchweeksFor(p.teamIds.length, cycles);
+  const fixtures = generateFixtures(p.teamIds, cycles, p.seed).filter((f) => f.matchweek < count);
   const matchweeks = Array.from({ length: count }, (_, idx) => {
     const weekendStart = addDays(p.startWeekend, idx * 7);
     return { idx, weekendStart, lineupLocksAt: lineupLockAt(weekendStart) };
   });
   return {
-    seed: p.seed, cycles: p.cycles, startWeekend: p.startWeekend,
+    seed: p.seed, cycles, startWeekend: p.startWeekend,
     draftOrder: seededShuffle(p.teamIds, p.seed + 1),
     matchweeks, fixtures,
   };

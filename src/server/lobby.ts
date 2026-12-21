@@ -1,7 +1,7 @@
 // Accounts, the league lobby and the commissioner's "start the draft" step. Routes stay thin; the rules live here so tests cover them.
 import { fmtDate, nextFriday, seasonEndDate } from '../lib/calendar';
 import { buildSeasonPlan, cyclesFor } from '../lib/scheduler';
-import { resolveRules, rosterSize } from '../lib/types';
+import { draftSize, resolveRules } from '../lib/types';
 import { HttpError } from './errors';
 import { startSeason } from './jobs/startSeason';
 import { ConflictError, type Repo } from './repo';
@@ -49,7 +49,7 @@ export async function listMyLeagues(repo: Repo, userId: string) {
 /** What an invite link shows before you sign in or join. Public: names and counts only. */
 export async function leaguePreview(repo: Repo, leagueId: string) {
   const league = await repo.getLeague(leagueId).catch(() => null); // a malformed id is just "not found"
-  if (!league) throw new HttpError(404, 'that league was not found. Ask the commissioner for a fresh invite link');
+  if (!league) throw new HttpError(404, 'that league was not found. Ask the Head of Production for a fresh invite link');
   const [teams, active] = await Promise.all([repo.listTeams(leagueId), repo.getActiveSeason(leagueId)]);
   const reason = active ? 'the season has already started' : teams.length >= league.maxTeams ? 'the league is full' : null;
   return {
@@ -81,18 +81,19 @@ export async function renameTeam(repo: Repo, userId: string, teamId: string, bod
 export async function startLeagueSeason(repo: Repo, userId: string, leagueId: string, now: Date = new Date()) {
   const league = await repo.getLeague(leagueId);
   if (!league) throw new HttpError(404, 'league not found');
-  if (league.ownerId !== userId) throw new HttpError(403, 'only the commissioner can start the draft');
+  if (league.ownerId !== userId) throw new HttpError(403, 'only the Head of Production can start the draft');
   if (await repo.getLatestSeason(leagueId)) throw new HttpError(409, 'this league has already started its season');
   const teams = await repo.listTeams(leagueId);
   if (teams.length < 2) throw new HttpError(422, 'invite at least one more studio before starting the draft');
 
   const today = fmtDate(now);
   const startWeekend = nextFriday(today);
-  const weeks = buildSeasonPlan({ teamIds: teams.map((t) => t.id), startWeekend, cycles: cyclesFor(teams.length), seed: 1 }).matchweeks.length;
+  const rules = resolveRules(league);
+  const weeks = buildSeasonPlan({ teamIds: teams.map((t) => t.id), startWeekend, cycles: cyclesFor(teams.length), seed: 1, weeks: rules.format === 'pickup' ? rules.pickup.seasonWeekends : undefined }).matchweeks.length;
   const lastDay = seasonEndDate(startWeekend, weeks);
   const upcoming = (await repo.listTrackedMovies(today)).filter((m) => m.releaseStatus === 'scheduled' && !!m.releaseDate && m.releaseDate >= startWeekend && m.releaseDate <= lastDay);
   if (upcoming.length === 0) throw new HttpError(409, 'no upcoming films have been imported yet. The daily TMDB sync fills the pool, so run it once and try again');
-  const need = teams.length * rosterSize(resolveRules(league).squad);
+  const need = teams.length * draftSize(rules);
   if (upcoming.length < need) throw new HttpError(422, `${teams.length} studios with ${need / teams.length} films each need ${need} films, but only ${upcoming.length} release inside the season`);
 
   const season = await startSeason(repo, {

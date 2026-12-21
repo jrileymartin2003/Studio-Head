@@ -16,7 +16,7 @@ const writeLast = (userId: string | undefined, id: string | null) => {
   try { if (!userId) return; if (id) localStorage.setItem(lastKey(userId), id); else localStorage.removeItem(lastKey(userId)); } catch { /* storage unavailable */ }
 };
 
-type Tab = 'hub' | 'draft' | 'slate' | 'commish';
+type Tab = 'hub' | 'draft' | 'pickup' | 'slate' | 'commish';
 
 /**
  * The front door to The Studio. A server without Supabase runs the shared demo league straight away. A real server asks you

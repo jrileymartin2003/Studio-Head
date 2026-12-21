@@ -85,7 +85,7 @@ export function zonedLocalToUtcIso(date: string, hour: number, tz: string): stri
   return new Date(guess).toISOString();
 }
 
-/** Lineups lock Thursday 12:00 America/New_York before the weekend that starts on `weekendStart` (a Friday). */
+/** Lineups lock Thursday 6:00 PM America/New_York before the weekend that starts on `weekendStart` (a Friday). */
 export function lineupLockAt(weekendStart: string): string {
-  return zonedLocalToUtcIso(addDays(weekendStart, -1), 12, 'America/New_York');
+  return zonedLocalToUtcIso(addDays(weekendStart, -1), 18, 'America/New_York');
 }

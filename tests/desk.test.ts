@@ -7,7 +7,7 @@ import { HttpError } from '../src/server/errors';
 import { getRaceView } from '../src/server/seasonBoard';
 
 test('results desk: only the commissioner, all-or-nothing projections, frozen once the draft starts', async () => {
-  const w = await resetDevWorld({ fresh: true });
+  const w = await resetDevWorld({ fresh: true, format: 'classic' });
   await assert.rejects(getDeskView(w.repo, 'bot-1', w.leagueId), (e: unknown) => e instanceof HttpError && e.status === 403);
 
   const desk = await getDeskView(w.repo, DEV_USER, w.leagueId);
@@ -42,7 +42,7 @@ test('results desk: only the commissioner, all-or-nothing projections, frozen on
 });
 
 test('results desk: box office and review imports validate every line and feed the race', async () => {
-  const w = await resetDevWorld({ fresh: true });
+  const w = await resetDevWorld({ fresh: true, format: 'classic' });
   const desk = await getDeskView(w.repo, DEV_USER, w.leagueId);
   const f = desk.films[0];
   const head = 'tmdb_id,weekend_start,ww_weekend,ww_cumulative,dom_cumulative,is_final';

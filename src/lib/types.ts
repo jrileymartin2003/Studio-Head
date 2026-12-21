@@ -56,9 +56,51 @@ export interface LeagueRules {
   razzie: boolean; // award The Razzie
   biggestLoser: boolean; // award Biggest Loser
   lateDropsPerSeason: number; // late drops each manager may use after a film's Friday release; commissioner can change, 0-6
+  /**
+   * 'pickup' (default for new leagues): a short draft of tentpoles, then one blind-bid pickup a week; every film you own scores.
+   * 'classic' (older leagues): a full draft into genre screens and a bench.
+   */
+  format: LeagueFormat;
+  pickup: PickupRules;
 }
+export type LeagueFormat = 'classic' | 'pickup';
+
+/** The weekly-pickup league, set by the Head of Production. Money is play money in $M. */
+export interface PickupRules {
+  draftRounds: number; // tentpoles each studio drafts, 3-5
+  seasonWeekends: number; // matchweeks in the season, 8-52
+  tentpoleMultiplier: number; // drafted films score this many times their points, 1-3
+  budget: number; // season pickup budget, $M
+  windowWeekends: number; // films opening in the next N weekends are on the wire, 1-3
+  cutsPerSeason: number; // films a studio may drop before they open, 0-5
+  bonus: { numberOne: number; sleeper: number; sleeperMaxBid: number; streak: number; streakAfter: number; openingNight: number; fullSlate: number };
+}
+export const DEFAULT_PICKUP: PickupRules = {
+  draftRounds: 4, seasonWeekends: 16, tentpoleMultiplier: 2, budget: 100, windowWeekends: 2, cutsPerSeason: 2,
+  bonus: { numberOne: 3, sleeper: 2, sleeperMaxBid: 5, streak: 1, streakAfter: 4, openingNight: 1, fullSlate: 5 },
+};
 export const DEFAULT_LATE_DROPS = 2;
-export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS, razzie: true, biggestLoser: true };
+export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS, razzie: true, biggestLoser: true, format: 'classic', pickup: DEFAULT_PICKUP };
+
+const within = (v: unknown, lo: number, hi: number, d: number, step = 1) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round((v as number) / step) * step)) : d);
+function resolvePickup(raw: Partial<PickupRules> | undefined): PickupRules {
+  const p = raw ?? {};
+  const b: Partial<PickupRules['bonus']> = p.bonus ?? {};
+  const D = DEFAULT_PICKUP;
+  return {
+    draftRounds: within(p.draftRounds, 3, 5, D.draftRounds),
+    seasonWeekends: within(p.seasonWeekends, 8, 52, D.seasonWeekends),
+    tentpoleMultiplier: within(p.tentpoleMultiplier, 1, 3, D.tentpoleMultiplier, 0.5),
+    budget: within(p.budget, 50, 500, D.budget),
+    windowWeekends: within(p.windowWeekends, 1, 3, D.windowWeekends),
+    cutsPerSeason: within(p.cutsPerSeason, 0, 5, D.cutsPerSeason),
+    bonus: {
+      numberOne: within(b.numberOne, 0, 20, D.bonus.numberOne), sleeper: within(b.sleeper, 0, 20, D.bonus.sleeper), sleeperMaxBid: within(b.sleeperMaxBid, 0, 50, D.bonus.sleeperMaxBid),
+      streak: within(b.streak, 0, 10, D.bonus.streak), streakAfter: within(b.streakAfter, 2, 10, D.bonus.streakAfter), openingNight: within(b.openingNight, 0, 10, D.bonus.openingNight),
+      fullSlate: within(b.fullSlate, 0, 50, D.bonus.fullSlate),
+    },
+  };
+}
 
 export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueRules> } } | null | undefined): LeagueRules {
   const r = league?.scoringConfig?.rules ?? {};
@@ -71,8 +113,13 @@ export function resolveRules(league: { scoringConfig?: { rules?: Partial<LeagueR
     razzie: r.razzie ?? true,
     biggestLoser: r.biggestLoser ?? true,
     lateDropsPerSeason: Number.isFinite(r.lateDropsPerSeason) ? Math.min(6, Math.max(0, Math.round(r.lateDropsPerSeason as number))) : DEFAULT_LATE_DROPS,
+    format: r.format === 'pickup' ? 'pickup' : 'classic',
+    pickup: resolvePickup(r.pickup),
   };
 }
+
+/** Films each studio drafts: the tentpoles in a pickup league, the whole squad in a classic one. */
+export const draftSize = (rules: LeagueRules) => (rules.format === 'pickup' ? rules.pickup.draftRounds : rosterSize(rules.squad));
 
 export type ReleaseStatus = 'scheduled' | 'released' | 'postponed' | 'tbd' | 'cancelled' | 'out_of_season';
 export type EmphasisKey = 'balanced' | 'box_heavy' | 'critics_choice';
@@ -147,7 +194,7 @@ export interface Matchweek {
   seasonId: string;
   idx: number; // 0-based
   weekendStart: string; // Friday
-  lineupLocksAt: string; // Thursday 12:00 America/New_York
+  lineupLocksAt: string; // Thursday 6:00 PM America/New_York
   status: MatchweekStatus;
 }
 
@@ -302,7 +349,7 @@ export interface Notification {
 }
 
 /** Roster moves after the draft. swap and late_drop each trade one film for another; claim bids for a late-dropped film. */
-export type TransactionKind = 'swap' | 'late_drop' | 'claim';
+export type TransactionKind = 'swap' | 'late_drop' | 'claim' | 'pickup' | 'cut';
 export type TransactionStatus = 'done' | 'listed' | 'claimed' | 'expired' | 'pending' | 'won' | 'lost';
 export interface Transaction {
   id: string;
@@ -313,4 +360,10 @@ export interface Transaction {
   movieInId: string | null; // swap/late_drop: the free film coming in. claim: the listed film being claimed
   status: TransactionStatus;
   createdAt: string; // the league clock when it happened
+  // Pickup leagues. pickup: a blind bid (movieInId = movieOutId = the film), amount = bid in $M, weekIdx = the matchweek it was
+  // for, rank = 1-3 preference (0 = a free add after the lock). cut: a film dropped before it opened, amount = refund in $M,
+  // rank = 1 when the film was a drafted tentpole (it grants a second pickup that week).
+  amount?: number | null;
+  weekIdx?: number | null;
+  rank?: number | null;
 }

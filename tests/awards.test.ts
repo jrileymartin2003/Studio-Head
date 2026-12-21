@@ -7,7 +7,7 @@ import { getPollView } from '../src/server/poll';
 import { getRaceView } from '../src/server/seasonBoard';
 
 async function draftedWorld() {
-  const w = await resetDevWorld();
+  const w = await resetDevWorld({ format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   for (let i = 0; i < 80 && !st.draft?.complete; i++) {
     if (st.draft?.onTheClock === st.me?.id) await autoPick(w.repo, DEV_USER, w.leagueId);

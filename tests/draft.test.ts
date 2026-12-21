@@ -165,7 +165,7 @@ test('league size: 2 to 10 studios, commissioner can change it until the draft s
 
 test('league size: a pool too small for the studios is refused, and the size locks once picks start', async () => {
   const repo = new MemoryRepo();
-  const { league } = await createLeague(repo, 'u1', { name: 'Small Pool League', maxTeams: 2 });
+  const { league } = await createLeague(repo, 'u1', { name: 'Small Pool League', maxTeams: 2, format: 'classic' });
   await repo.addTeam(league.id, 'u2', 'Team 2');
   const movies: Movie[] = [];
   for (let i = 0; i < 24; i++) movies.push(await repo.upsertMovie({ tmdbId: 900 + i, title: `S${i}`, releaseDate: '2026-12-18', releaseStatus: 'scheduled', posterPath: null, genres: [], studio: null, category: CATEGORIES[i % 6], budget: null, overview: null, cast: [], trailerKey: null }));

@@ -169,6 +169,7 @@ function Ticker(p: { paused: boolean; togglePause: () => void; canPause: boolean
 }
 
 function Rail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry> }) {
+  if (resolveRules(s.league).format === 'pickup') return <TentpoleRail s={s} poolById={poolById} />;
   const draft = s.draft!;
   const meId = s.me?.id ?? null;
   const myPicks = draft.picks.filter((x) => x.teamId === meId);
@@ -216,6 +217,34 @@ function Rail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry
             ) : <span className="text-mute text-xs">Open</span>}
           </li>
         ))}
+      </ul>
+    </aside>
+  );
+}
+
+/** Pickup league: the draft is just your tentpoles. They score double, and the weekly pickup fills out the rest. */
+function TentpoleRail({ s, poolById }: { s: LeagueState; poolById: Map<string, PoolEntry> }) {
+  const rules = resolveRules(s.league).pickup;
+  const mine = s.draft!.picks.filter((x) => x.teamId === s.me?.id);
+  const size = s.season!.rounds;
+  return (
+    <aside className="card awning-top pt-5 p-3 sm:p-4 sm:pt-5 lg:sticky lg:top-20" aria-label="Your tentpoles">
+      <div className="flex items-baseline justify-between">
+        <h2 className="hd text-3xl whitespace-nowrap">Your tentpoles</h2>
+        <span className="num text-sm text-mute whitespace-nowrap"><span className="text-gold font-semibold">{mine.length}</span> / {size}</span>
+      </div>
+      <div className="h-1.5 bg-ink/10 mt-2 overflow-hidden"><div className="h-full bg-gold transition-[width] duration-200" style={{ width: `${(mine.length / size) * 100}%` }} /></div>
+      <p className="text-xs text-mute mt-3">Tentpoles score {rules.tentpoleMultiplier}× their points. After the draft you add one film a week through blind bids.</p>
+      <ul className="flex flex-col gap-1.5 mt-3">
+        {Array.from({ length: size }, (_, i) => {
+          const m = mine[i] ? poolById.get(mine[i].movieId)?.movie ?? null : null;
+          return (
+            <li key={i} className={`grid grid-cols-[64px_minmax(0,1fr)] gap-2 items-center border px-2 py-1.5 ${m ? 'border-line bg-panel2/60' : 'border-dashed border-line'}`}>
+              <span className="label">Pick {i + 1}</span>
+              {m ? <span className="flex items-center gap-2 min-w-0"><Poster title={m.title} posterPath={m.posterPath} className="w-6" /><span className="min-w-0"><span className="font-display font-semibold text-[14px] leading-tight clamp1 block">{m.title}</span><span className="num text-[11px] text-mute">{m.releaseDate ? fmtDate(m.releaseDate) : 'TBD'}</span></span></span> : <span className="text-mute text-xs">Open</span>}
+            </li>
+          );
+        })}
       </ul>
     </aside>
   );

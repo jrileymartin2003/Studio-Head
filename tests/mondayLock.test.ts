@@ -63,7 +63,7 @@ test('a lineup edit after week 1 cannot change week 1, and week 2 uses the edite
   };
   await updateLineup(w.repo, team.userId, team.id, body, new Date('2026-12-22T15:00:00Z'));
   // editing after week 2's lock is refused
-  await assert.rejects(() => updateLineup(w.repo, team.userId, team.id, body, new Date('2026-12-24T18:00:00Z')), (e: { status?: number }) => e.status === 423);
+  await assert.rejects(() => updateLineup(w.repo, team.userId, team.id, body, new Date('2026-12-25T00:00:00Z')), (e: { status?: number }) => e.status === 423);
 
   await runMondayLock(deps, new Date('2026-12-22T16:00:00Z')); // rerun week 1
   assert.equal(JSON.stringify(w.repo.fixtures.filter((f) => f.matchweekId === w.repo.matchweeks[0].id)), wk1);

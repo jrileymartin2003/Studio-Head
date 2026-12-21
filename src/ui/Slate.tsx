@@ -26,6 +26,7 @@ const STATUS_CLS: Record<Status, string> = { Upcoming: 'bg-ink/10 !text-ink', 'I
 export function Slate(p: {
   s: LeagueState; slate: SlateView | null; isDemo: boolean; busy: boolean; error: string | null;
   saveLineup: (slots: Record<ActiveSlot, string>, bench: string[]) => void; moveRelease: (movieId: string, restore: boolean) => void;
+  discography?: boolean; // pickup league: one list of every film, no screens or bench
 }) {
   const [demoMovie, setDemoMovie] = useState('');
   const [logFilm, setLogFilm] = useState<SlateFilm | null>(null);
@@ -64,7 +65,7 @@ export function Slate(p: {
       <div className="grid gap-4 lg:grid-cols-2 items-stretch">
       <div className="band band-cream flex flex-col justify-between gap-3">
         <div>
-          <p className="text-sm">{activeSlots().length} active screens score each weekend. Bench films step in when an active film is not in its four-weekend window.{asOf ? ` Status as of the weekend of ${fmtShort(asOf)}.` : ''}</p>
+          <p className="text-sm">{p.discography ? 'Every film in your discography scores in its four-weekend window.' : `${activeSlots().length} active screens score each weekend. Bench films step in when an active film is not in its four-weekend window.`}{asOf ? ` Status as of the weekend of ${fmtShort(asOf)}.` : ''}</p>
         </div>
         <p className="text-xs text-mute num">{emphasisName} · box office ×{m.bo} · critics ×{m.cr} · audience ×{m.au}</p>
       </div>
@@ -82,6 +83,17 @@ export function Slate(p: {
 
       {p.error && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{p.error}</p>}
 
+      {p.discography ? (
+        <section aria-label="Your discography" className="band band-curtain sm:p-7">
+          <h3 className="hd text-5xl mb-4 flex items-baseline justify-between gap-4">Your discography<span className="num text-base font-normal tracking-normal text-mute">{films.length} films</span></h3>
+          <p className="text-sm text-mute mb-4">Every film you own scores on its first four weekends. Tentpoles, the films you drafted, are multiplied. Add and cut films on The pickup.</p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {[...films].sort((a, b) => (a.movie.releaseDate ?? '9').localeCompare(b.movie.releaseDate ?? '9')).map((f) => (
+              <FilmCard key={f.movie.id} f={f} asOf={asOf} mult={m} x={extras(f, asOf)} benchLabel={f.tentpole ? 'Tentpole' : 'Pickup'}>{null}</FilmCard>
+            ))}
+          </ul>
+        </section>
+      ) : (<>
       {flagged.length > 0 && (
         <div role="alert" className="rounded-lg border border-bad/40 bg-bad/10 p-3 sm:p-4">
           <p className="font-semibold text-bad">Release change: swap to your bench</p>
@@ -132,6 +144,7 @@ export function Slate(p: {
         </ul>
       </section>
       {!slate.editable && <p className="text-xs text-mute">The season is over, so lineups are closed.</p>}
+      </>)}
 
       {p.isDemo && (
         <details className="card p-3 sm:p-4">

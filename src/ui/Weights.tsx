@@ -9,7 +9,7 @@ const n = (v: string, fallback = 0) => (v === '' || Number.isNaN(Number(v)) ? fa
 const field = 'rounded-md border border-line bg-panel2 px-2 py-1.5 w-full num disabled:opacity-50';
 const money = (x: number) => (x >= 1000 * M ? `$${x / (1000 * M)}B` : `$${x / M}M`);
 
-/** Commissioner's scoring editor: box office, projection tiers and review points. Locked once a weekend has been scored. */
+/** Head of Production's scoring editor: box office, projection tiers and review points. Locked once a weekend has been scored. */
 export function Weights({ w, set, disabled, windowWeekends, setWindow, reset, preset }: {
   w: ScoringWeights; set: (w: ScoringWeights) => void; disabled: boolean; windowWeekends: number; setWindow: (n: number) => void; reset: () => void; preset: string;
 }) {

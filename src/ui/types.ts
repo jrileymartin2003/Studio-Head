@@ -14,18 +14,36 @@ export interface StandingsView {
 export interface MatchLine {
   slot: string; benchOrder: number | null; movieId: string | null; originalMovieId: string | null; subbedIn: boolean;
   points: { bo: number; review: number; total: number } | null; grossWw: number | null;
+  multiplier?: number; tentpole?: boolean; // pickup leagues
 }
-export interface MatchSide { teamId: string; teamName: string; lineup: MatchLine[] }
+export interface MatchBonus { key: string; label: string; points: number; movieId?: string }
+export interface MatchSide { teamId: string; teamName: string; lineup: MatchLine[]; bonuses?: MatchBonus[]; total?: number }
 export interface MatchupView {
-  week: number; weekendStart: string; status: string; preview: boolean;
+  week: number; weekendStart: string; status: string; preview: boolean; format?: 'pickup';
   fixtures: Array<{ id: string; home: string; away: string | null; homeScore: number | null; awayScore: number | null; result: 'H' | 'A' | 'D' | null; status: string; homeSide: MatchSide | null; awaySide: MatchSide | null }>;
 }
 
 export interface SlateFilm {
   movie: import('../lib/types').Movie; slot: string; benchOrder: number | null; category: import('../lib/types').Category; projOpeningWw: number | null;
-  criticsPct: number | null; audiencePct: number | null; totalPoints: number;
+  criticsPct: number | null; audiencePct: number | null; totalPoints: number; tentpole?: boolean;
   weeks: Array<{ k: number; weekendStart: string; grossWw: number | null; cumulativeWw: number | null; points: { bo: number; review: number; total: number } }>;
 }
 export interface SlateView {
   teamId: string; emphasis: string; multipliers: { bo: number; cr: number; au: number }; asOfWeekend: string | null; editable: boolean; films: SlateFilm[];
+}
+
+export interface PickupFilm {
+  movieId: string; title: string; posterPath: string | null; releaseDate: string | null; category: import('../lib/types').Category;
+  projOpeningWw: number | null; studio: string | null; releaseStatus: string;
+}
+export interface DiscographyFilm extends PickupFilm { origin: 'drafted' | 'pickup'; bid: number | null; pickupWeek: number | null; cut: boolean; canCut: boolean }
+export interface PickupView {
+  rules: import('../lib/types').PickupRules; seasonStatus: string;
+  week: { idx: number; number: number; weekendStart: string; locksAt: string } | null; totalWeeks: number;
+  budget: { total: number; left: number; spent: number } | null;
+  wire: PickupFilm[]; myBids: Array<{ movieId: string; amount: number; rank: number }>; streak: number;
+  freeAdd: { weekNumber: number; closesAt: string; films: PickupFilm[] } | null;
+  cuts: { used: number; allowed: number };
+  discography: DiscographyFilm[];
+  lastWeek: { number: number; bids: Array<{ team: string; mine: boolean; title: string; amount: number; rank: number; won: boolean }> } | null;
 }

@@ -13,11 +13,13 @@ import { Shell } from './Shell';
 import type { Route } from './Shell';
 import { StudioCard } from './StudioCard';
 import { WaitingRoom } from './WaitingRoom';
+import { Pickup } from './Pickup';
+import { WeekBoard } from './WeekBoard';
 import type { RaceView } from '../server/seasonBoard';
 import type { PollView } from '../lib/awards';
 import type { LeagueState, MatchupView, SlateView, StandingsView } from './types';
 
-type Tab = 'hub' | 'draft' | 'slate' | 'commish';
+type Tab = 'hub' | 'draft' | 'pickup' | 'slate' | 'commish';
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'something went wrong');
 
@@ -61,10 +63,10 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
   }, [live]);
   useEffect(() => { bootstrap().catch((e) => setFatal(msg(e))); }, [bootstrap]);
   useEffect(() => { if (leagueId) loadState(leagueId).catch((e) => setFatal(msg(e))); }, [leagueId, loadState]);
-  // In a real league waiting to start, watch for new studios joining and for the commissioner opening the draft.
+  // In a real league waiting to start, watch for new studios joining and for the Head of Production opening the draft.
   const waiting = !!live && !!s && !s.season;
   const wasWaiting = useRef(false);
-  useEffect(() => { // when the commissioner opens the draft, everyone waiting lands in the greenlight room
+  useEffect(() => { // when the Head of Production opens the draft, everyone waiting lands in the greenlight room
     if (waiting) wasWaiting.current = true;
     else if (wasWaiting.current && s?.season) { wasWaiting.current = false; go('draft'); }
   }, [waiting, s?.season, go]);
@@ -75,6 +77,7 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
   }, [waiting, leagueId, loadState]);
 
   const rules = resolveRules(s?.league);
+  const pickupLeague = rules.format === 'pickup';
   const PICK_SECS = rules.pickSeconds;
   setSquad(rules.squad);
   const draft = s?.draft;
@@ -127,8 +130,12 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
   const refreshScores = useCallback(async () => {
     if (!leagueId) return;
     await Promise.all([loadStandings(leagueId), loadRace(leagueId), loadPoll(leagueId), loadSlate(leagueId)]);
+    setScoreTick((t) => t + 1);
   }, [leagueId, loadStandings, loadRace, loadPoll, loadSlate]);
   useEffect(() => { if (leagueId && drafted) refreshScores(); }, [leagueId, drafted, refreshScores]);
+  // Pickup leagues show one weekend's head-to-heads on the league page.
+  const [scoreTick, setScoreTick] = useState(0);
+  useEffect(() => { if (leagueId && drafted && pickupLeague) loadView(leagueId, week); }, [leagueId, drafted, pickupLeague, week, loadView, scoreTick]);
   useEffect(() => {
     if (drafted && !weekInit.current && s?.matchweeks) { const first = s.matchweeks.find((m) => m.status === 'open'); if (first) { setWeek(first.idx + 1); weekInit.current = true; } }
   }, [drafted, s?.matchweeks]);
@@ -185,9 +192,9 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
     </div>
   );
 
-  const title = tab === 'hub' ? (hubTab === 'rules' ? 'Rules & scoring' : hubTab === 'settings' ? 'League settings' : 'The season race & opening night') : tab === 'draft' ? 'The greenlight room' : 'My release slate';
+  const title = tab === 'hub' ? (hubTab === 'rules' ? 'Rules & scoring' : hubTab === 'settings' ? 'League settings' : pickupLeague ? 'The league table' : 'The season race & opening night') : tab === 'draft' ? 'The greenlight room' : tab === 'pickup' ? 'The pickup' : pickupLeague ? 'My discography' : 'My release slate';
   return (
-    <Shell route={tab} go={go} disabled={drafted ? [] : ['slate']} title={title}
+    <Shell route={tab} go={go} disabled={pickupLeague ? (drafted ? [] : ['slate', 'pickup']) : drafted ? ['pickup'] : ['slate', 'pickup']} title={title}
       mobileInfo={<p className="text-xs text-mute num">{drafted ? `Week ${Math.min(played + 1, total)} of ${total}` : `Pick ${Math.min(draft.picks.length + 1, draft.total)} of ${draft.total}`}</p>}
       sidebarTop={<>
         <div className="rounded-md border border-line bg-panel2 px-3 py-2">
@@ -203,14 +210,17 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
       </>}
       sidebarBottom={isDemo ? <div className="flex flex-col gap-2"><p className="label">Demo controls</p>{demoBar}<p className="text-[11px] text-mute">Simulated results. Data resets when the server restarts.</p></div> : live ? <Btn small onClick={live.leave}>All my leagues</Btn> : undefined}
       footer={<footer className="text-xs text-mute leading-relaxed border-t border-line pt-3 max-w-3xl">
-        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}{isDemo ? 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 1, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated.' : 'Release dates come from TMDB and can still move. Box-office and review numbers are entered by your commissioner.'} This product uses the TMDB API but is not endorsed or certified by TMDB.
+        {isDemo ? 'Local demo: data lives in memory and resets when the server restarts. ' : ''}{isDemo ? 'Release dates, studios and credits are compiled from Wikipedia (CC BY-SA 4.0) as of Dec 1, 2026, and dates can still move. Opening projections are illustrative demo estimates, not box-office forecasts. These films have not opened, so every box-office, critic and audience number after the draft is simulated.' : 'Release dates come from TMDB and can still move. Box-office and review numbers are entered by your Head of Production.'} This product uses the TMDB API but is not endorsed or certified by TMDB.
       </footer>}>
       {isDemo && tab === 'hub' && <div className="lg:hidden">{demoBar}</div>}
       {error && tab !== 'slate' && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad">{error}</p>}
 
-      {tab === 'hub' && <Hub s={s} race={race} poll={poll} drafted={drafted} tab={hubTab} setTab={setHubTab} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} goDraft={() => setTab('draft')} />}
+      {tab === 'hub' && <Hub board={pickupLeague && drafted ? <WeekBoard s={s} standings={standings} view={view} week={week} setWeek={setWeek} /> : undefined} s={s} race={race} poll={poll} drafted={drafted} tab={hubTab} setTab={setHubTab} leagueId={leagueId!} isDemo={isDemo} reload={() => loadState(leagueId!)} restartDraft={() => resetDemo(false, true)} goDraft={() => setTab('draft')} />}
       {tab === 'draft' && <Draft paused={paused} togglePause={togglePause} pickSeconds={PICK_SECS} isDemo={isDemo} s={s} secs={secs} pct={pct} busy={busy} pick={pick} autoPickMe={autoPickMe} draftRest={draftRest} goHub={() => { setHubTab('season'); setTab('hub'); }} goRules={() => { setHubTab('rules'); setTab('hub'); }} goSettings={() => { setHubTab('settings'); setTab('hub'); }} />}
-      {tab === 'slate' && drafted && <><Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} /><Moves leagueId={leagueId!} onChange={refreshScores} /></>}
+      {tab === 'pickup' && drafted && pickupLeague && <Pickup leagueId={leagueId!} refreshKey={played} onChange={() => { loadState(leagueId!); refreshScores(); }} />}
+      {tab === 'pickup' && (!drafted || !pickupLeague) && <div className="card p-8 text-center text-mute">{pickupLeague ? 'The weekly pickup opens once the draft is done.' : 'This league plays the classic format, with genre screens and a bench, so it has no weekly pickup.'}</div>}
+      {tab === 'slate' && drafted && pickupLeague && <Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} discography />}
+      {tab === 'slate' && drafted && !pickupLeague && <><Slate s={s} slate={slate} isDemo={isDemo} busy={busy} error={error} saveLineup={saveLineup} moveRelease={moveRelease} /><Moves leagueId={leagueId!} onChange={refreshScores} /></>}
       {tab === 'slate' && !drafted && <div className="card p-8 text-center text-mute">Finish the draft to unlock this screen. <Btn small onClick={() => setTab('draft')}>Back to the draft</Btn></div>}
     </Shell>
   );

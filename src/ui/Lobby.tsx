@@ -89,7 +89,7 @@ export function Lobby({ joinId, onOpen, onJoined }: { joinId: string | null; onO
                     <StudioNameField value={joinName} onChange={setJoinName} />
                     <div><Btn kind="gold" disabled={busy || joinName.trim().length < 2} onClick={join}>{busy ? 'Joining…' : 'Join this league'}</Btn></div>
                   </form>
-                ) : <Alert>Sorry, {preview.reason}. Ask the commissioner about starting a new league.</Alert>}
+                ) : <Alert>Sorry, {preview.reason}. Ask the Head of Production about starting a new league.</Alert>}
             </>
           )}
         </section>

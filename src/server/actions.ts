@@ -6,11 +6,13 @@ import { weekendStartOf } from '../lib/calendar';
 import { applyEmphasis, EMPHASIS, resolveConfig } from '../lib/scoring';
 import { resolveWeights } from '../lib/season';
 import {
-  buildSquad, rosterSize, resolveRules, slotKeys, type Category, type DraftPick, type Fixture, type RosterSlot, type ScoringWeights, type StandingRow,
+  buildSquad, draftSize, rosterSize, resolveRules, slotKeys, type Category, type DraftPick, type Fixture, type RosterSlot, type ScoringWeights, type StandingRow,
 } from '../lib/types';
 import { HttpError } from './errors';
 import { checkStudioName, cleanName, STUDIO_NAME_MAX, STUDIO_NAME_MIN } from './lobby';
 import { ConflictError, type Repo } from './repo';
+import { scorePickupTeamWeek } from './pickupScoring';
+import { isLiveMovie } from '../lib/lineup';
 
 /** A league can be as small as a head-to-head between two friends or as big as ten studios. */
 export const MIN_TEAMS = 2, MAX_TEAMS = 10;
@@ -28,7 +30,9 @@ export async function createLeague(repo: Repo, userId: string, body: unknown) {
   if (b.teamName !== undefined && b.teamName !== '' && given.length < STUDIO_NAME_MIN) throw new HttpError(422, `studio name must be ${STUDIO_NAME_MIN}-${STUDIO_NAME_MAX} characters`);
   const teamName = given || cleanName(`${name} FC`, STUDIO_NAME_MAX);
   await repo.ensureProfile(userId, 'Studio Head'); // leagues and teams point at the profile row
-  const league = await repo.createLeague({ name, ownerId: userId, maxTeams, scoringConfig: { emphasis } });
+  // New leagues play the weekly-pickup format; leagues created before it keep their genre screens.
+  const format = b.format === 'classic' ? 'classic' : 'pickup';
+  const league = await repo.createLeague({ name, ownerId: userId, maxTeams, scoringConfig: { emphasis, rules: { format } } });
   const team = await repo.addTeam(league.id, userId, teamName);
   return { league, team };
 }
@@ -70,7 +74,7 @@ export async function makePick(repo: Repo, userId: string, leagueId: string, bod
   if (!entry) throw new HttpError(404, 'that movie is not in this season\'s pool');
   if (picks.some((p) => p.movieId === movieId)) throw new HttpError(409, 'that movie has already been drafted');
   const mine = picks.filter((p) => p.teamId === team.id).map((p) => pool.find((x) => x.movieId === p.movieId)!.category);
-  const check = validateRosterAfterPick(mine, entry.category, season.rounds, rules.squad, rules.strictGenres);
+  const check = rules.format === 'pickup' ? { ok: true as const } : validateRosterAfterPick(mine, entry.category, season.rounds, rules.squad, rules.strictGenres);
   if (!check.ok) {
     // Relaxation: if the board has nothing legal left for this team, any film is allowed so the draft can never deadlock.
     const taken = new Set(picks.map((p) => p.movieId));
@@ -86,7 +90,11 @@ export async function makePick(repo: Repo, userId: string, leagueId: string, bod
     throw e;
   }
 
-  if (mine.length + 1 === season.rounds) {
+  if (mine.length + 1 === season.rounds && rules.format === 'pickup') {
+    // Pickup league: the tentpoles open the studio's discography, one numbered slot each.
+    const mineAll = [...picks.filter((p) => p.teamId === team.id), pick];
+    await repo.replaceRosterSlots(team.id, season.id, mineAll.map((p, i) => ({ teamId: team.id, seasonId: season.id, movieId: p.movieId, slot: `d${i + 1}`, benchOrder: null })));
+  } else if (mine.length + 1 === season.rounds) {
     const myPicks = [...picks.filter((p) => p.teamId === team.id), pick].map((p) => ({ movieId: p.movieId, category: pool.find((x) => x.movieId === p.movieId)!.category }));
     const lineup = assignDefaultLineup(myPicks, rules.squad);
     const slots: RosterSlot[] = [
@@ -196,6 +204,8 @@ export async function getMatchupView(repo: Repo, leagueId: string, week: number)
     ? snaps
     : preview.map((r) => ({ matchweekId: mw.id, teamId: r.teamId, slot: r.slot, benchOrder: r.benchOrder, originalMovieId: r.movieId, movieId: r.movieId, subbedIn: false }));
   const grossRows = await repo.listBoxOffice([...new Set(rows.map((r) => r.movieId).filter((x): x is string => !!x))]);
+  const rules = resolveRules(league);
+  if (rules.format === 'pickup') return pickupMatchup(repo, { season, mw, week, teams: name, fixtures, snaps, scores, config, rules, preview: snaps.length === 0 });
   const side = (teamId: string | null) =>
     teamId === null
       ? null
@@ -233,6 +243,10 @@ export async function autoPick(repo: Repo, userId: string, leagueId: string, noi
     .map((p) => ({ p, v: (p.projOpeningWw ?? 0) * (noise ? 0.75 + 0.5 * noise() : 1) }))
     .sort((a, b) => b.v - a.v);
   // Fill open genre slots first (scarce genres run out), then take the best projection that is legal.
+  if (rules.format === 'pickup') {
+    if (!ranked.length) throw new HttpError(409, 'no films are left to draft');
+    return makePick(repo, userId, leagueId, { movieId: ranked[0].p.movieId });
+  }
   const needs = rules.strictGenres ? genreNeeds(mine, rules.squad) : new Map();
   const choice = (needs.size ? ranked.find((r) => needs.has(r.p.category) && validateRosterAfterPick(mine, r.p.category, season.rounds, rules.squad, true).ok) : undefined)
     ?? ranked.find((r) => validateRosterAfterPick(mine, r.p.category, season.rounds, rules.squad, rules.strictGenres).ok)
@@ -281,7 +295,8 @@ export async function getSlateView(repo: Repo, userId: string, leagueId: string)
   const config = resolveConfig(league.scoringConfig);
   const slots = await repo.listRosterSlots(season.id, team.id);
   const ids = slots.map((r) => r.movieId);
-  const [movies, pool, reviews, mws] = await Promise.all([repo.getMovies(ids), repo.listSeasonMovies(season.id), repo.listReviewSnapshots(ids), repo.listMatchweeks(season.id)]);
+  const [movies, pool, reviews, mws, picks] = await Promise.all([repo.getMovies(ids), repo.listSeasonMovies(season.id), repo.listReviewSnapshots(ids), repo.listMatchweeks(season.id), repo.listPicks(season.id)]);
+  const drafted = new Set(picks.map((p) => p.movieId));
   const grossRows = await repo.listBoxOffice(ids);
   const films = [];
   for (const slot of slots) {
@@ -305,7 +320,7 @@ export async function getSlateView(repo: Repo, userId: string, leagueId: string)
       movie, slot: slot.slot, benchOrder: slot.benchOrder, category: pool.find((p) => p.movieId === movie.id)?.category ?? movie.category,
       projOpeningWw: pool.find((p) => p.movieId === movie.id)?.projOpeningWw ?? null,
       criticsPct: review?.criticsPct ?? null, audiencePct: review?.audiencePct ?? null,
-      weeks, totalPoints: Math.round(weeks.reduce((t, w) => t + w.points.total, 0) * 100) / 100,
+      weeks, totalPoints: Math.round(weeks.reduce((t, w) => t + w.points.total, 0) * 100) / 100, tentpole: drafted.has(movie.id),
     });
   }
   const firstOpen = mws.find((m) => m.status === 'open') ?? null;
@@ -368,7 +383,7 @@ export function parseWeights(raw: unknown): ScoringWeights {
 export async function updateLeagueSettings(repo: Repo, userId: string, leagueId: string, body: unknown) {
   const league = await repo.getLeague(leagueId);
   if (!league) throw new HttpError(404, 'league not found');
-  if (league.ownerId !== userId) throw new HttpError(403, 'only the commissioner can change league settings');
+  if (league.ownerId !== userId) throw new HttpError(403, 'only the Head of Production can change league settings');
   const cur = await getLeagueSettings(repo, userId, leagueId);
   const b = (body ?? {}) as { rules?: Record<string, unknown>; scoring?: Record<string, unknown>; maxTeams?: unknown };
   if (b.maxTeams !== undefined && Number(b.maxTeams) !== league.maxTeams) {
@@ -379,7 +394,7 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
     const season = await repo.getLatestSeason(leagueId);
     if (season) {
       const pool = await repo.listSeasonMovies(season.id);
-      const roster = rosterSize(resolveRules(league).squad);
+      const roster = draftSize(resolveRules(league));
       if (pool.length < n * roster) throw new HttpError(422, `${n} studios with ${roster} films each needs ${n * roster} films, but the pool has ${pool.length}`);
     }
     await repo.setLeagueMaxTeams(leagueId, n);
@@ -392,6 +407,33 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
     if (r.pickSeconds !== undefined) rules.pickSeconds = Math.round(num(r.pickSeconds, 5, 300, 'pick timer'));
     if (r.lateDropsPerSeason !== undefined) rules.lateDropsPerSeason = Math.round(num(r.lateDropsPerSeason, 0, 6, 'late drops per season'));
     if (r.razzie !== undefined) rules.razzie = !!r.razzie;
+    if (r.pickup !== undefined) {
+      const p = r.pickup as Record<string, unknown>;
+      const cur2 = rules.pickup;
+      const next = { ...cur2, bonus: { ...cur2.bonus } };
+      const shape = p.draftRounds !== undefined || p.seasonWeekends !== undefined;
+      if (shape && cur.draftStarted) throw new HttpError(409, 'the draft has started: draft rounds and season length can only change before the first pick');
+      if (p.draftRounds !== undefined) next.draftRounds = Math.round(num(p.draftRounds, 3, 5, 'draft rounds'));
+      if (p.seasonWeekends !== undefined) next.seasonWeekends = Math.round(num(p.seasonWeekends, 8, 52, 'season length'));
+      if (p.tentpoleMultiplier !== undefined) next.tentpoleMultiplier = Math.round(num(p.tentpoleMultiplier, 1, 3, 'tentpole multiplier') * 2) / 2;
+      if (p.budget !== undefined) next.budget = Math.round(num(p.budget, 50, 500, 'pickup budget'));
+      if (p.windowWeekends !== undefined) next.windowWeekends = Math.round(num(p.windowWeekends, 1, 3, 'pickup window'));
+      if (p.cutsPerSeason !== undefined) next.cutsPerSeason = Math.round(num(p.cutsPerSeason, 0, 5, 'cuts per season'));
+      const b2 = (p.bonus ?? {}) as Record<string, unknown>;
+      for (const [k, lo, hi] of [['numberOne', 0, 20], ['sleeper', 0, 20], ['sleeperMaxBid', 0, 50], ['streak', 0, 10], ['streakAfter', 2, 10], ['openingNight', 0, 10], ['fullSlate', 0, 50]] as const) {
+        if (b2[k] !== undefined) next.bonus[k] = Math.round(num(b2[k], lo, hi, `${k} bonus`));
+      }
+      rules.pickup = next;
+      if (p.draftRounds !== undefined && rules.format === 'pickup') {
+        const season = await repo.getLatestSeason(leagueId);
+        if (season && season.status === 'drafting') {
+          const teams = await repo.listTeams(leagueId);
+          const pool = await repo.listSeasonMovies(season.id);
+          if (pool.length < teams.length * next.draftRounds) throw new HttpError(422, 'the movie pool is too small for that many draft rounds');
+          await repo.setSeasonRounds(season.id, next.draftRounds);
+        }
+      }
+    }
     if (r.biggestLoser !== undefined) rules.biggestLoser = !!r.biggestLoser;
     const structural = r.snake !== undefined || r.strictGenres !== undefined || r.squad !== undefined;
     if (structural && cur.draftStarted) throw new HttpError(409, 'the draft has started: snake order, genre rule and squad can only change before the first pick');
@@ -434,4 +476,39 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
   }
   await repo.updateLeagueConfig(leagueId, config);
   return getLeagueSettings(repo, userId, leagueId);
+}
+
+/** Matchup screen for a pickup league: each side's films in their window (tentpoles multiplied) and the weekend's bonuses. */
+async function pickupMatchup(repo: Repo, a: {
+  season: import('../lib/types').Season; mw: import('../lib/types').Matchweek; week: number; teams: Map<string, string>; fixtures: Fixture[];
+  snaps: import('../lib/types').LineupSnapshotRow[]; scores: import('../lib/types').MovieWeekScore[]; config: ReturnType<typeof resolveConfig>; rules: ReturnType<typeof resolveRules>; preview: boolean;
+}) {
+  const [roster, picks, transactions, pool, mws] = await Promise.all([repo.listRosterSlots(a.season.id), repo.listPicks(a.season.id), repo.listTransactions(a.season.id), repo.listSeasonMovies(a.season.id), repo.listMatchweeks(a.season.id)]);
+  const movies = new Map((await repo.getMovies(pool.map((p) => p.movieId))).map((m) => [m.id, m]));
+  const boxOffice = await repo.listBoxOffice(pool.map((p) => p.movieId));
+  const points = new Map(a.scores.map((x) => [x.movieId, applyEmphasis(x, a.config.emphasis, a.config)]));
+  const inSnap = new Set(a.snaps.map((x) => `${x.teamId}|${x.movieId}`));
+  const ctx = {
+    rules: a.rules.pickup, mw: a.mw, lastIdx: mws.length - 1, tentpoles: new Set(picks.map((p) => p.movieId)), transactions, movies,
+    categoryOf: (id: string) => pool.find((p) => p.movieId === id)?.category ?? movies.get(id)?.category ?? 'Other',
+    projOf: (id: string) => pool.find((p) => p.movieId === id)?.projOpeningWw ?? null,
+    boxOffice,
+  };
+  const side = (teamId: string | null) => {
+    if (teamId === null) return null;
+    const live = (id: string) => (a.preview ? !!movies.get(id) && isLiveMovie(movies.get(id)!, a.mw.weekendStart, a.config.windowWeekends) : inSnap.has(`${teamId}|${id}`));
+    const w = scorePickupTeamWeek(teamId, roster, points, live, ctx);
+    return {
+      teamId, teamName: a.teams.get(teamId), bonuses: w.bonuses, total: w.total,
+      lineup: w.films.map((f) => ({
+        slot: f.slot, benchOrder: null, movieId: f.movieId, originalMovieId: f.movieId, subbedIn: false, multiplier: f.multiplier, tentpole: f.multiplier !== 1 || ctx.tentpoles.has(f.movieId),
+        raw: a.scores.find((x) => x.movieId === f.movieId) ?? null, points: points.get(f.movieId) ?? null,
+        grossWw: boxOffice.find((b) => b.movieId === f.movieId && b.weekendStart === a.mw.weekendStart)?.wwWeekend ?? null,
+      })),
+    };
+  };
+  return {
+    week: a.week, weekendStart: a.mw.weekendStart, status: a.mw.status, emphasis: a.config.emphasis, preview: a.preview, format: 'pickup' as const,
+    fixtures: a.fixtures.map((f) => ({ ...f, homeSide: side(f.home), awaySide: side(f.away) })),
+  };
 }

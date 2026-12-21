@@ -20,11 +20,11 @@ test('weekend index counts from the opening weekend', () => {
   assert.equal(weekendStartOf('2026-12-17', 3), '2027-01-01');
 });
 
-test('lineup lock is Thursday 12:00 New York time, across daylight saving', () => {
-  assert.equal(lineupLockAt('2026-12-18'), '2026-12-17T17:00:00.000Z'); // EST
-  assert.equal(lineupLockAt('2027-07-09'), '2027-07-08T16:00:00.000Z'); // EDT
-  assert.equal(lineupLockAt('2027-03-12'), '2027-03-11T17:00:00.000Z'); // before DST starts (Mar 14)
-  assert.equal(lineupLockAt('2027-03-19'), '2027-03-18T16:00:00.000Z'); // after
+test('lineup lock is Thursday 6:00 PM New York time, across daylight saving', () => {
+  assert.equal(lineupLockAt('2026-12-18'), '2026-12-17T23:00:00.000Z'); // EST
+  assert.equal(lineupLockAt('2027-07-09'), '2027-07-08T22:00:00.000Z'); // EDT
+  assert.equal(lineupLockAt('2027-03-12'), '2027-03-11T23:00:00.000Z'); // before DST starts (Mar 14)
+  assert.equal(lineupLockAt('2027-03-19'), '2027-03-18T22:00:00.000Z'); // after
 });
 
 test('season helpers', () => {

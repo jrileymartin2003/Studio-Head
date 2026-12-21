@@ -4,7 +4,7 @@ import { autoPick, getLeagueState, getMatchupView, getStandingsView } from '../s
 import { DEV_USER, devBotStep, devMoveRelease, devSimWeek, getDevWorld, resetDevWorld } from '../src/server/dev';
 
 test('demo league: bots and autopick finish the draft, every week scores, and the finished season stays viewable', async () => {
-  const w = await resetDevWorld();
+  const w = await resetDevWorld({ format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   assert.equal(st.draft?.complete, false);
   assert.equal(st.pool?.length, 40);
@@ -40,7 +40,7 @@ test('demo league: bots and autopick finish the draft, every week scores, and th
 });
 
 test('demo: a delayed film is flagged postponed, its holder is notified, and it comes back when restored', async () => {
-  const w = await resetDevWorld();
+  const w = await resetDevWorld({ format: 'classic' });
   const world = await getDevWorld();
   assert.equal(world, w);
   const movie = w.repo.movies.find((m) => m.title === 'Dune: Part Three')!;

@@ -16,7 +16,7 @@ test('draft grade thresholds', () => {
 });
 
 test('studio report: stats add up and every award has a "why" line', async () => {
-  const w = await resetDevWorld({ fresh: true });
+  const w = await resetDevWorld({ fresh: true, format: 'classic' });
   let st = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   for (let i = 0; i < 80 && !st.draft?.complete; i++) {
     if (st.draft?.onTheClock === st.me?.id) await autoPick(w.repo, DEV_USER, w.leagueId);

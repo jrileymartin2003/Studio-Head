@@ -8,7 +8,7 @@ import type { LeagueState } from './types';
 
 const msg = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : 'something went wrong');
 
-/** A real league before its draft: who has joined, the invite link, league settings, and the commissioner's Start button. */
+/** A real league before its draft: who has joined, the invite link, league settings, and the Head of Production's Start button. */
 export function WaitingRoom({ s, leagueId, reload }: { s: LeagueState; leagueId: string; reload: () => Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function WaitingRoom({ s, leagueId, reload }: { s: LeagueState; leagueId:
           {s.teams.map((t) => (
             <li key={t.id} className={`rounded-md border px-3 py-2 flex items-center justify-between gap-2 ${t.id === s.me?.id ? 'border-gold/60 bg-gold/5' : 'border-line bg-panel2'}`}>
               <span className="font-semibold clamp1">{t.name}</span>
-              <span className="label shrink-0">{t.userId === s.league.ownerId ? 'Commissioner' : t.id === s.me?.id ? 'You' : ''}</span>
+              <span className="label shrink-0">{t.userId === s.league.ownerId ? 'Head of Production' : t.id === s.me?.id ? 'You' : ''}</span>
             </li>
           ))}
           {Array.from({ length: Math.max(0, s.league.maxTeams - s.teams.length) }, (_, i) => (
@@ -46,7 +46,7 @@ export function WaitingRoom({ s, leagueId, reload }: { s: LeagueState; leagueId:
             {err && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-4 py-2 text-bad text-sm">{err}</p>}
           </div>
         ) : (
-          <p className="text-sm text-mute border-t border-line pt-4">Waiting for the commissioner to start the draft. This page updates by itself.</p>
+          <p className="text-sm text-mute border-t border-line pt-4">Waiting for the Head of Production to start the draft. This page updates by itself.</p>
         )}
       </section>
       <StudioCard s={s} isDemo={false} reload={reload} />
