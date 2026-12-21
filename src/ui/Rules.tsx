@@ -34,7 +34,8 @@ export function Rules({ s }: { s: LeagueState }) {
           <Row k="Studios" v={`${s.teams.length} of up to ${s.league.maxTeams}`} />
           <Row k="Draft" v={`${p.draftRounds} tentpoles each · ${rules.snake ? 'snake order' : 'same order every round'} · ${rules.pickSeconds}s per pick`} />
           <Row k="Tentpoles" v={`score ${p.tentpoleMultiplier}× their points`} />
-          <Row k="Season" v={`${s.matchweeks?.length || p.seasonWeekends} weekends of head-to-heads, then awards night`} />
+          <Row k="Season" v={`${s.matchweeks?.length || p.seasonWeekends} weekends, every studio against the whole league, then awards night`} />
+          <Row k="Ranking bonus" v={p.bonus.rankScale ? `+${(s.teams.length - 1) * p.bonus.rankScale} for the best weekend, down to +0 for the worst` : 'off'} />
           <Row k="Weekly pickup" v={`blind bids from a $${p.budget}M season budget · films opening in the next ${p.windowWeekends} weekend${p.windowWeekends === 1 ? '' : 's'}`} />
           <Row k="Cuts" v={`${p.cutsPerSeason} per season, before a film opens`} />
           <Row k="Scoring" v={custom ? `Custom points (started from ${MODE_NAME[cfg.emphasis]})` : MODE_NAME[cfg.emphasis]} />
@@ -47,7 +48,8 @@ export function Rules({ s }: { s: LeagueState }) {
           <li><span className="font-semibold">Pick up a film every week.</span> Films opening in the next {p.windowWeekends} weekend{p.windowWeekends === 1 ? '' : 's'} that nobody owns are on the wire. Bid blind on up to 3, best first. Bids lock Thursday at 6:00 PM Eastern. The highest bid wins and pays; a tie goes to the studio lower in the table. You win one film a week, and every bid is shown afterwards.</li>
           <li><span className="font-semibold">Free adds.</span> If you won nothing at the lock, you may take one unclaimed film for $0 until Friday at 6:00 PM Eastern.</li>
           <li><span className="font-semibold">Every film scores.</span> Each film you own scores on its first {cfg.windowWeekends} weekends. There are no lineups to set.</li>
-          <li><span className="font-semibold">Weekly head-to-heads.</span> Each weekend you play one studio. The higher weekend score wins: 3 points for a win, 1 for a draw. The table decides the Studio Head.</li>
+          <li><span className="font-semibold">Everyone against everyone.</span> Each weekend every studio is ranked on its weekend score.{p.bonus.rankScale ? ` First earns +${(s.teams.length - 1) * p.bonus.rankScale}, each place below ${p.bonus.rankScale === 1 ? 'one' : p.bonus.rankScale} less, last +0; tied studios share the points of the places they cover. A weekend where nobody scores earns nobody anything.` : ' The ranking bonus is off in this league.'}</li>
+          <li><span className="font-semibold">The table.</span> Your total is every weekend score plus every ranking bonus. The highest total at the end of the season is the Studio Head. Ties go to film points, then first-place weekends.</li>
           <li><span className="font-semibold">The cutting room floor.</span> Drop up to {p.cutsPerSeason} films a season, any time before a film&apos;s opening weekend locks. A pickup refunds half its bid; a tentpole refunds nothing but lets you win a second pickup that week. The film goes back on the wire. Trades are not allowed.</li>
         </ol>
       </Sec>

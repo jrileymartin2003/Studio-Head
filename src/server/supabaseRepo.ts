@@ -232,7 +232,7 @@ export function createSupabaseRepo(client?: SupabaseClient): Repo {
     },
     async listScoredFixtures(seasonId) {
       const rows = check(
-        await db.from('fixtures').select('*, matchweeks!inner(season_id)').eq('matchweeks.season_id', seasonId).in('status', ['provisional', 'final']).not('away_team', 'is', null),
+        await db.from('fixtures').select('*, matchweeks!inner(season_id)').eq('matchweeks.season_id', seasonId).in('status', ['provisional', 'final']),
       ) as Row[];
       return rows.map((r) => {
         const { matchweeks: _m, ...rest } = r;

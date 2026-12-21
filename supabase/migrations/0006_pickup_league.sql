@@ -6,3 +6,6 @@ alter table roster_transactions add column if not exists amount numeric(8, 2);  
 alter table roster_transactions add column if not exists week_idx int;          -- pickup: the matchweek the bid was for
 alter table roster_transactions add column if not exists rank int;              -- pickup: 1-3 preference (0 = free add); cut: 1 = tentpole
 create index if not exists roster_transactions_pickup_idx on roster_transactions (season_id, kind, week_idx);
+
+-- Pool leagues: totals include shared ranking bonuses (e.g. 2.5), so standings points are no longer whole numbers.
+alter table standings_snapshots alter column points type numeric(10, 2);

@@ -103,12 +103,12 @@ export interface SeasonPlan {
 }
 
 /** Everything needed to create a season: calendar, lock times, draft order and fixtures. */
-export function buildSeasonPlan(p: { teamIds: readonly string[]; startWeekend: string; cycles: number; seed: number; weeks?: number }): SeasonPlan {
+export function buildSeasonPlan(p: { teamIds: readonly string[]; startWeekend: string; cycles: number; seed: number; weeks?: number; pool?: boolean }): SeasonPlan {
   // `weeks` (pickup leagues): enough round-robin cycles to cover that many matchweeks, then cut to exactly that many.
   const perCycle = matchweeksFor(p.teamIds.length, 1);
   const cycles = p.weeks ? Math.max(1, Math.ceil(p.weeks / perCycle)) : p.cycles;
-  const count = p.weeks ? Math.min(p.weeks, matchweeksFor(p.teamIds.length, cycles)) : matchweeksFor(p.teamIds.length, cycles);
-  const fixtures = generateFixtures(p.teamIds, cycles, p.seed).filter((f) => f.matchweek < count);
+  const count = p.pool && p.weeks ? p.weeks : p.weeks ? Math.min(p.weeks, matchweeksFor(p.teamIds.length, cycles)) : matchweeksFor(p.teamIds.length, cycles);
+  const fixtures = p.pool ? soloFixtures(p.teamIds, count) : generateFixtures(p.teamIds, cycles, p.seed).filter((f) => f.matchweek < count);
   const matchweeks = Array.from({ length: count }, (_, idx) => {
     const weekendStart = addDays(p.startWeekend, idx * 7);
     return { idx, weekendStart, lineupLocksAt: lineupLockAt(weekendStart) };
@@ -176,6 +176,76 @@ export function computeStandings(
     out.push(...tied);
     i = j;
   }
+  out.forEach((r, i) => (r.rank = i + 1));
+  return out;
+}
+
+/** Pool league: one solo entry per studio per weekend (away = null), so every studio is scored against the whole league. */
+export function soloFixtures(teamIds: readonly string[], weeks: number): PlannedFixture[] {
+  const out: PlannedFixture[] = [];
+  for (let w = 0; w < weeks; w++) for (const id of teamIds) out.push({ matchweek: w, home: id, away: null });
+  return out;
+}
+
+/**
+ * Weekly ranking bonus. First earns (studios − 1) × scale, each place below one scale less, last 0.
+ * Tied studios share the points of the places they cover. A weekend where nobody scored earns nobody anything.
+ */
+export function rankBonuses(scores: ReadonlyMap<string, number>, studios: number, scale = 1): Map<string, { place: number; bonus: number }> {
+  const out = new Map<string, { place: number; bonus: number }>();
+  const list = [...scores].sort((a, b) => b[1] - a[1]);
+  const none = list.every(([, s]) => s === 0);
+  const worth = (place: number) => Math.max(0, studios - place) * scale; // place is 1-based
+  for (let i = 0; i < list.length; ) {
+    let j = i + 1;
+    while (j < list.length && list[j][1] === list[i][1]) j++;
+    let sum = 0;
+    for (let p = i + 1; p <= j; p++) sum += worth(p);
+    const share = none ? 0 : Math.round((sum / (j - i)) * 100) / 100;
+    for (let k = i; k < j; k++) out.set(list[k][0], { place: i + 1, bonus: share });
+    i = j;
+  }
+  return out;
+}
+
+export type PoolFixture = Pick<Fixture, 'matchweekId' | 'home' | 'away' | 'homeScore' | 'awayScore' | 'homeBo' | 'homeReview' | 'awayBo' | 'awayReview'>;
+
+/**
+ * Pool league table: total points = every weekend score + every ranking bonus. Columns reused from the soccer table:
+ * played = weekends scored, won = first-place weekends, pf = weekend scores, pd = ranking bonuses, points = pf + pd.
+ * Ties: weekend scores without the ranking bonus, then first places, then join order.
+ */
+export function computePoolStandings(
+  teams: ReadonlyArray<{ id: string; joinOrder: number }>,
+  fixtures: readonly PoolFixture[],
+  scale = 1,
+): StandingRow[] {
+  const rows = new Map<string, StandingRow>(
+    teams.map((t) => [t.id, { teamId: t.id, rank: 0, played: 0, won: 0, drawn: 0, lost: 0, pf: 0, pa: 0, pd: 0, boPts: 0, reviewPts: 0, points: 0 }]),
+  );
+  const weeks = new Map<string, Map<string, number>>();
+  const add = (mw: string, team: string, score: number | null, bo: number | null, review: number | null) => {
+    const r = rows.get(team);
+    if (!r || score === null) return;
+    if (!weeks.has(mw)) weeks.set(mw, new Map());
+    weeks.get(mw)!.set(team, score);
+    r.played++; r.pf += score; r.boPts += bo ?? 0; r.reviewPts += review ?? 0;
+  };
+  for (const f of fixtures) {
+    add(f.matchweekId, f.home, f.homeScore, f.homeBo, f.homeReview);
+    if (f.away) add(f.matchweekId, f.away, f.awayScore, f.awayBo, f.awayReview);
+  }
+  for (const scores of weeks.values()) {
+    for (const [team, { place, bonus }] of rankBonuses(scores, teams.length, scale)) {
+      const r = rows.get(team)!;
+      r.pd += bonus;
+      if (place === 1 && bonus > 0) r.won++;
+    }
+  }
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  for (const r of rows.values()) { r.pf = r2(r.pf); r.pd = r2(r.pd); r.boPts = r2(r.boPts); r.reviewPts = r2(r.reviewPts); r.points = r2(r.pf + r.pd); }
+  const joinOrder = new Map(teams.map((t) => [t.id, t.joinOrder]));
+  const out = [...rows.values()].sort((a, b) => b.points - a.points || b.pf - a.pf || b.won - a.won || joinOrder.get(a.teamId)! - joinOrder.get(b.teamId)!);
   out.forEach((r, i) => (r.rank = i + 1));
   return out;
 }

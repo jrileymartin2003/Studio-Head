@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { budgetLeft, coversEveryGenre, inWindow, resolveBids, streakAt, weekBonuses, type Bid } from '../src/lib/pickups';
 import { DEFAULT_PICKUP } from '../src/lib/types';
+import { computePoolStandings, rankBonuses } from '../src/lib/scheduler';
 import { getLeagueState, getMatchupView, getStandingsView, updateLeagueSettings } from '../src/server/actions';
 import { DEV_USER, devBotStep, devNow, devSimWeek, resetDevWorld } from '../src/server/dev';
 import { cutFilm, freeAdd, getPickupView, placeBids } from '../src/server/pickups';
@@ -126,24 +127,60 @@ test('pickup league: a free add after the lock for a studio that won nothing, on
   assert.ok(after.discography.some((x) => x.movieId === f.movieId && x.bid === 0));
 });
 
-test('pickup league: every owned film in its window scores, tentpoles count double, and the season plays out', async () => {
+test('pool league: every studio is ranked each weekend, the ranking bonus adds to its total, and the season plays out', async () => {
   const w = await draftedPickupWorld();
   for (let i = 0; i < 16; i++) await devSimWeek();
   const st = await getStandingsView(w.repo, w.leagueId);
   assert.equal(st.playedWeeks, 16);
-  assert.ok(st.rows.every((r) => r.played > 0));
+  const n = st.rows.length;
+  const totals = new Map(st.rows.map((r) => [r.teamId, { films: 0, rank: 0, firsts: 0 }]));
   for (let week = 1; week <= 16; week++) {
     const m = await getMatchupView(w.repo, w.leagueId, week);
-    for (const f of m.fixtures) {
-      for (const side of [f.homeSide, f.awaySide]) {
-        if (!side) continue;
-        const films = side.lineup.reduce((a, l) => a + (l.points?.total ?? 0) * ((l as { multiplier?: number }).multiplier ?? 1), 0);
-        const bonus = ((side as { bonuses?: Array<{ points: number }> }).bonuses ?? []).reduce((a, b) => a + b.points, 0);
-        const score = side.teamId === f.home ? f.homeScore : f.awayScore;
-        assert.ok(Math.abs((score ?? 0) - (films + bonus)) < 0.05, `week ${week}: ${side.teamName} scored ${score}, films ${films} + bonuses ${bonus}`);
-      }
+    assert.equal(m.fixtures.length, 0);
+    assert.ok('ranking' in m);
+    const ranking = m.ranking;
+    assert.equal(ranking.length, n);
+    for (let i = 1; i < ranking.length; i++) assert.ok(ranking[i - 1].total >= ranking[i].total, `week ${week} is sorted best first`);
+    // ranking bonuses always hand out exactly the points of places 1..n (shared on ties), or nothing in a scoreless week
+    const handed = ranking.reduce((a, x) => a + (x.rankBonus ?? 0), 0);
+    const quiet = ranking.every((x) => x.total === 0);
+    assert.ok(Math.abs(handed - (quiet ? 0 : (n * (n - 1)) / 2)) < 0.05, `week ${week} hands out ${handed}`);
+    for (const x of ranking) {
+      const films = x.lineup.reduce((a, l) => a + (l.points?.total ?? 0) * (l.multiplier ?? 1), 0);
+      const bonus = (x.bonuses ?? []).reduce((a, b) => a + b.points, 0);
+      assert.ok(Math.abs(x.total - (films + bonus)) < 0.05, `week ${week}: ${x.teamName} scored ${x.total}, films ${films} + bonuses ${bonus}`);
+      const t = totals.get(x.teamId)!;
+      t.films += x.total; t.rank += x.rankBonus ?? 0;
+      if (x.place === 1 && (x.rankBonus ?? 0) > 0) t.firsts++;
     }
   }
+  for (const r of st.rows) {
+    const t = totals.get(r.teamId)!;
+    assert.ok(Math.abs(r.pf - t.films) < 0.1 && Math.abs(r.pd - t.rank) < 0.1, `${r.teamName}: table ${r.pf}+${r.pd}, weeks ${t.films}+${t.rank}`);
+    assert.ok(Math.abs(r.points - (r.pf + r.pd)) < 0.05);
+    assert.equal(r.won, t.firsts);
+    assert.equal(r.drawn + r.lost, 0);
+  }
+  for (let i = 1; i < st.rows.length; i++) assert.ok(st.rows[i - 1].points >= st.rows[i].points);
   const s = await getLeagueState(w.repo, DEV_USER, w.leagueId);
   assert.equal(s.season!.status, 'complete');
+});
+
+test('ranking bonus: first earns studios minus 1, last 0, ties share, a scoreless weekend earns nothing, scale multiplies', () => {
+  const r = rankBonuses(new Map([['a', 30], ['b', 20], ['c', 20], ['d', 5]]), 4);
+  assert.deepEqual([...r].map(([k, v]) => [k, v.place, v.bonus]), [['a', 1, 3], ['b', 2, 1.5], ['c', 2, 1.5], ['d', 4, 0]]);
+  assert.ok([...rankBonuses(new Map([['a', 0], ['b', 0]]), 2).values()].every((v) => v.bonus === 0));
+  const half = rankBonuses(new Map([['a', 9], ['b', 4], ['c', 1]]), 3, 0.5);
+  assert.deepEqual([...half.values()].map((v) => v.bonus), [1, 0.5, 0]);
+  const rows = computePoolStandings(
+    [{ id: 'a', joinOrder: 0 }, { id: 'b', joinOrder: 1 }],
+    [
+      { matchweekId: 'w1', home: 'a', away: null, homeScore: 10, awayScore: null, homeBo: 6, homeReview: 4, awayBo: null, awayReview: null },
+      { matchweekId: 'w1', home: 'b', away: null, homeScore: 12, awayScore: null, homeBo: 6, homeReview: 6, awayBo: null, awayReview: null },
+      { matchweekId: 'w2', home: 'a', away: null, homeScore: 11, awayScore: null, homeBo: 6, homeReview: 5, awayBo: null, awayReview: null },
+      { matchweekId: 'w2', home: 'b', away: null, homeScore: 9, awayScore: null, homeBo: 6, homeReview: 3, awayBo: null, awayReview: null },
+    ],
+  );
+  // tied on 22 total each (21+1 vs 21+1): film points level too, then first places level, then join order
+  assert.deepEqual(rows.map((x) => [x.teamId, x.points, x.pf, x.pd, x.won]), [['a', 22, 21, 1, 1], ['b', 22, 21, 1, 1]]);
 });

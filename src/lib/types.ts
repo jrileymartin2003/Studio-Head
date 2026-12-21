@@ -73,11 +73,11 @@ export interface PickupRules {
   budget: number; // season pickup budget, $M
   windowWeekends: number; // films opening in the next N weekends are on the wire, 1-3
   cutsPerSeason: number; // films a studio may drop before they open, 0-5
-  bonus: { numberOne: number; sleeper: number; sleeperMaxBid: number; streak: number; streakAfter: number; openingNight: number; fullSlate: number };
+  bonus: { numberOne: number; sleeper: number; sleeperMaxBid: number; streak: number; streakAfter: number; openingNight: number; fullSlate: number; rankScale: number };
 }
 export const DEFAULT_PICKUP: PickupRules = {
   draftRounds: 4, seasonWeekends: 16, tentpoleMultiplier: 2, budget: 100, windowWeekends: 2, cutsPerSeason: 2,
-  bonus: { numberOne: 3, sleeper: 2, sleeperMaxBid: 5, streak: 1, streakAfter: 4, openingNight: 1, fullSlate: 5 },
+  bonus: { numberOne: 3, sleeper: 2, sleeperMaxBid: 5, streak: 1, streakAfter: 4, openingNight: 1, fullSlate: 5, rankScale: 1 },
 };
 export const DEFAULT_LATE_DROPS = 2;
 export const DEFAULT_RULES: LeagueRules = { pickSeconds: 30, snake: true, strictGenres: true, squad: DEFAULT_SQUAD, lateDropsPerSeason: DEFAULT_LATE_DROPS, razzie: true, biggestLoser: true, format: 'classic', pickup: DEFAULT_PICKUP };
@@ -97,7 +97,7 @@ function resolvePickup(raw: Partial<PickupRules> | undefined): PickupRules {
     bonus: {
       numberOne: within(b.numberOne, 0, 20, D.bonus.numberOne), sleeper: within(b.sleeper, 0, 20, D.bonus.sleeper), sleeperMaxBid: within(b.sleeperMaxBid, 0, 50, D.bonus.sleeperMaxBid),
       streak: within(b.streak, 0, 10, D.bonus.streak), streakAfter: within(b.streakAfter, 2, 10, D.bonus.streakAfter), openingNight: within(b.openingNight, 0, 10, D.bonus.openingNight),
-      fullSlate: within(b.fullSlate, 0, 50, D.bonus.fullSlate),
+      fullSlate: within(b.fullSlate, 0, 50, D.bonus.fullSlate), rankScale: within(b.rankScale, 0, 2, D.bonus.rankScale, 0.5),
     },
   };
 }

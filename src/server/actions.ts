@@ -1,7 +1,7 @@
 // Request-level logic behind the user-facing API routes. Routes stay thin; everything testable lives here.
 import { assignDefaultLineup, slotAccepts } from '../lib/lineup';
 import { genreNeeds, teamForPick, totalPicks, validateRosterAfterPick } from '../lib/draft';
-import { computeStandings } from '../lib/scheduler';
+import { computePoolStandings, computeStandings, rankBonuses } from '../lib/scheduler';
 import { weekendStartOf } from '../lib/calendar';
 import { applyEmphasis, EMPHASIS, resolveConfig } from '../lib/scoring';
 import { resolveWeights } from '../lib/season';
@@ -162,7 +162,8 @@ export async function getStandingsView(repo: Repo, leagueId: string) {
     ({ rows, provisional } = saved);
   } else {
     const fixtures = await repo.listScoredFixtures(season.id);
-    rows = computeStandings(teams, fixtures, resolveConfig(league.scoringConfig).drawMargin);
+    const rules = resolveRules(league);
+    rows = rules.format === 'pickup' ? computePoolStandings(teams, fixtures, rules.pickup.bonus.rankScale) : computeStandings(teams, fixtures, resolveConfig(league.scoringConfig).drawMargin);
     provisional = fixtures.some((f) => f.status === 'provisional');
   }
   const name = new Map(teams.map((t) => [t.id, t.name]));
@@ -423,6 +424,7 @@ export async function updateLeagueSettings(repo: Repo, userId: string, leagueId:
       for (const [k, lo, hi] of [['numberOne', 0, 20], ['sleeper', 0, 20], ['sleeperMaxBid', 0, 50], ['streak', 0, 10], ['streakAfter', 2, 10], ['openingNight', 0, 10], ['fullSlate', 0, 50]] as const) {
         if (b2[k] !== undefined) next.bonus[k] = Math.round(num(b2[k], lo, hi, `${k} bonus`));
       }
+      if (b2.rankScale !== undefined) next.bonus.rankScale = Math.round(num(b2.rankScale, 0, 2, 'ranking bonus') * 2) / 2;
       rules.pickup = next;
       if (p.draftRounds !== undefined && rules.format === 'pickup') {
         const season = await repo.getLatestSeason(leagueId);
@@ -509,6 +511,15 @@ async function pickupMatchup(repo: Repo, a: {
   };
   return {
     week: a.week, weekendStart: a.mw.weekendStart, status: a.mw.status, emphasis: a.config.emphasis, preview: a.preview, format: 'pickup' as const,
-    fixtures: a.fixtures.map((f) => ({ ...f, homeSide: side(f.home), awaySide: side(f.away) })),
+    fixtures: [],
+    ranking: (() => {
+      // Every studio against the whole league: weekend score, its place and the ranking bonus it earns.
+      const sides = [...a.teams.keys()].map((id) => side(id)!);
+      const scored = !a.preview;
+      const bonus = scored ? rankBonuses(new Map(sides.map((x) => [x.teamId, x.total])), sides.length, a.rules.pickup.bonus.rankScale) : new Map<string, { place: number; bonus: number }>();
+      return sides
+        .map((x) => ({ ...x, place: bonus.get(x.teamId)?.place ?? null, rankBonus: bonus.get(x.teamId)?.bonus ?? null }))
+        .sort((p, q) => (scored ? q.total - p.total : (p.teamName ?? '').localeCompare(q.teamName ?? '')));
+    })(),
   };
 }

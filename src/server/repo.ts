@@ -75,7 +75,7 @@ export interface Repo extends ManualInputSource {
   listLineupSnapshots(matchweekId: string): Promise<LineupSnapshotRow[]>;
   replaceLineupSnapshots(matchweekId: string, rows: LineupSnapshotRow[]): Promise<void>;
   listFixtures(matchweekId: string): Promise<Fixture[]>;
-  listScoredFixtures(seasonId: string): Promise<Fixture[]>; // status provisional or final, away not null
+  listScoredFixtures(seasonId: string): Promise<Fixture[]>; // status provisional or final; byes and pool entries included (away null)
   updateFixtures(rows: FixtureUpdate[]): Promise<void>;
   saveStandings(seasonId: string, rows: StandingRow[], provisional: boolean): Promise<void>;
   getStandings(seasonId: string): Promise<{ rows: StandingRow[]; provisional: boolean } | null>;

@@ -133,7 +133,7 @@ export function App({ route, go, live }: { route: Tab; go: (r: Route) => void; l
     setScoreTick((t) => t + 1);
   }, [leagueId, loadStandings, loadRace, loadPoll, loadSlate]);
   useEffect(() => { if (leagueId && drafted) refreshScores(); }, [leagueId, drafted, refreshScores]);
-  // Pickup leagues show one weekend's head-to-heads on the league page.
+  // Pickup leagues show one weekend ranked across the whole league on the league page.
   const [scoreTick, setScoreTick] = useState(0);
   useEffect(() => { if (leagueId && drafted && pickupLeague) loadView(leagueId, week); }, [leagueId, drafted, pickupLeague, week, loadView, scoreTick]);
   useEffect(() => {

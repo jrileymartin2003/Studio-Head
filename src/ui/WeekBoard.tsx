@@ -3,18 +3,19 @@ import { Poster } from './Atoms';
 import { f1, fmtShort } from './format';
 import type { LeagueState, MatchSide, MatchupView, StandingsView } from './types';
 
-/** Pickup league: the table (3 for a win, 1 for a draw) and one weekend's head-to-heads, with every film's points and the bonuses. */
+/** Pool league: one weekend ranked across the whole league (films, bonuses, ranking bonus) beside the season table of total points. */
 export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueState; standings: StandingsView | null; view: MatchupView | null; week: number; setWeek: (w: number) => void }) {
   const total = s.matchweeks?.length ?? 0;
   const meId = s.me?.id ?? null;
   const movie = (id: string | null) => (id ? s.pool?.find((p) => p.movieId === id)?.movie ?? null : null);
-  const side = (x: MatchSide | null, score: number | null) => {
-    if (!x) return <div className="text-mute text-sm p-3">Bye week</div>;
+  const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : Math.min(n % 10, 4) % 4] ?? 'th'}`;
+  const side = (x: MatchSide & { place: number | null; rankBonus: number | null }, scored: boolean) => {
     return (
       <div className={`flex flex-col gap-2 p-3 min-w-0 ${x.teamId === meId ? 'bg-gold/[.06]' : ''}`}>
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="font-display font-semibold text-[19px] leading-tight clamp1">{x.teamName}{x.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
-          <span className="num text-2xl font-semibold text-gold hal">{score === null ? '–' : f1(score)}</span>
+        <div className="flex items-baseline gap-3">
+          <span className={`titlecard text-[26px] w-12 shrink-0 ${x.place === 1 ? 'text-ember' : 'text-mute'}`}>{scored && x.place ? ordinal(x.place) : '–'}</span>
+          <span className="font-display font-semibold text-[19px] leading-tight clamp1 flex-1 min-w-0">{x.teamName}{x.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
+          <span className="num text-2xl font-semibold text-gold hal">{scored ? f1(x.total ?? 0) : '–'}</span>
         </div>
         <ul className="flex flex-col gap-1">
           {x.lineup.length === 0 && <li className="text-xs text-mute">No films in their window this weekend.</li>}
@@ -32,12 +33,17 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
           {(x.bonuses ?? []).map((b, i) => (
             <li key={`b${i}`} className="flex items-center gap-2 text-sm"><span className="marker text-ember text-[14px] flex-1 min-w-0 clamp1">{b.label}</span><span className="num text-xs w-12 text-right text-ember">+{b.points}</span></li>
           ))}
+          {scored && x.rankBonus !== null && (
+            <li className="flex items-center gap-2 text-sm border-t border-line pt-1 mt-1"><span className="label flex-1 min-w-0 clamp1">Ranking bonus · {x.place ? ordinal(x.place) : ''} of {view?.ranking?.length ?? 0}</span><span className="num text-xs w-12 text-right text-gold">+{f1(x.rankBonus)}</span></li>
+          )}
         </ul>
       </div>
     );
   };
+  const scored = !!view && !view.preview;
+  const r1 = (n: number) => (Number.isInteger(n) ? String(n) : f1(n));
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_400px] items-start">
       <section className="card p-3 sm:p-4" aria-labelledby="wk-h">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 id="wk-h" className="titlecard text-[28px]">Week {week}{view ? <span className="label ml-3">{fmtShort(view.weekendStart)}{view.preview ? ' · preview' : view.status === 'provisional' ? ' · provisional' : ''}</span> : null}</h2>
@@ -47,31 +53,27 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
           </div>
         </div>
         {!view ? <p className="text-mute text-sm">Loading the weekend…</p> : (
-          <ul className="flex flex-col gap-3">
-            {view.fixtures.map((f) => (
-              <li key={f.id} className="grid sm:grid-cols-2 border border-line divide-y sm:divide-y-0 sm:divide-x divide-line">
-                {side(f.homeSide, f.homeScore)}{side(f.awaySide, f.awayScore)}
-              </li>
-            ))}
-          </ul>
+          <ol className="flex flex-col border border-line divide-y divide-line">
+            {(view.ranking ?? []).map((x) => <li key={x.teamId}>{side(x, scored)}</li>)}
+          </ol>
         )}
-        <p className="text-xs text-mute mt-3">Every film you own scores in its first four weekends; tentpoles are multiplied. Bonuses add on top.</p>
+        <p className="text-xs text-mute mt-3">Every studio is ranked against the whole league. First earns one point fewer than the number of studios, each place below one less, last 0; ties share. Films score in their first four weekends, tentpoles multiplied, bonuses on top.</p>
       </section>
       <section className="card p-3 sm:p-4" aria-labelledby="table-h">
         <h2 id="table-h" className="titlecard text-[28px] mb-2">The table</h2>
         <table className="w-full text-sm">
-          <thead><tr className="label text-left"><th className="py-1.5 w-6">#</th><th>Studio</th><th className="text-right">W-D-L</th><th className="text-right">Pts</th></tr></thead>
+          <thead><tr className="label text-left"><th className="py-1.5 w-6">#</th><th>Studio</th><th className="text-right" title="Film points and bonuses">Films</th><th className="text-right" title="Weekly ranking bonuses">Rank</th><th className="text-right" title="First-place weekends">1st</th><th className="text-right">Total</th></tr></thead>
           <tbody>
             {(standings?.rows ?? []).map((r) => (
               <tr key={r.teamId} className={`border-t border-line ${r.teamId === meId ? 'text-gold' : ''}`}>
-                <td className="py-2 num">{r.rank}</td><td className="clamp1 max-w-[160px]">{r.teamName}</td>
-                <td className="num text-right">{r.won}-{r.drawn}-{r.lost}</td><td className="num text-right font-semibold">{r.points}</td>
+                <td className="py-2 num">{r.rank}</td><td className="clamp1 max-w-[150px]">{r.teamName}</td>
+                <td className="num text-right">{f1(r.pf)}</td><td className="num text-right">+{r1(r.pd)}</td><td className="num text-right">{r.won}</td><td className="num text-right font-semibold">{f1(r.points)}</td>
               </tr>
             ))}
-            {!standings?.rows.length && <tr><td colSpan={4} className="py-3 text-mute">No weekends scored yet.</td></tr>}
+            {!standings?.rows.length && <tr><td colSpan={6} className="py-3 text-mute">No weekends scored yet.</td></tr>}
           </tbody>
         </table>
-        <p className="text-xs text-mute mt-2">3 for a win, 1 for a draw. Ties split on total points scored.</p>
+        <p className="text-xs text-mute mt-2">Total = film points and bonuses plus ranking bonuses. Ties go to film points, then first places.</p>
       </section>
     </div>
   );

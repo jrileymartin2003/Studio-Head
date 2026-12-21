@@ -21,6 +21,8 @@ export interface MatchSide { teamId: string; teamName: string; lineup: MatchLine
 export interface MatchupView {
   week: number; weekendStart: string; status: string; preview: boolean; format?: 'pickup';
   fixtures: Array<{ id: string; home: string; away: string | null; homeScore: number | null; awayScore: number | null; result: 'H' | 'A' | 'D' | null; status: string; homeSide: MatchSide | null; awaySide: MatchSide | null }>;
+  /** Pool league: every studio this weekend, best first once scored, with its place and ranking bonus. */
+  ranking?: Array<MatchSide & { place: number | null; rankBonus: number | null }>;
 }
 
 export interface SlateFilm {

@@ -4,7 +4,7 @@ import { reviewCutoff, weekendEndsAt, weekendIndex, weekendStartOf } from '../..
 import { autoSub, isLiveMovie, type LineupInput } from '../../lib/lineup';
 import type { BoxOfficeProvider, ProviderMovie, ReviewProvider } from '../../lib/providers';
 import { applyEmphasis, computeWindowScores, resolveConfig, resultFromScores, sumTeamWeek, type RawScore, type ReviewValues, type WeekPoints } from '../../lib/scoring';
-import { computeStandings } from '../../lib/scheduler';
+import { computePoolStandings, computeStandings } from '../../lib/scheduler';
 import {
   resolveRules, type PickupRules, type SquadConfig, type ActiveSlot, type BoxOfficeRow, type Category, type FixtureUpdate, type LineupSnapshotRow, type Matchweek,
   type MovieWeekScore, type ReviewSnapshot, type RosterSlot, type ScoringConfig, type Season, type Team,
@@ -50,7 +50,7 @@ export async function runMondayLock(deps: LockDeps, now: Date = new Date()): Pro
 
       // Standings: recompute from every scored fixture in the season.
       const fixtures = await repo.listScoredFixtures(season.id);
-      const rows = computeStandings(teams, fixtures, config.drawMargin);
+      const rows = rules.format === 'pickup' ? computePoolStandings(teams, fixtures, rules.pickup.bonus.rankScale) : computeStandings(teams, fixtures, config.drawMargin);
       await repo.saveStandings(season.id, rows, fixtures.some((f) => f.status === 'provisional'));
       const all = await repo.listMatchweeks(season.id);
       if (all.length && all.every((m) => m.status === 'final')) await repo.setSeasonStatus(season.id, 'complete');
@@ -232,13 +232,12 @@ async function scorePickupWeek(
   for (const [teamId, w] of weeks) for (const f of w.films) snapshotRows.push({ matchweekId: mw.id, teamId, slot: f.slot, benchOrder: null, originalMovieId: f.movieId, movieId: f.movieId, subbedIn: false });
   await repo.replaceLineupSnapshots(mw.id, snapshotRows);
   const status: 'provisional' | 'final' = d.pendingData ? 'provisional' : 'final';
+  // Pool league: each studio's solo entry holds its weekend score; the ranking bonus is worked out in the standings.
   const updates: FixtureUpdate[] = [];
   for (const f of await repo.listFixtures(mw.id)) {
     const home = weeks.get(f.home)!;
-    if (f.away === null) { updates.push({ id: f.id, homeScore: home.total, awayScore: null, homeBo: home.bo, homeReview: home.review, awayBo: null, awayReview: null, result: null, status }); continue; }
-    const away = weeks.get(f.away)!;
-    const res = resultFromScores(home.total, away.total, c.config.drawMargin);
-    updates.push({ id: f.id, homeScore: home.total, awayScore: away.total, homeBo: home.bo, homeReview: home.review, awayBo: away.bo, awayReview: away.review, result: res.result, status });
+    const away = f.away ? weeks.get(f.away)! : null;
+    updates.push({ id: f.id, homeScore: home.total, awayScore: away?.total ?? null, homeBo: home.bo, homeReview: home.review, awayBo: away?.bo ?? null, awayReview: away?.review ?? null, result: null, status });
   }
   await repo.updateFixtures(updates);
   await repo.setMatchweekStatus(mw.id, status);

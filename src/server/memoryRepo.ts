@@ -242,7 +242,7 @@ export class MemoryRepo implements Repo {
   }
   async listScoredFixtures(seasonId: string) {
     const mws = new Set(this.matchweeks.filter((m) => m.seasonId === seasonId).map((m) => m.id));
-    return this.fixtures.filter((f) => mws.has(f.matchweekId) && f.away !== null && (f.status === 'provisional' || f.status === 'final'));
+    return this.fixtures.filter((f) => mws.has(f.matchweekId) && (f.status === 'provisional' || f.status === 'final'));
   }
   async updateFixtures(rows: FixtureUpdate[]) {
     for (const r of rows) {

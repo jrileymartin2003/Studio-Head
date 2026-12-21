@@ -29,6 +29,7 @@ export async function startSeason(repo: Repo, input: StartSeasonInput): Promise<
     cycles: input.cycles ?? cyclesFor(teams.length),
     seed: input.seed ?? Math.floor(Math.random() * 2_000_000_000),
     weeks: rules.format === 'pickup' ? rules.pickup.seasonWeekends : undefined,
+    pool: rules.format === 'pickup',
   });
   const season = await repo.createSeason(league.id, plan, ROSTER_SIZE);
   await repo.upsertSeasonMovies(input.pool.map((p) => ({ seasonId: season.id, movieId: p.movieId, projOpeningWw: p.projOpeningWw, category: p.category })));

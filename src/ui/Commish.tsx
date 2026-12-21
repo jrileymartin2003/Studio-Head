@@ -168,6 +168,7 @@ export function Commish({ s, leagueId, isDemo, reload, restartDraft }: { s: Leag
           <Field label={`Streak (after ${rules.pickup.bonus.streakAfter} weeks)`}><input className={input} type="number" min={0} max={10} disabled={!can} value={rules.pickup.bonus.streak} onChange={(e) => setBonus({ streak: num(e.target.value, 1) })} /></Field>
           <Field label="Two or more openings"><input className={input} type="number" min={0} max={10} disabled={!can} value={rules.pickup.bonus.openingNight} onChange={(e) => setBonus({ openingNight: num(e.target.value, 1) })} /></Field>
           <Field label="Full slate (every genre)"><input className={input} type="number" min={0} max={50} disabled={!can} value={rules.pickup.bonus.fullSlate} onChange={(e) => setBonus({ fullSlate: num(e.target.value, 5) })} /></Field>
+          <Field label={`Ranking bonus per place (1st = +${(s.teams?.length ?? 2) - 1 > 0 ? ((s.teams?.length ?? 2) - 1) * rules.pickup.bonus.rankScale : 0})`}><select className={input} disabled={!can} value={rules.pickup.bonus.rankScale} onChange={(e) => setBonus({ rankScale: Number(e.target.value) })}>{[0, 0.5, 1, 1.5, 2].map((v) => <option key={v} value={v}>{v === 0 ? 'Off' : `${v} a place`}</option>)}</select></Field>
         </div>
         {need > poolSize && poolSize > 0 && <p role="alert" className="text-sm text-bad sm:col-span-2">{Math.max(teams, size)} studios drafting {roster} tentpoles need {need} films but the pool has {poolSize}.</p>}
       </section>
