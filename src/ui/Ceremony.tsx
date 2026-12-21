@@ -102,15 +102,15 @@ function Envelope({ a, final, meId, members, wasOpened, onOpen }: { a: Award; fi
           <div className={`env-card absolute inset-x-4 top-[14px] h-[168px] z-[2] overflow-hidden border ${joke ? 'border-[#9a7046]/60' : 'border-gold/70'} bg-[#f1e7cf] text-[#1b1610] px-4 py-3 flex flex-col justify-center text-center shadow-[0_8px_30px_rgba(0,0,0,.5)] ${settled ? '' : 'translate-y-[176px]'}`}>
             <span className="env-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-gradient-to-r from-transparent via-[#fff6d6] to-transparent opacity-80" />
             <span aria-hidden="true" className="absolute inset-1.5 border border-[#b99a5e]/50 pointer-events-none" />
-            <p className="relative text-[10px] uppercase tracking-[.24em] text-[#6b5a3c] clamp1">{a.name}</p>
-            <p className="relative text-[10px] uppercase tracking-[.24em] text-[#6b5a3c] mt-1.5">{final ? 'And the winner is' : 'Leading so far'}</p>
+            <p className="relative font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-[#6b5a3c] clamp1">{a.name}</p>
+            <p className="relative font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-[#6b5a3c] mt-1.5">{final ? 'And the winner is' : 'Leading so far'}</p>
             <p className={`env-winner relative font-display font-semibold leading-[1.05] mt-1 text-[clamp(20px,5vw,28px)] line-clamp-2 ${settled ? '' : 'opacity-0'}`} style={{ backgroundImage: joke ? 'linear-gradient(100deg,#5a3f24,#9a7046 45%,#5a3f24)' : 'linear-gradient(100deg,#7a5214,#c58a2e 35%,#e8b85a 50%,#c58a2e 65%,#7a5214)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>{w.label}</p>
             <p className="relative text-[12px] mt-1.5 text-[#4a3f2c] clamp1">{a.kind === 'film' ? `${w.ownerName}${owner ? ` · ${owner}` : ''}` : owner || w.detail}</p>
           </div>
           {/* front pocket of the envelope, a V cut into its top */}
           <div className="absolute inset-x-0 bottom-0 h-[130px] z-[3] pointer-events-none">
             <div className="absolute inset-0 bg-[#d8c7a0]" style={{ clipPath: 'polygon(0 0, 50% 42%, 100% 0, 100% 100%, 0 100%)', backgroundImage: 'linear-gradient(160deg, rgba(255,255,255,.2), transparent 45%), linear-gradient(20deg, rgba(0,0,0,.16), transparent 55%)' }} />
-            <p className="absolute bottom-3 inset-x-0 text-center text-[10px] uppercase tracking-[.3em] text-[#5a4a2c]">{a.kind === 'film' ? 'Film award' : 'Studio award'}</p>
+            <p className="absolute bottom-3 inset-x-0 text-center font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-[#5a4a2c]">{a.kind === 'film' ? 'Film award' : 'Studio award'}</p>
           </div>
           {/* the flap, hinged on the envelope's top edge: points down while sealed, flips up behind the card */}
           <div className={`env-flap absolute inset-x-0 top-[170px] h-[70px] origin-top ${settled ? 'z-0 [transform:rotateX(180deg)]' : 'z-[4]'}`}>
@@ -141,13 +141,13 @@ function Envelope({ a, final, meId, members, wasOpened, onOpen }: { a: Award; fi
         {!open ? (
           <>
             <p className="text-xs text-mute mt-1">{a.blurb}</p>
-            <button type="button" onClick={() => reveal()} className="mt-2 border border-gold/60 px-4 py-1.5 text-[11px] uppercase tracking-[.25em] text-gold hover:bg-gold/10" aria-label={`Open the ${a.name} envelope`}>Open the envelope</button>
+            <button type="button" onClick={() => reveal()} className="mt-2 border border-gold/60 px-4 py-1.5 font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-gold hover:bg-gold/10" aria-label={`Open the ${a.name} envelope`}>Open the envelope</button>
           </>
         ) : (
           <>
             <p className={`text-sm mt-1 ${tone}`}>{w.ownerId === meId ? 'That’s you.' : `${w.ownerName}${owner ? ` · ${owner}` : ''}`}{a.bonus > 0 ? ` · +${a.bonus} bonus points` : ''}</p>
             {a.nominees.length > 1 && <p className="text-xs text-mute mt-1">Also nominated: {a.nominees.slice(1, 3).map((n) => `${n.label} (${n.detail})`).join(' · ')}</p>}
-            <button type="button" onClick={copy} className="mt-2 border border-line px-3 py-1 text-[11px] uppercase tracking-[.2em] hover:border-mute">{copied ? 'Copied' : 'Copy trophy card'}</button>
+            <button type="button" onClick={copy} className="mt-2 border border-line px-3 py-1 font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:border-mute">{copied ? 'Copied' : 'Copy trophy card'}</button>
           </>
         )}
       </div>

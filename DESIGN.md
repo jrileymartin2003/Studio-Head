@@ -34,3 +34,13 @@ The earlier directions (red velvet lobby, late-night glass, the white film magaz
 
 ## Motion
 One ease, `cubic-bezier(.16,1,.3,1)`. Film-leader loader; headlines rise out of a mask; posters wipe in; the awards ceremony opens one envelope at a time (seal, flap, card, trophy). Lenis smooth scroll on pointer devices. Everything stops under `prefers-reduced-motion`.
+
+## Type roles
+
+Each face has one job, so the eye knows where to land:
+
+- **Cormorant Garamond** (display): page titles, section heads, studio names. The opening credits.
+- **Schibsted Grotesk** (text): everything you read: film titles, explanations, form text. 15px body.
+- **Barlow Condensed** (cond): navigation, labels, buttons, and `.stamp` for what needs a look now (deadlines, live states). Always caps, tracked.
+- **IBM Plex Mono** (figure): numbers in tables, money, dates in data (`.num`), and paper objects such as the bid sheet and notebook pages, where it reads as a typewriter.
+- **Permanent Marker**: handwritten notes on paper only, used sparingly.

@@ -106,7 +106,7 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
           <div role="tablist" aria-label="Slots" className="flex flex-wrap gap-1.5">
             {deck.slots.map((x, i) => (
               <button key={x.key} type="button" role="tab" aria-selected={i === slot} onClick={() => setSlot(i)}
-                className={`px-2.5 py-2 text-[11px] uppercase tracking-[.18em] border ${i === slot ? 'bg-gold text-bg border-gold' : picks[x.key] ? 'border-line text-ink' : 'border-line text-mute'}`}>
+                className={`px-2.5 py-2 font-cond text-[13px] font-semibold uppercase tracking-[.14em] border ${i === slot ? 'bg-gold text-bg border-gold' : picks[x.key] ? 'border-line text-ink' : 'border-line text-mute'}`}>
                 {x.label}{picks[x.key] ? ' ✓' : ''}
               </button>
             ))}
@@ -125,7 +125,7 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
                   className="relative text-left p-4 pt-3 min-h-[200px] flex flex-col gap-2 bg-[#efe8d4] text-[#1b1712] shadow-[0_6px_16px_rgba(0,0,0,.45)] transition-transform duration-200 enabled:hover:-translate-y-1 disabled:cursor-default"
                   style={{ transform: `rotate(${[-1.1, 0.6, -0.4][i]}deg)` }}>
                   <span aria-hidden="true" className="absolute inset-x-0 top-9 h-px bg-[#b8322a]/70" />
-                  <span className="text-[10px] uppercase tracking-[.28em] text-[#6b5a3c]">{s.label} · card {i + 1}</span>
+                  <span className="font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-[#6b5a3c]">{s.label} · card {i + 1}</span>
                   <span className="font-display font-semibold text-[24px] leading-[1.05] mt-2">{c.label}</span>
                   {c.known && <span className="text-[12px] leading-snug text-[#3d342a] italic">{c.known}</span>}
                   {(!c.known || rules.showTags) && c.sub && <span className="text-[13px] leading-snug text-[#3d342a]">{c.sub}</span>}
@@ -190,7 +190,7 @@ function Room({ level, seed, today, onPractice, onDaily }: { level: Level; seed:
                     <li key={l.why} className="flex justify-between gap-3 py-2 border-b border-line text-sm"><span>{l.why}</span><span className={`num whitespace-nowrap ${l.amt > 0 ? 'text-good' : 'text-bad'}`}>{l.amt > 0 ? '+' : '−'}${Math.abs(l.amt)}M</span></li>
                   ))}
                 </ul>
-                <button type="button" onClick={() => setShowBest((v) => !v)} className="mt-4 px-4 py-2.5 text-[12px] uppercase tracking-[.25em] border border-[#e8c477] text-[#e8c477]">{showBest ? 'Hide the perfect cut' : 'Show the perfect cut'}</button>
+                <button type="button" onClick={() => setShowBest((v) => !v)} className="mt-4 px-4 py-2.5 font-cond text-[13px] font-semibold uppercase tracking-[.14em] border border-[#e8c477] text-[#e8c477]">{showBest ? 'Hide the perfect cut' : 'Show the perfect cut'}</button>
                 {showBest && (
                   <div className="mt-3 border border-[#e8c477] bg-[#e8c477]/5 p-4">
                     <p className="label !text-[#e8c477]">The perfect cut · ${best.gross}M · {best.critics}% critics · ${best.spent}M spent</p>

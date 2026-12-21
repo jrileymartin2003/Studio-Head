@@ -64,7 +64,7 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
             <p className="font-display font-semibold text-[clamp(26px,3.4vw,40px)] leading-[1.1]">
               Week {v.week.number}. Bids lock <span className="text-[#e0705f]">{when(v.week.locksAt)}</span>.{v.budget ? <> You have <span className="text-gold num">${left}M</span> left.</> : null}
             </p>
-            <p className="aside">One film a week, bid blind, highest bid takes it. {until(v.week.locksAt)} to go.</p>
+            <p className="aside">One film a week, bid blind, highest bid takes it. <span className="stamp not-italic text-[16px] ml-1 whitespace-nowrap">{until(v.week.locksAt)} to go</span></p>
             {v.budget && (
               <div className="max-w-[520px]">
                 <div className="h-px bg-line relative"><div className="absolute inset-y-[-1px] left-0 bg-gold" style={{ width: `${Math.max(0, (left / v.budget.total) * 100)}%` }} /></div>
@@ -151,7 +151,7 @@ export function Pickup({ leagueId, refreshKey, onChange }: { leagueId: string; r
             </ol>
             <p className={`text-xs mt-3 ${over ? 'text-[#a3241c] font-semibold' : ''}`}>Total ${total}M of ${left}M left{over ? ': lower a bid' : ''}</p>
             <button type="button" disabled={busy || over || (!dirty && sheet.length === v.myBids.length)} onClick={() => act({ action: 'bid', bids: sheet })}
-              className={`press mt-3 w-full py-3.5 text-[12px] uppercase tracking-[.3em] disabled:opacity-60 ${sealed ? 'bg-[#2f5a52] text-[#f4eedc]' : 'bg-[#1d1b16] text-[#e6e1d1]'}`}>
+              className={`press mt-3 w-full py-3.5 font-cond text-[13px] font-semibold uppercase tracking-[.14em] disabled:opacity-60 ${sealed ? 'bg-[#2f5a52] text-[#f4eedc]' : 'bg-[#1d1b16] text-[#e6e1d1]'}`}>
               {sealed ? 'Bids sealed ✓' : sheet.length === 0 && v.myBids.length ? 'Withdraw my bids' : 'Seal my bids'}
             </button>
             {sealed && <p className="text-xs mt-2">You can change them until the lock.</p>}
@@ -206,7 +206,7 @@ function Discography({ films, rules, cuts, busy, onCut }: { films: DiscographyFi
             <span className={`label !text-[10px] ${f.origin === 'drafted' ? '!text-gold' : ''}`}>{f.origin === 'drafted' ? `Tentpole · ${rules.tentpoleMultiplier}×` : f.bid === 0 ? `Wk ${(f.pickupWeek ?? 0) + 1} · free add` : `Wk ${(f.pickupWeek ?? 0) + 1} · $${f.bid}M`}</span>
             <span className={`font-display font-semibold text-[14px] leading-tight ${f.cut ? 'line-through' : ''}`}>{f.title}</span>
             <span className="text-[11px] text-mute">{f.releaseDate ? `Opens ${fmtShort(f.releaseDate)}` : 'Date TBC'}</span>
-            {f.canCut && <button type="button" disabled={busy} onClick={() => onCut(f)} className="self-start text-[11px] uppercase tracking-[.2em] text-mute hover:text-ember underline underline-offset-2">Cut</button>}
+            {f.canCut && <button type="button" disabled={busy} onClick={() => onCut(f)} className="self-start font-cond text-[13px] font-semibold uppercase tracking-[.14em] text-mute hover:text-ember underline underline-offset-2">Cut</button>}
           </li>
         ))}
       </ul>

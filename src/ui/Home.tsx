@@ -76,10 +76,10 @@ function useDevelop(count: number) {
 }
 
 const Primary = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
-  <button type="button" onClick={onClick} className="press bg-gold text-[color:var(--on-gold)] px-6 py-4 text-[12px] uppercase tracking-[.32em] hover:brightness-110 transition-[filter]">{children}</button>
+  <button type="button" onClick={onClick} className="press bg-gold text-[color:var(--on-gold)] px-6 py-4 font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:brightness-110 transition-[filter]">{children}</button>
 );
 const Secondary = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
-  <button type="button" onClick={onClick} className="press border border-[#6d6a62] px-6 py-[15px] text-[12px] uppercase tracking-[.32em] hover:border-ink transition-colors">{children}</button>
+  <button type="button" onClick={onClick} className="press border border-[#6d6a62] px-6 py-[15px] font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:border-ink transition-colors">{children}</button>
 );
 const GAMES = ['Six Degrees', 'Guess Who', 'Box Office Blackjack', 'Deep Cut', 'Poster Zoom', 'Writers Room'];
 /** Same names as the masthead inside the app. */
@@ -113,14 +113,14 @@ export function Home({ go }: { go: (r: Route) => void }) {
       <header style={{ viewTransitionName: 'masthead' }} className="sticky top-0 z-30 bg-bg/90 backdrop-blur-md border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-16 flex items-center justify-between gap-4">
           <Wordmark className="text-[16px] sm:text-[20px]" />
-          <nav className="hidden md:flex items-center gap-1 text-[12px] uppercase tracking-[.26em]" aria-label="Sections">
+          <nav className="hidden md:flex items-center gap-1 font-cond text-[13px] font-semibold uppercase tracking-[.14em]" aria-label="Sections">
             {NAV.map(([r, l]) => <button key={r} type="button" onClick={() => go(r)} className="px-3 py-2 uppercase hover:text-gold transition-colors">{l}</button>)}
           </nav>
           <div className="flex items-center gap-1">
             {auth.configured && auth.ready && (auth.user
-              ? <button type="button" onClick={() => { auth.signOut(); }} className="px-3 py-2 text-[12px] uppercase tracking-[.26em] hover:text-gold">Sign out</button>
-              : <button type="button" onClick={() => go('signin')} className="px-3 py-2 text-[12px] uppercase tracking-[.26em] hover:text-gold">Sign in</button>)}
-            <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-expanded={menu} className="md:hidden -mr-2 h-11 px-2 inline-flex items-center gap-2 text-[12px] uppercase tracking-[.26em] hover:text-gold">
+              ? <button type="button" onClick={() => { auth.signOut(); }} className="px-3 py-2 font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:text-gold">Sign out</button>
+              : <button type="button" onClick={() => go('signin')} className="px-3 py-2 font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:text-gold">Sign in</button>)}
+            <button type="button" onClick={() => setMenu(true)} aria-haspopup="dialog" aria-expanded={menu} className="md:hidden -mr-2 h-11 px-2 inline-flex items-center gap-2 font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:text-gold">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" /></svg>Menu
             </button>
           </div>
@@ -204,19 +204,19 @@ export function Home({ go }: { go: (r: Route) => void }) {
             <p className="label">Cinema club</p>
             <h2 className="font-display font-semibold text-[clamp(34px,3.6vw,46px)] leading-[1.05]">Every film you’ve seen, written down.</h2>
             <p className="marker text-[19px] text-[#5a1a12]">diary · watchlist · top 10 · your year in film</p>
-            <div className="flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className="press bg-[#1d1b16] text-[#e6e1d1] px-6 py-4 text-[12px] uppercase tracking-[.3em]">Open the diary</button><button type="button" onClick={() => go('discover')} className="press border border-[#1d1b16] px-6 py-[15px] text-[12px] uppercase tracking-[.3em]">Discover</button></div>
+            <div className="flex flex-wrap gap-3"><button type="button" onClick={() => go('diary')} className="press bg-[#1d1b16] text-[#e6e1d1] px-6 py-4 font-cond text-[13px] font-semibold uppercase tracking-[.14em]">Open the diary</button><button type="button" onClick={() => go('discover')} className="press border border-[#1d1b16] px-6 py-[15px] font-cond text-[13px] font-semibold uppercase tracking-[.14em]">Discover</button></div>
             <svg aria-hidden="true" viewBox="0 0 60 80" className="absolute right-9 bottom-5 w-[54px] h-[72px] opacity-[.22] rotate-[18deg]"><g fill="none" stroke="#3a2a1e" strokeWidth="1.4"><ellipse cx="30" cy="40" rx="6" ry="9" /><ellipse cx="30" cy="40" rx="11" ry="16" /><ellipse cx="30" cy="41" rx="16" ry="23" /><ellipse cx="30" cy="42" rx="21" ry="30" /><ellipse cx="30" cy="43" rx="26" ry="36" /></g></svg>
           </div>
           <div className="band-night border relative flex-[1_1_480px] min-w-0 px-8 py-10 sm:px-11 flex flex-col gap-4">
             <p className="label">Daily Matinee</p>
             <h2 className="titlecard !normal-case !tracking-[.04em] text-[clamp(34px,3.6vw,46px)] !leading-[1.05]">Six games. A new print every morning.</h2>
             <p className="text-[13px] text-mute">{GAMES.join(', ')}. Easy, Medium or Cinephile.</p>
-            <div><button type="button" onClick={() => go('matinee')} className="press border border-gold text-gold px-6 py-[15px] text-[12px] uppercase tracking-[.3em] hover:bg-gold hover:text-[color:var(--on-gold)] transition-colors">Play</button></div>
+            <div><button type="button" onClick={() => go('matinee')} className="press border border-gold text-gold px-6 py-[15px] font-cond text-[13px] font-semibold uppercase tracking-[.14em] hover:bg-gold hover:text-[color:var(--on-gold)] transition-colors">Play</button></div>
           </div>
         </section>
 
         <footer className="max-w-[1360px] w-full mx-auto px-4 sm:px-8 flex flex-col items-center gap-3 text-center">
-          <button type="button" onClick={() => setBox((b) => !b)} aria-expanded={box} className="press inline-flex items-center gap-3 border border-[#4a3a24] text-[#c9a878] px-5 py-3.5 text-[12px] uppercase tracking-[.3em]">
+          <button type="button" onClick={() => setBox((b) => !b)} aria-expanded={box} className="press inline-flex items-center gap-3 border border-[#4a3a24] text-[#c9a878] px-5 py-3.5 font-cond text-[13px] font-semibold uppercase tracking-[.14em]">
             <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d="M3 8l9-4 9 4-9 4-9-4z" /><path d="M3 8v9l9 4 9-4V8" /><path d="M12 12v9" /></svg>What’s in the box?
           </button>
           {box && <p className="marker text-[19px] text-ember animate-rise">{pick[0]}, {pick[2]}. Draft it if you dare. <button type="button" onClick={() => go('draft')} className="underline">Open the draft</button></p>}

@@ -14,7 +14,10 @@
   --rule: #e6e1d1; --oxblood: #8a2c22; --teal: #3c766c; --slate: #2a3448;
   --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
   --display: 'Cormorant Garamond', Georgia, serif;
-  --text: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  /* Four voices, one job each: credits (display), the case notes you read (text),
+     the stamp that wants your attention (cond), and the figures (figure). */
+  --text: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif;
   --figure: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
   --marker: 'Permanent Marker', cursive;
   --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -22,7 +25,7 @@
 }
 html { background-color: var(--bg); scrollbar-color: #3a3b33 var(--bg); }
 body {
-  margin: 0; color: var(--ink); background: var(--bg); font-family: var(--text); font-size: 14px; line-height: 1.6;
+  margin: 0; color: var(--ink); background: var(--bg); font-family: var(--text); font-size: 15px; line-height: 1.6; letter-spacing: .005em;
   -webkit-font-smoothing: antialiased;
 }
 /* The grade over everything: a warm-to-teal split tone and a soft vignette, then moving grain. */
@@ -41,9 +44,12 @@ button, select, input { font: inherit; color: inherit; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; }
 button:active:not(:disabled) { scale: .97; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.num { font-family: var(--figure); font-variant-numeric: tabular-nums; }
+.num { font-family: var(--figure); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.font-cond { font-family: var(--cond); }
+/* The stamp: condensed caps for what needs a look now (deadlines, live, your row, a call to act). */
+.stamp { font-family: var(--cond); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--ember); }
 /* Labels read like edge codes printed along the film. */
-.label { font-family: var(--text); font-size: 11px; line-height: 14px; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; color: var(--mute); }
+.label { font-family: var(--cond); font-size: 13px; line-height: 16px; letter-spacing: .12em; text-transform: uppercase; font-weight: 500; color: var(--mute); }
 /* Secondary lines read like a script note, not an edge code. */
 .aside { font-family: var(--display); font-style: italic; font-size: 17px; line-height: 1.4; color: var(--mute); letter-spacing: 0; text-transform: none; }
 .clamp1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -87,7 +93,7 @@ button:active:not(:disabled) { scale: .97; }
 .hd { font-family: var(--display); font-weight: 600 !important; line-height: 1; letter-spacing: .01em; text-wrap: balance; }
 .hd em { font-style: italic; color: var(--gold); }
 .titlecard { font-family: var(--display); font-weight: 500 !important; text-transform: uppercase; letter-spacing: .1em; line-height: .95; text-wrap: balance; text-shadow: 0 0 1px rgba(255,90,50,.55), 0 0 18px rgba(255,80,40,.18); }
-.eyebrow { font-family: var(--text); font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: .3em; text-transform: uppercase; color: var(--mute); }
+.eyebrow { font-family: var(--cond); font-size: 14px; line-height: 1.4; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--mute); }
 .accent-gold, .accent-ember, .accent-imax { font-style: normal; }
 .accent-gold { color: var(--gold); } .accent-ember { color: var(--ember); } .accent-imax { color: var(--imax); }
 .standfirst { font-family: var(--display); font-style: italic; font-weight: 500; letter-spacing: 0; line-height: 1.35; text-wrap: pretty; }
@@ -114,7 +120,7 @@ button:active:not(:disabled) { scale: .97; }
 }
 .band-cream {
   --panel: #d6cfb2; --panel2: #c7bf9f; --line: #a29b80; --ink: #1d1b16; --mute: #57513f; --gold: #8a4f14; --on-gold: #f4eedc; --imax: #2f5a52; --ember: #a3241c; --up: #2f6b3c; --down: #a3241c; --rule: #1d1b16;
-  color: var(--ink); border: 1px solid #8d8670;
+  color: var(--ink); border: 1px solid #8d8670; font-family: var(--figure); font-size: 14px;
   background: linear-gradient(90deg, transparent 0 46px, rgba(184,50,42,.5) 46px 48px, transparent 48px), repeating-linear-gradient(transparent 0 31px, rgba(80,110,125,.38) 31px 32px), #d6cfb2;
 }
 .band-night { --panel: #14211e; --panel2: #1b2b27; --line: rgba(230,225,209,.18); --ink: #ede8d8; --mute: #b3c0b8; background: radial-gradient(60% 80% at 25% 15%, rgba(60,118,108,.6), transparent 70%), radial-gradient(50% 70% at 100% 100%, rgba(70,90,130,.35), transparent 70%), #10130f; color: var(--ink); border-color: var(--line) !important; }

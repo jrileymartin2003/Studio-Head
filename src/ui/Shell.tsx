@@ -67,7 +67,7 @@ function Dropdown({ label, active, items, route, go, off, align = 'left', panel,
   return (
     <div ref={ref} className="relative" onPointerEnter={(e) => e.pointerType === 'mouse' && hover(true)} onPointerLeave={(e) => e.pointerType === 'mouse' && hover(false)}>
       <button type="button" aria-haspopup="true" aria-expanded={open} onClick={(e) => { const mouse = (e.nativeEvent as PointerEvent).pointerType === 'mouse'; setOpen((o) => (mouse ? true : !o)); }}
-        className={`px-3 py-2 text-[12px] uppercase tracking-[.26em] inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink hover:text-gold'}`}>
+        className={`px-3 py-2 font-cond text-[15px] font-semibold uppercase tracking-[.16em] inline-flex items-center gap-1.5 transition-colors ${active ? 'nav-on' : 'text-ink hover:text-gold'}`}>
         {label}<svg viewBox="0 0 12 12" className={`size-3 transition-transform duration-300 ${open ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" /></svg>
       </button>
       {open && (
@@ -113,7 +113,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
             <Dropdown label="The Studio" active={isStudio(route)} items={STUDIO_NAV} route={route} go={go} off={off} />
             <Dropdown label="Cinema club" active={CLUB_NAV.some((n) => n.id === route)} items={CLUB_NAV} route={route} go={go} off={off} />
             <button type="button" onClick={() => go('matinee')} aria-current={route === 'matinee' ? 'page' : undefined}
-              className={`px-3 py-2 text-[12px] uppercase tracking-[.26em] transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink hover:text-gold'}`}>Daily Matinee</button>
+              className={`px-3 py-2 font-cond text-[15px] font-semibold uppercase tracking-[.16em] transition-colors ${route === 'matinee' ? 'nav-on' : 'text-ink hover:text-gold'}`}>Daily Matinee</button>
           </nav>
           <div className="flex items-center gap-1 justify-self-end">
             {(sidebarTop || sidebarBottom) && (
@@ -121,7 +121,7 @@ export function Shell({ route, go, disabled = [], title, mobileInfo, sidebarTop,
                 <div className="flex flex-col gap-4 w-[300px]">{sidebarTop}{sidebarBottom}</div>
               </Dropdown>
             )}
-            {accountBtn('px-3 py-2 text-[12px] uppercase tracking-[.26em] text-ink hover:text-gold transition-colors')}
+            {accountBtn('px-3 py-2 font-cond text-[15px] font-semibold uppercase tracking-[.16em] text-ink hover:text-gold transition-colors')}
             <button type="button" onClick={() => go('profile')} aria-current={route === 'profile' ? 'page' : undefined} aria-label={profile ? `Your profile, @${profile.username}` : 'Create your profile'}
               className="ml-2 flex items-center gap-2.5 pl-1 pr-1 py-1 group">
               <span className="text-right hidden xl:block"><span className="block text-sm font-medium leading-tight clamp1 group-hover:text-gold transition-colors">{who.name}</span><span className="block text-[11px] text-mute clamp1">{who.sub}</span></span>
