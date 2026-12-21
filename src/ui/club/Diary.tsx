@@ -6,6 +6,7 @@ import { applyFilters, NO_FILTERS, type Filters } from '../../lib/clubFilters';
 import { Btn, Poster } from '../Atoms';
 import { FilterBar } from './FilterBar';
 import { ImportPanel } from './ImportPanel';
+import { MysteryBox } from './MysteryBox';
 import { StarText } from './Stars';
 import type { Diary as DiaryApi } from './useDiary';
 import type { WatchApi } from './useWatchlist';
@@ -122,6 +123,8 @@ export function Diary({ diary, watch, openLog }: { diary: DiaryApi; watch: Watch
           <div key={l} className="card px-3 py-2.5 min-w-0"><p className="label">{l}</p><p className="num text-lg font-semibold mt-0.5 clamp1">{v}</p></div>
         ))}
       </section>
+
+      <MysteryBox entries={diary.entries} watch={watch} openLog={openLog} />
 
       <ImportPanel diary={diary} watch={watch} />
 

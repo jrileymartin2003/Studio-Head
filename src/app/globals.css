@@ -133,6 +133,7 @@ button:active:not(:disabled) { scale: .97; }
 .slip { animation: slip 7s cubic-bezier(.7, 0, .3, 1) infinite; }
 @keyframes slip { 0%, 94% { top: -40px; } 100% { top: 105%; } }
 .swing { transform-origin: 50% 92%; animation: swing 1s ease-in-out infinite alternate; }
+@keyframes shake { 0% { transform: translate(-1.5px, 1px) rotate(-3deg); } 50% { transform: translate(1.5px, -1px) rotate(3deg); } }
 @keyframes swing { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
 
 /* Loading strip (old reel), kept for any screen that still uses it. */
