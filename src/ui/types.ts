@@ -39,6 +39,10 @@ export interface PickupFilm {
   projOpeningWw: number | null; studio: string | null; releaseStatus: string;
 }
 export interface DiscographyFilm extends PickupFilm { origin: 'drafted' | 'pickup'; bid: number | null; pickupWeek: number | null; cut: boolean; canCut: boolean }
+export interface StudioDiscography {
+  teamId: string; teamName: string; mine: boolean; budget: { total: number; left: number }; cuts: { used: number; allowed: number }; tentpoleMultiplier: number;
+  films: Array<DiscographyFilm & { multiplier: number; points: number; weeksScored: number }>;
+}
 export interface PickupView {
   rules: import('../lib/types').PickupRules; seasonStatus: string;
   week: { idx: number; number: number; weekendStart: string; locksAt: string } | null; totalWeeks: number;

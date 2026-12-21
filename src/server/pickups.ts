@@ -1,7 +1,8 @@
 // The weekly pickup in a pickup league: blind bids that lock on Thursday, free adds until Friday evening, and cuts before a film opens.
 // Bids and cuts are roster transactions (kind 'pickup' and 'cut'). Bids resolve lazily: the first read or job after a week's lock
 // settles it, so no extra scheduled job is needed. Every step is safe to repeat.
-import { lineupLockAt, openingWeekendStart } from '../lib/calendar';
+import { lineupLockAt, openingWeekendStart, weekendStartOf } from '../lib/calendar';
+import { applyEmphasis, resolveConfig } from '../lib/scoring';
 import { budgetLeft, inWindow, resolveBids, streakAt, type Bid } from '../lib/pickups';
 import { resolveRules, type Matchweek, type Movie, type RosterSlot, type Season, type Transaction } from '../lib/types';
 import { HttpError } from './errors';
@@ -232,4 +233,64 @@ export async function botBids(repo: Repo, leagueId: string, botUserIds: readonly
     }
     if (bids.length) await placeBids(repo, uid, leagueId, { bids }, now);
   }
+}
+
+/**
+ * Any studio's discography, for every member of the league to look at: each film, how it arrived (drafted tentpole or a
+ * pickup and its winning bid), any cuts, and the points it has scored so far (tentpoles multiplied). Bids are public anyway.
+ */
+export async function getStudioDiscography(repo: Repo, userId: string, leagueId: string, teamId: string, now: Date) {
+  await resolvePickups(repo, leagueId, now);
+  const { league, rules, season } = await load(repo, leagueId);
+  if (!isPickupLeague(rules)) throw new HttpError(409, 'this league does not use weekly pickups');
+  if (!season) throw new HttpError(404, 'no season');
+  const teams = await repo.listTeams(leagueId);
+  if (!teams.some((t) => t.userId === userId)) throw new HttpError(403, 'you are not in this league');
+  const team = teams.find((t) => t.id === teamId);
+  if (!team) throw new HttpError(404, 'no such studio in this league');
+  const [pool, slots, txs, picks] = await Promise.all([repo.listSeasonMovies(season.id), repo.listRosterSlots(season.id, team.id), repo.listTransactions(season.id), repo.listPicks(season.id)]);
+  const movies = new Map((await repo.getMovies(pool.map((p) => p.movieId))).map((m) => [m.id, m]));
+  const poolById = new Map(pool.map((p) => [p.movieId, p]));
+  const drafted = new Set(picks.filter((p) => p.teamId === team.id).map((p) => p.movieId));
+  const money = moneyFor(team.id, txs, movies, rules);
+  const config = resolveConfig(league.scoringConfig);
+  const scoreOf = async (id: string) => {
+    const m = movies.get(id);
+    if (!m?.releaseDate) return { points: 0, weeks: 0 };
+    let points = 0, weeks = 0;
+    for (let k = 1; k <= config.windowWeekends; k++) {
+      const raw = (await repo.listMovieWeekScores(weekendStartOf(m.releaseDate, k))).find((x) => x.movieId === id);
+      if (!raw) continue;
+      points += applyEmphasis(raw, config.emphasis, config).total; weeks++;
+    }
+    return { points, weeks };
+  };
+  const film = (id: string) => {
+    const m = movies.get(id);
+    const p = poolById.get(id);
+    return m ? { movieId: id, title: m.title, posterPath: m.posterPath, releaseDate: m.releaseDate, category: p?.category ?? m.category, projOpeningWw: p?.projOpeningWw ?? null, studio: m.studio, releaseStatus: m.releaseStatus } : null;
+  };
+  const films = [];
+  for (const s of slots) {
+    const f = film(s.movieId);
+    if (!f) continue;
+    const tentpole = drafted.has(s.movieId);
+    const win = money.wonBids.find((b) => b.movieId === s.movieId);
+    const sc = await scoreOf(s.movieId);
+    const mult = tentpole ? rules.pickup.tentpoleMultiplier : 1;
+    films.push({ ...f, origin: tentpole ? 'drafted' as const : 'pickup' as const, bid: win?.amount ?? null, pickupWeek: win?.weekIdx ?? null, cut: false, canCut: false,
+      multiplier: mult, points: Math.round(sc.points * mult * 100) / 100, weeksScored: sc.weeks });
+  }
+  for (const c of money.cuts) {
+    const f = film(c.movieOutId);
+    if (f) films.push({ ...f, origin: c.rank === 1 ? 'drafted' as const : 'pickup' as const, bid: null, pickupWeek: null, cut: true, canCut: false, multiplier: 1, points: 0, weeksScored: 0 });
+  }
+  films.sort((a, b) => (a.releaseDate ?? '9').localeCompare(b.releaseDate ?? '9'));
+  return {
+    teamId: team.id, teamName: team.name, mine: team.userId === userId,
+    budget: { total: rules.pickup.budget, left: money.left },
+    cuts: { used: money.cuts.length, allowed: rules.pickup.cutsPerSeason },
+    tentpoleMultiplier: rules.pickup.tentpoleMultiplier,
+    films,
+  };
 }

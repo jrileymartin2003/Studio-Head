@@ -1,11 +1,17 @@
 'use client';
+import { useState } from 'react';
 import { Poster } from './Atoms';
+import { StudioDiscography } from './StudioDiscography';
 import { f1, fmtShort } from './format';
 import type { LeagueState, MatchSide, MatchupView, StandingsView } from './types';
 
 /** Pool league: one weekend ranked across the whole league (films, bonuses, ranking bonus) beside the season table of total points. */
 export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueState; standings: StandingsView | null; view: MatchupView | null; week: number; setWeek: (w: number) => void }) {
   const total = s.matchweeks?.length ?? 0;
+  const [openTeam, setOpenTeam] = useState<string | null>(null);
+  const studioLink = (id: string, name: string | undefined, cls = '') => (
+    <button type="button" onClick={() => setOpenTeam(id)} className={`text-left underline decoration-line underline-offset-4 hover:decoration-gold ${cls}`} title="See this studio's discography">{name}</button>
+  );
   const meId = s.me?.id ?? null;
   const movie = (id: string | null) => (id ? s.pool?.find((p) => p.movieId === id)?.movie ?? null : null);
   const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 >= 11 && n % 100 <= 13 ? 0 : Math.min(n % 10, 4) % 4] ?? 'th'}`;
@@ -14,7 +20,7 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
       <div className={`flex flex-col gap-2 p-3 min-w-0 ${x.teamId === meId ? 'bg-gold/[.06]' : ''}`}>
         <div className="flex items-baseline gap-3">
           <span className={`titlecard text-[26px] w-12 shrink-0 ${x.place === 1 ? 'text-ember' : 'text-mute'}`}>{scored && x.place ? ordinal(x.place) : '–'}</span>
-          <span className="font-display font-semibold text-[19px] leading-tight clamp1 flex-1 min-w-0">{x.teamName}{x.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
+          <span className="font-display font-semibold text-[19px] leading-tight clamp1 flex-1 min-w-0">{studioLink(x.teamId, x.teamName)}{x.teamId === meId && <span className="label !text-gold"> · you</span>}</span>
           <span className="num text-2xl font-semibold text-gold hal">{scored ? f1(x.total ?? 0) : '–'}</span>
         </div>
         <ul className="flex flex-col gap-1">
@@ -66,15 +72,16 @@ export function WeekBoard({ s, standings, view, week, setWeek }: { s: LeagueStat
           <tbody>
             {(standings?.rows ?? []).map((r) => (
               <tr key={r.teamId} className={`border-t border-line ${r.teamId === meId ? 'text-gold' : ''}`}>
-                <td className="py-2 num">{r.rank}</td><td className="clamp1 max-w-[150px]">{r.teamName}</td>
+                <td className="py-2 num">{r.rank}</td><td className="clamp1 max-w-[150px]">{studioLink(r.teamId, r.teamName)}</td>
                 <td className="num text-right">{f1(r.pf)}</td><td className="num text-right">+{r1(r.pd)}</td><td className="num text-right">{r.won}</td><td className="num text-right font-semibold">{f1(r.points)}</td>
               </tr>
             ))}
             {!standings?.rows.length && <tr><td colSpan={6} className="py-3 text-mute">No weekends scored yet.</td></tr>}
           </tbody>
         </table>
-        <p className="text-xs text-mute mt-2">Total = film points and bonuses plus ranking bonuses. Ties go to film points, then first places.</p>
+        <p className="text-xs text-mute mt-2">Total = film points and bonuses plus ranking bonuses. Ties go to film points, then first places. Tap a studio to see its discography.</p>
       </section>
+      {openTeam && <StudioDiscography leagueId={s.league.id} teamId={openTeam} onClose={() => setOpenTeam(null)} />}
     </div>
   );
 }

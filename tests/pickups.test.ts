@@ -5,7 +5,7 @@ import { DEFAULT_PICKUP } from '../src/lib/types';
 import { computePoolStandings, rankBonuses } from '../src/lib/scheduler';
 import { getLeagueState, getMatchupView, getStandingsView, updateLeagueSettings } from '../src/server/actions';
 import { DEV_USER, devBotStep, devNow, devSimWeek, resetDevWorld } from '../src/server/dev';
-import { cutFilm, freeAdd, getPickupView, placeBids } from '../src/server/pickups';
+import { cutFilm, freeAdd, getPickupView, getStudioDiscography, placeBids } from '../src/server/pickups';
 import { HttpError } from '../src/server/errors';
 
 const bid = (id: string, teamId: string, movieId: string, rank: number, amount: number, at = '2026-12-01T00:00:00Z'): Bid => ({ id, teamId, movieId, rank, amount, createdAt: at });
@@ -183,4 +183,24 @@ test('ranking bonus: first earns studios minus 1, last 0, ties share, a scoreles
   );
   // tied on 22 total each (21+1 vs 21+1): film points level too, then first places level, then join order
   assert.deepEqual(rows.map((x) => [x.teamId, x.points, x.pf, x.pd, x.won]), [['a', 22, 21, 1, 1], ['b', 22, 21, 1, 1]]);
+});
+
+test('any league member can open any studio’s discography; outsiders cannot', async () => {
+  const w = await draftedPickupWorld();
+  for (let i = 0; i < 3; i++) await devSimWeek();
+  const s = await getLeagueState(w.repo, DEV_USER, w.leagueId);
+  const rival = s.teams.find((t) => t.userId !== DEV_USER)!;
+  const now = await devNow();
+  const d = await getStudioDiscography(w.repo, DEV_USER, w.leagueId, rival.id, now);
+  assert.equal(d.teamName, rival.name);
+  assert.equal(d.mine, false);
+  assert.equal(d.films.filter((f) => f.origin === 'drafted').length, 4);
+  assert.ok(d.films.every((f) => f.canCut === false));
+  // points shown per film add up to the studio's film points in the table, less bonuses
+  const st = await getStandingsView(w.repo, w.leagueId);
+  const row = st.rows.find((r) => r.teamId === rival.id)!;
+  const filmPts = d.films.reduce((a, f) => a + f.points, 0);
+  assert.ok(filmPts <= row.pf + 0.1, `films ${filmPts} vs table ${row.pf}`);
+  await assert.rejects(getStudioDiscography(w.repo, 'someone-else', w.leagueId, rival.id, now), (e: unknown) => e instanceof HttpError && e.status === 403);
+  await assert.rejects(getStudioDiscography(w.repo, DEV_USER, w.leagueId, 'nope', now), (e: unknown) => e instanceof HttpError && e.status === 404);
 });
