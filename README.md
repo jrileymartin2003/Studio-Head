@@ -3,6 +3,8 @@
 Fantasy movie league: draft upcoming releases, score them head-to-head each weekend, soccer-style league table.
 Next.js 15 (App Router) + Supabase Postgres + Vercel Cron + Tailwind. Domain logic is pure TypeScript behind an injectable `Repo`, so the whole engine runs and tests without a database.
 
+New leagues use the weekly-pickup format: a short draft of tentpoles, then one blind bid each week (`src/lib/pickups.ts`). Leagues created before it keep the "classic" genre-squad format, so sections below about squads, lineups and lineup locks apply to those.
+
 ## Run it on your computer (no accounts needed)
 1. Install Node.js 20 or newer (nodejs.org, LTS).
 2. In this folder run `npm install`, then `npm run dev`.
@@ -19,13 +21,13 @@ The look and layout rules are in `DESIGN.md`. `npm test` runs the test suite. `n
 - Trailer playback and richer movie detail panels from the earlier prototype.
 
 ## Going live
-Step-by-step in **GO-LIVE.md**. In short: create a Supabase project and run migrations `0001` to `0005`, turn on custom SMTP for sign-in emails, set the environment variables from `.env.example` on the host, schedule the cron jobs (`.github/workflows/cron.yml` does it for free), and set `ADMIN_USER_IDS` so only you can enter shared box-office results.
+Step-by-step in **GO-LIVE.md**. In short: create a Supabase project and run every file in `supabase/migrations/` in order, turn on custom SMTP for sign-in emails, set the environment variables from `.env.example` on the host, schedule the cron jobs (`.github/workflows/cron.yml` does it for free), and set `ADMIN_USER_IDS` so only you can enter shared box-office results.
 
 With `SUPABASE_URL` set the shared demo league is gone: visitors sign in (email link, password, or Google), name their studio, create or join leagues by invite link, and the commissioner starts the draft. Without it, everything runs as the demo.
 
 ## Commands
 - `npm run dev` / `npm run build` / `npm start` Next.js
-- `npm test` runs the node:test suite (via tsx), 60 tests
+- `npm test` runs the node:test suite (via tsx)
 - `npm run typecheck` strict typecheck
 
 ## Cron schedule (UTC)
@@ -54,7 +56,7 @@ Jobs recompute from raw data and are safe to re-run. A final box-office row is n
 - Do not scrape Box Office Mojo or Rotten Tomatoes.
 
 ## Known gaps
-Auth UI, draft-room realtime (use Supabase Realtime on `draft_picks`), notification delivery (rows are written, nothing sends them), and `projectOpeningWw` / `classifyCategory` are simple placeholders.
+Draft-room realtime (use Supabase Realtime on `draft_picks`), notification delivery (rows are written, nothing sends them), and `projectOpeningWw` / `classifyCategory` are simple placeholders.
 
 ## Real movie posters (optional)
 The demo shows generated title art until you fetch real posters from TMDB (free):
