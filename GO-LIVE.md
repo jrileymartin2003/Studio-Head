@@ -10,7 +10,7 @@ The code is done. What is left is accounts and settings only you can create. Abo
 
 ## 2. Supabase (about 25 minutes)
 1. **Create the project** at supabase.com > New project. Pick a region near your players and save the database password.
-2. **Run the database setup.** SQL Editor > New query. Paste each file from `supabase/migrations/` in order (`0001` to `0005`) and press Run after each. `0005` creates a profile for every new sign-up and keeps studio names unique within a league.
+2. **Run the database setup.** SQL Editor > New query. Paste each file from `supabase/migrations/` in order (`0001` to `0006`) and press Run after each. `0005` creates a profile for every new sign-up and keeps studio names unique within a league.
 3. **Email sign-in.** Authentication > Sign In / Providers: Email is on by default. Keep "Confirm email" on.
 4. **Custom SMTP. Do not skip this.** Supabase's built-in email only delivers to people on your own Supabase team and is limited to about 2 messages an hour, so until this is set up nobody else can get a sign-in link. Authentication > Emails > SMTP Settings > Enable custom SMTP, with a provider such as Resend or Brevo (both have free tiers). Verify your domain with the provider so emails land in the inbox. After that, raise the limit under Authentication > Rate Limits if you expect a launch spike.
 5. **Tell Supabase your site's address.** Authentication > URL Configuration: set Site URL to your live address and add it under Redirect URLs. Add `http://localhost:3000` too if you test on your computer.
@@ -51,7 +51,7 @@ Anyone else, including league commissioners, only sets film projections for thei
 
 ## 7. Before you promote it
 - **TMDB.** Their free plan is for non-commercial use. Keep it free (no ads, no entry fees, no cash prizes) or ask TMDB about a commercial licence. The attribution line is already in the footer.
-- **Privacy policy and terms.** You are now collecting email addresses. There is no policy page yet.
+- **Privacy policy and terms.** You are now collecting email addresses. Read `/privacy` and `/terms` and check they describe what you actually do.
 - **Backups.** The Supabase free plan has no point-in-time restore.
 - **Weekly results are manual.** There is no free box-office feed, so someone (you) enters the numbers each week.
 - **Known gaps.** Draft updates refresh every few seconds rather than instantly. Notifications are written but not emailed.
